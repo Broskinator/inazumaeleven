@@ -106,7 +106,25 @@ The compiler is Metrowerks CodeWarrior for DSi (`mwccarm` 1.x), C++.
   is one block is inverted (even `while (f(i))`, whose call is copied); no `-opt` switch or
   pragma separates the two. A compound test (`i < 6 && f(i)`) keeps the jump at level 4, and a
   test through an inline helper with its own `if` keeps it but turns the test into a stored
-  flag (`cmp; movge r0, #0; cmp r0, #0`). No natural source has given both yet.
+  flag (`cmp; movge r0, #0; cmp r0, #0`). **`#pragma opt_rotateloops off`** (push/pop around
+  the function, at level 4) gives both: the loops keep their jump to the test and the calls are
+  still merged (`func_0206371c` went from 135 to 43 words). The compiler knows more pragmas
+  than the manual lists (the strings in `mwccarm.exe`): `opt_rotateloops`, `opt_scalarize`,
+  `opt_decomposeaggregates`, `opt_generateconditionalassignments`, `opt_optimizecontrolflow`,
+  `opt_usedef_mem_limit N` (MB, at least 1), and others.
+- **Functions built with the global optimizer off.** Some ROM functions look like level 4
+  with the IR optimizer skipped: loops never inverted, a counter kept on the stack although
+  nothing reads it, copies of a constant (`mov r5, r4`, or `mov r0, r0` when both are
+  spilled), a `u8` field compared signed (`cmp r0, #8; blt`), a field loaded again after a
+  store to another one, `i - 3` not folded into the address (`func_0207597c`, `func_0207cbd8`,
+  part of `func_0206371c`). Back-end work (call merging, scheduling) still happens. In MWCC an
+  `asm` statement with an instruction or a directive in a function switches that optimizer off
+  for the whole function (`asm {}` and `asm("")` do not); `asm { .align 4 }` at the end of a
+  function emits nothing and gives those signs. No pragma or `-opt`/`-ipa` switch does the same
+  (`global_optimizer off` is ignored). What the original had is unknown: an inline asm helper
+  that was later removed is possible, `.align` is not something to claim a match with.
+- **A zeroed local array.** `u16 ids[16] = {0};` gives the ROM's `strh` x4 / `add r2, #8` /
+  `subs` / `bne` loop at level 4; at level 2 the stores use post-increment.
 - **Switch tables up to a high label.** When the ROM's jump table runs further than the last
   case that does something (`cmp r1, #0x1e` with entries 17-30 all on the default), the
   original listed those labels before `default:`; without them MWCC splits the range

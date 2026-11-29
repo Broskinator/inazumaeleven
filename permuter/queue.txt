@@ -65,3 +65,4 @@ MatchEngine::func_02075428 src/match/MatchEngine_2.cpp 2 words: the byte of data
 MatchEngine::func_020640b4 src/match/MatchEngine.cpp 4 words: in the loop the stack argument y1 of func_01fff198 is stored before the register arguments (the ROM), after them (the rebuild)
 MatchEngine::func_020674f8 src/match/MatchEngine.cpp 4 words: in the second loop the constant 3 (6th argument of func_ov087_0217cf1c) is put in r0 before this (the ROM), in r3 (the rebuild)
 MatchEngine::func_02074b30 src/match/MatchEngine_2.cpp 9 words: scratch registers of -1/&dists[1] in the first loop swapped; body pointer for func_01fff198 in r3 not r0
+MatchEngine::func_0206371c src/match/MatchEngine.cpp 43 words: player->state loaded again for the unk_1c test, unk_89 >= 8 compared signed (optimizer-off signs); one call loads its arguments in another order

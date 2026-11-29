@@ -1825,24 +1825,24 @@ BOOL MatchEngine::func_020636b8(MatchPlayer *player)
 // (whether player goes for the loose ball (where func_ov087_02177634 says, with action 0x10, 0x11
 // or 0x33, or func_02065414) or a team-mate does: the nearest of them is sent (func_ov087_0217d0ac
 // with 1), the others are told to stop (with 0); TRUE when player goes)
-// (nonmatching, 135 words: level 4 merges the calls like the ROM but rotates the loop that the ROM
-// enters through its test; level 2 gives the loop but not the merged calls)
+// (nonmatching, 43 words: player->state is loaded again for the unk_1c test and unk_89 >= 8 is
+// signed in the ROM; one call loads its arguments before this)
 #ifdef NONMATCHING
 #pragma push
 #pragma optimization_level 4
-#pragma opt_propagation off
+#pragma opt_rotateloops off
 BOOL MatchEngine::func_0206371c(MatchPlayer *player, MatchBall *ball, BOOL flag)
 {
+    MatchPlayer *mate;
     MatchPoint pos;
     fx32 limit;
     MatchPlayer *found;
-    BOOL busy;
     MatchPlayer *holder;
-    fx32 best;
     int team;
-    int i;
-    MatchPlayer *mate;
+    BOOL busy;
     fx32 d;
+    fx32 best;
+    int i;
 
     found = NULL;
     if (func_ov015_02140da4(this, data_020c4920.unk_56) && data_020c4920.unk_58 == 0) {
