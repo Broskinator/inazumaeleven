@@ -112,17 +112,23 @@ The compiler is Metrowerks CodeWarrior for DSi (`mwccarm` 1.x), C++.
   than the manual lists (the strings in `mwccarm.exe`): `opt_rotateloops`, `opt_scalarize`,
   `opt_decomposeaggregates`, `opt_generateconditionalassignments`, `opt_optimizecontrolflow`,
   `opt_usedef_mem_limit N` (MB, at least 1), and others.
-- **Functions built with the global optimizer off.** Some ROM functions look like level 4
-  with the IR optimizer skipped: loops never inverted, a counter kept on the stack although
-  nothing reads it, copies of a constant (`mov r5, r4`, or `mov r0, r0` when both are
-  spilled), a `u8` field compared signed (`cmp r0, #8; blt`), a field loaded again after a
-  store to another one, `i - 3` not folded into the address (`func_0207597c`, `func_0207cbd8`,
-  part of `func_0206371c`). Back-end work (call merging, scheduling) still happens. In MWCC an
-  `asm` statement with an instruction or a directive in a function switches that optimizer off
-  for the whole function (`asm {}` and `asm("")` do not); `asm { .align 4 }` at the end of a
-  function emits nothing and gives those signs. No pragma or `-opt`/`-ipa` switch does the same
-  (`global_optimizer off` is ignored). What the original had is unknown: an inline asm helper
-  that was later removed is possible, `.align` is not something to claim a match with.
+- **Copy propagation and live ranges switched off.** Several big match functions keep a
+  load before a call that does not need it (`ldr rX, [body, #4]` then `bl`, even spilled to the
+  stack), keep one register for a variable through all its uses (`int value = 0` in r6, also
+  where a case assigns it), and do not put a register known to hold 0 in place of a literal 0.
+  At level 4 MWCC moves `y = p->body->pos.y; f(g(p), y);` after the call; `#pragma
+  opt_propagation off` (or `opt_dead_assignments off`) keeps the load where the statement is,
+  and `#pragma opt_lifetimes off` keeps one register per variable. `func_02066768` matched
+  (from 251 words) with locals `x`/`y` loaded before each call, `opt_propagation off` and
+  `opt_common_subs off`; `func_0207f7cc` from 273 to 39 with `opt_propagation off` and
+  `opt_lifetimes off` and an inline helper taking `y` as an argument. They did nothing for
+  `func_0207597c`, `func_0207cbd8` and `func_0206371c`, which have other signs: loops never
+  inverted, a counter kept on the stack that nothing reads, copies of a constant (`mov r5, r4`,
+  `mov r0, r0`), a `u8` field compared signed, `i - 3` not folded. An `asm` statement with an
+  instruction or a directive switches the whole IR optimizer off for its function (`asm {}`
+  and `asm("")` do not; `asm { .align 4 }` emits nothing) and gives those signs, but that is not
+  something to claim a match with. `-opt noprop` and the other `-opt` switches change nothing
+  (kept for compatibility); use the pragmas.
 - **A zeroed local array.** `u16 ids[16] = {0};` gives the ROM's `strh` x4 / `add r2, #8` /
   `subs` / `bne` loop at level 4; at level 2 the stores use post-increment.
 - **Switch tables up to a high label.** When the ROM's jump table runs further than the last

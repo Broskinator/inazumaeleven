@@ -167,7 +167,7 @@ extern "C" void _ZN11MatchEngine13func_0207620cEv(void);     // (for the asm fun
 extern "C" void _ZN11MatchEngine13func_020764ccEPh(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020764e4EPh(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02074424EP11MatchPlayeriiii(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_020744d4Ei(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_020744d4EP11MatchPlayer(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02074a18EPsP11MatchPlayer(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020739ccEi(void);     // (for the asm functions)
 extern "C" void _ZN17UnkDeque_0207076c13func_0207076cERKm(void);     // (for the asm functions)
@@ -485,16 +485,16 @@ extern "C" fx32 FX_Sqrt(fx32 x);
 extern "C" int func_02083e34(MatchPlayer *player);
 extern "C" MatchPoint data_020c4f3c[];     // (a point per side)
 extern "C" BOOL func_01ffec70(MatchEngine *self, MatchPlayer *player, int a, MatchPoint *out);
-extern "C" void func_01ffec94(void);
+extern "C" BOOL func_01ffec94(MatchEngine *self, MatchPlayer *player);
 extern "C" BOOL func_01ffed20(MatchEngine *self, MatchPlayer *player, fx32 y);
 extern "C" u32 Random_RandB(u32 max);
 extern "C" void func_ov015_02140f2c(MatchEngine *engine, MatchPlayer *player, fx32 x, fx32 y);
 extern "C" int func_ov015_02142824(MatchEngine *self, MatchPlayer *player);
 extern "C" int func_ov087_0217cf1c(MatchEngine *engine, int team, fx32 x, fx32 y, int *out, int n, int team2);
-extern "C" void func_ov087_0217d034(MatchEngine *self, int team, fx32 x, fx32 y, fx32 *dist, int a, int team2);
-extern "C" void func_ov087_0217e878(void);
+extern "C" int func_ov087_0217d034(MatchEngine *self, int team, fx32 x, fx32 y, fx32 *dist, int a, int team2);
+extern "C" BOOL func_ov087_0217e878(MatchEngine *self, MatchPlayer *player);
 extern "C" MatchPlayer *func_ov087_02180be0(MatchEngine *engine, int a, fx32 x, fx32 y);
-extern "C" void func_ov087_021820a8(void);
+extern "C" fx32 func_ov087_021820a8(MatchEngine *self);
 extern "C" char data_020c4ecc[];
 extern "C" BOOL func_01ffe4c4(MatchEngine *self, MatchPlayer *player, fx32 x, fx32 y, u32 flags);
 extern "C" BOOL func_01ffe75c(MatchEngine *self, MatchPlayer *player, MatchPlayer *target, MatchPoint *pos, u32 flags, int *out);
@@ -5301,453 +5301,140 @@ int MatchEngine::func_020665a4(MatchPoint *target, int count, s32 *ids, fx32 *di
     return found;
 }
 
-asm void MatchEngine::func_02066768()
+// (picks the action of the player with the ball, TRUE when it set one: func_020654cc with 0x1B
+// to the point func_01ffec70 gives, 0x1A after func_020674f8 or func_02067e00, 0x1C after
+// func_02068028; nearest is the player func_ov087_0217d034 finds, close when it is nearer than 2)
+#pragma push
+#pragma opt_propagation off
+#pragma opt_common_subs off
+BOOL MatchEngine::func_02066768(MatchPlayer *player)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0x28
-    mov r10, r0
-    mov r9, r1
-    mov r0, #0x64
-    mov r4, #0
-    bl Random_RandB
-    mov r5, r0
-    mov r0, r10
-    mov r1, r9
-    bl func_ov015_02142824
-    str r0, [sp, #0xc]
-    mov r0, r9
-    bl func_ov015_021319b0
-    add r0, r10, r0, lsl #2
-    ldr r1, [r9, #0xe8]
-    add r0, r0, #0x11000
-    ldr r7, [r0, #0x7f0]
-    ldmia r1, {r2, r3}
-    add r0, sp, #0x1c
-    mov r11, #1
-    stmia sp, {r0, r11}
-    sub r0, r11, #2
-    str r0, [sp, #8]
-    ldrsh r1, [r9, #0xf4]
-    mov r0, r10
-    mov r8, r4
-    bl func_ov087_0217d034
-    cmp r0, #0
-    blt @L_020667f8
-    ldr r1, [sp, #0x1c]
-    cmp r1, #0x20000
-    bge @L_020667f8
-    mov r8, r11
-    bl func_ov015_02130ae8
-    mov r4, r0
-@L_020667f8:
-    add r0, r10, #0x11000
-    ldrb r0, [r0, #0x903]
-    cmp r0, #0
-    bne @L_02066820
-    mov r0, r10
-    bl _ZN11MatchEngine13func_02070644Ev
-    cmp r0, #0
-    beq @L_02066820
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0207065cEv
-@L_02066820:
-    mov r0, r10
-    mov r1, r9
-    bl func_ov087_0217e878
-    cmp r0, #0
-    beq @L_02066aa4
-    mov r0, r9
-    bl func_02083e54
-    mov r1, r0
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206c064Ei
-    movs r1, r0
-    mov r6, #0
-    beq @L_02066868
-    mov r0, r10
-    bl func_01ffec94
-    cmp r0, #0
-    orreq r6, r6, #0x200
-    beq @L_02066880
-@L_02066868:
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_02078f8cEP11MatchPlayer
-    cmp r0, #0
-    cmpne r5, #0x5f
-    orrgt r6, r6, #0x200
-@L_02066880:
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206dedcEv
-    cmp r0, #0
-    bne @L_02066914
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206d9a0Ev
-    cmp r0, #0
-    beq @L_02066914
-    ldr r0, =data_020c4920
-    ldr r0, [r0, #0x48]
-    bl func_ov015_02130ae8
-    cmp r9, r0
-    bne @L_02066914
-    add r0, r10, #0x11000
-    ldrb r0, [r0, #0x903]
-    cmp r0, #0
-    beq @L_02066914
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_020744d4Ei
-    cmp r0, #0
-    beq @L_02066914
-    ldr r1, [r9, #0xe8]
-    mov r0, r9
-    ldr r11, [r1, #4]
-    bl func_ov015_021319b0
-    mov r1, r0
-    mov r0, r10
-    mov r2, r11
-    bl _ZN11MatchEngine13func_0206fe28Eil
-    cmp r0, #0
-    beq @L_02066914
-    mov r0, r10
-    bl _ZN11MatchEngine13func_02070644Ev
-    cmp r0, #0
-    orrne r6, r6, #2
-    orrne r6, r6, #0xa00
-@L_02066914:
-    tst r6, #2
-    bne @L_02066928
-    mov r0, r10
-    mov r1, #0
-    bl _ZN11MatchEngine13func_020705f8Eh
-@L_02066928:
-    add r3, sp, #0x20
-    mov r0, r10
-    mov r1, r9
-    mov r2, r6
-    bl func_01ffec70
-    cmp r0, #0
-    beq @L_020669d8
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_0206f09cEP11MatchPlayer
-    cmp r0, #0
-    beq @L_020669d8
-    tst r6, #2
-    add r4, sp, #0x20
-    mov r5, #0
-    beq @L_020669a4
-    add r0, r10, #0x11000
-    ldrb r0, [r0, #0x903]
-    add r2, r10, #0x11000
-    ldrb r3, [r2, #0x903]
-    cmp r0, #0
-    mov r6, #1
-    moveq r6, r5
-    sub r3, r3, r6
-    mov r0, r10
-    mov r1, #1
-    strb r3, [r2, #0x903]
-    bl _ZN11MatchEngine13func_020705f8Eh
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0207065cEv
-    b @L_020669b0
-@L_020669a4:
-    mov r0, r10
-    mov r1, r5
-    bl _ZN11MatchEngine13func_020705f8Eh
-@L_020669b0:
-    mov r2, #0x1b
-    str r5, [sp]
-    mov r0, r10
-    mov r1, r9
-    sub r3, r2, #0x1c
-    stmib sp, {r4, r5}
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    add sp, sp, #0x28
-    mov r0, #1
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_020669d8:
-    mov r0, r10
-    mov r11, #0
-    bl _ZN11MatchEngine13func_0206c110Ev
-    cmp r0, #0
-    addeq sp, sp, #0x28
-    moveq r0, r11
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    tst r7, #1
-    beq @L_02066aa4
-    cmp r8, #0
-    bne @L_02066a0c
-    cmp r5, #0x32
-    ble @L_02066aa4
-@L_02066a0c:
-    add r3, sp, #0x10
-    mov r0, r10
-    mov r1, r9
-    add r2, sp, #0x20
-    str r11, [sp]
-    bl _ZN11MatchEngine13func_020674f8EP11MatchPlayerP10MatchPointS3_Pi
-    cmp r0, #0
-    beq @L_02066aa4
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_0206f178EP11MatchPlayer
-    cmp r0, #0
-    addeq sp, sp, #0x28
-    moveq r0, r11
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    ldr r2, [sp, #0x10]
-    ldr r3, [sp, #0x14]
-    mov r0, r10
-    mov r1, r9
-    bl func_ov015_02140f2c
-    mov r2, #0x1a
-    str r11, [sp]
-    add r0, sp, #0x20
-    str r0, [sp, #4]
-    mov r0, r10
-    mov r1, r9
-    sub r3, r2, #0x1b
-    str r11, [sp, #8]
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    mov r0, #5
-    bl Random_RandB
-    mov r1, r0
-    mov r0, r10
-    add r1, r1, #3
-    bl _ZN11MatchEngine13func_02070610Ei
-    add sp, sp, #0x28
-    mov r0, #1
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02066aa4:
-    cmp r8, #0
-    beq @L_02066d04
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_02078f8cEP11MatchPlayer
-    cmp r0, #0
-    cmpne r4, #0
-    beq @L_02066b3c
-    mov r0, r9
-    bl func_02083e34
-    mov r1, r0
-    mov r0, r10
-    mov r2, #0
-    bl _ZN11MatchEngine13func_0206707cEii
-    ldr r1, [r9, #0xe8]
-    ldr r1, [r1, #4]
-    subs r1, r0, r1
-    ldr r0, [sp, #0xc]
-    rsbmi r1, r1, #0
-    add r0, r0, r0, asr #1
-    cmp r1, r0
-    bge @L_02066ba8
-    tst r7, #8
-    bne @L_02066b30
-    mov r0, r4
-    bl func_02080c6c
-    mov r4, r0
-    mov r0, r9
-    bl func_02080c6c
-    mov r2, r0
-    mov r1, r4
-    mov r0, r10
-    bl _ZN11MatchEngine13func_020690a8Eii
-    cmp r0, #0
-    bne @L_02066ba8
-@L_02066b30:
-    add sp, sp, #0x28
-    mov r0, #0
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02066b3c:
-    mov r0, r10
-    mov r1, r9
-    bl func_02078ff4
-    cmp r0, #0
-    cmpne r4, #0
-    beq @L_02066ba8
-    mov r0, r10
-    bl func_ov087_021820a8
-    mov r2, r0
-    mov r0, r10
-    mov r1, r9
-    bl func_01ffed20
-    cmp r0, #0
-    bne @L_02066ba8
-    mov r0, r9
-    bl func_02080c6c
-    mov r7, r0
-    mov r0, r4
-    bl func_02080c6c
-    mov r2, r0
-    mov r1, r7
-    mov r0, r10
-    bl _ZN11MatchEngine13func_020690a8Eii
-    cmp r0, #0
-    addne sp, sp, #0x28
-    movne r0, #0
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02066ba8:
-    ldr r7, =0x50f
-    mov r0, r10
-    tst r5, #1
-    add r11, sp, #0x20
-    mov r4, #0
-    orrne r7, r7, #0x80
-    bl _ZN11MatchEngine13func_0206dedcEv
-    cmp r0, #0
-    bne @L_02066bf4
-    ldr r1, [r9, #0xe8]
-    mov r0, r9
-    ldr r8, [r1, #4]
-    bl func_02080b90
-    mov r1, r0
-    mov r2, r8
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206fdbcEil
-    cmp r0, #0
-    orrne r7, r7, #0x100000
-@L_02066bf4:
-    cmp r5, #0x50
-    blt @L_02066c70
-    add r3, sp, #0x18
-    mov r0, r10
-    mov r1, r9
-    mov r2, r11
-    str r7, [sp]
-    bl _ZN11MatchEngine13func_02067e00EP11MatchPlayerP10MatchPointPim
-    cmp r0, #0
-    beq @L_02066c70
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_0206f178EP11MatchPlayer
-    cmp r0, #0
-    beq @L_02066d04
-    stmia sp, {r4, r11}
-    str r4, [sp, #8]
-    ldr r3, [sp, #0x18]
-    mov r0, r10
-    mov r1, r9
-    mov r2, #0x1a
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    mov r0, #5
-    bl Random_RandB
-    mov r1, r0
-    mov r0, r10
-    add r1, r1, #2
-    bl _ZN11MatchEngine13func_02070610Ei
-    add sp, sp, #0x28
-    mov r0, #1
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02066c70:
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_0206a3b8EP11MatchPlayer
-    cmp r0, #0
-    beq @L_02066d04
-    mov r5, #0x8c000
-    mov r0, r10
-    mov r1, r9
-    mov r2, r11
-    mov r3, #0xf
-    str r5, [sp]
-    bl _ZN11MatchEngine13func_02068028EP11MatchPlayerP10MatchPointil
-    cmp r0, #0
-    beq @L_02066d04
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_0206f178EP11MatchPlayer
-    cmp r0, #0
-    addeq sp, sp, #0x28
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r2, #0x1c
-    stmia sp, {r4, r11}
-    mov r0, r10
-    mov r1, r9
-    sub r3, r2, #0x1d
-    str r4, [sp, #8]
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    mov r0, #3
-    bl Random_RandB
-    mov r1, r0
-    mov r0, r10
-    add r1, r1, #2
-    bl _ZN11MatchEngine13func_02070610Ei
-    add sp, sp, #0x28
-    mov r0, #1
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02066d04:
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206dedcEv
-    cmp r0, #0
-    bne @L_02066e00
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206d9a0Ev
-    cmp r0, #0
-    beq @L_02066e00
-    ldr r1, [r9, #0xe8]
-    mov r0, r10
-    ldmia r1, {r2, r3}
-    mov r1, r9
-    bl _ZN11MatchEngine13func_02068434EP11MatchPlayerll
-    cmp r0, #0
-    bne @L_02066df4
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0207066cEv
-    and r0, r0, #7
-    cmp r0, #2
-    bne @L_02066df4
-    ldr r1, [r9, #0xe8]
-    mov r0, r9
-    ldr r4, [r1, #4]
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r10
-    mov r2, r4
-    bl _ZN11MatchEngine13func_0206fdbcEil
-    cmp r0, #0
-    beq @L_02066df4
-    orr r2, r6, #0x204
-    mov r0, r10
-    mov r1, r9
-    add r3, sp, #0x20
-    orr r2, r2, #0x800
-    bl func_01ffec70
-    cmp r0, #0
-    beq @L_02066df4
-    mov r0, r10
-    mov r1, r9
-    bl _ZN11MatchEngine13func_0206f09cEP11MatchPlayer
-    cmp r0, #0
-    beq @L_02066df4
-    mov r0, r10
-    mov r1, #2
-    bl _ZN11MatchEngine13func_020705f8Eh
-    mov r0, #0
-    str r0, [sp]
-    mov r2, #0x1b
-    add r0, sp, #0x20
-    str r0, [sp, #4]
-    mov r4, #0
-    mov r0, r10
-    mov r1, r9
-    sub r3, r2, #0x1c
-    str r4, [sp, #8]
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    add sp, sp, #0x28
-    mov r0, #1
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02066df4:
-    mov r0, r10
-    mov r1, #0
-    bl _ZN11MatchEngine13func_020705f8Eh
-@L_02066e00:
-    mov r0, #0
-    add sp, sp, #0x28
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    MatchPlayer *nearest = NULL;
+    int roll;
+    int range;
+    int index;
+    u32 mode;
+    MatchPoint pos;
+    fx32 dist;
+    int id;
+    MatchPoint target;
+    u32 teamFlags;
+    BOOL close;
+    fx32 d;
+    u32 flags;
+    fx32 y;
+    fx32 x;
+
+    roll = Random_RandB(100);
+    range = func_ov015_02142824(this, player);
+    teamFlags = unk_117f0[func_ov015_021319b0(player)];
+    close = FALSE;
+    x = player->body->pos.x;
+    y = player->body->pos.y;
+    index = func_ov087_0217d034(this, player->unk_f4, x, y, &dist, 1, -1);
+    if (index >= 0 && dist < 0x20000) {
+        close = TRUE;
+        nearest = func_ov015_02130ae8(index);
+    }
+    if (unk_11903 == 0 && func_02070644()) {
+        func_0207065c();
+    }
+    if (func_ov087_0217e878(this, player)) {
+        MatchPlayer *flagged = func_0206c064(func_02083e54(player));
+        mode = 0;
+        if (flagged != NULL && !func_01ffec94(this, flagged)) {
+            mode |= 0x200;
+        } else if (func_02078f8c(player) && roll > 95) {
+            mode |= 0x200;
+        }
+        if (!func_0206dedc() && func_0206d9a0() && player == func_ov015_02130ae8(data_020c4920.unk_48)
+            && unk_11903 != 0 && func_020744d4(player)) {
+            y = player->body->pos.y;
+            if (func_0206fe28(func_ov015_021319b0(player), y) && func_02070644()) {
+                mode |= 0xA02;
+            }
+        }
+        if (!(mode & 2)) {
+            func_020705f8(0);
+        }
+        if (func_01ffec70(this, player, mode, &pos) && func_0206f09c(player)) {
+            if (mode & 2) {
+                unk_11903 -= unk_11903 != 0;
+                func_020705f8(1);
+                func_0207065c();
+            } else {
+                func_020705f8(0);
+            }
+            func_020654cc(player, 0x1B, -1, NULL, &pos, 0);
+            return TRUE;
+        }
+        if (!func_0206c110()) {
+            return FALSE;
+        }
+        if ((teamFlags & 1) && (close || roll > 50) && func_020674f8(player, &pos, &target, NULL)) {
+            if (!func_0206f178(player)) {
+                return FALSE;
+            }
+            func_ov015_02140f2c(this, player, target.x, target.y);
+            func_020654cc(player, 0x1A, -1, NULL, &pos, 0);
+            func_02070610(Random_RandB(5) + 3);
+            return TRUE;
+        }
+    }
+    if (close) {
+        if (func_02078f8c(player) && nearest != NULL) {
+            d = func_0206707c(func_02083e34(player), 0) - player->body->pos.y;
+            if (MATH_ABS(d) < range + (range >> 1)) {
+                if ((teamFlags & 8) || !func_020690a8(func_02080c6c(nearest), func_02080c6c(player))) {
+                    return FALSE;
+                }
+            }
+        } else if (func_02078ff4(player) && nearest != NULL) {
+            if (!func_01ffed20(this, player, func_ov087_021820a8(this))
+                && func_020690a8(func_02080c6c(player), func_02080c6c(nearest))) {
+                return FALSE;
+            }
+        }
+        flags = 0x50F;
+        if (roll & 1) {
+            flags |= 0x80;
+        }
+        if (!func_0206dedc()) {
+            y = player->body->pos.y;
+            if (func_0206fdbc(func_02080b90(player), y)) {
+                flags |= 0x100000;
+            }
+        }
+        if (roll >= 80 && func_02067e00(player, &pos, &id, flags)) {
+            if (func_0206f178(player)) {
+                func_020654cc(player, 0x1A, id, NULL, &pos, 0);
+                func_02070610(Random_RandB(5) + 2);
+                return TRUE;
+            }
+        } else if (func_0206a3b8(player) && func_02068028(player, &pos, 15, 0x8C000)) {
+            if (!func_0206f178(player)) {
+                return FALSE;
+            }
+            func_020654cc(player, 0x1C, -1, NULL, &pos, 0);
+            func_02070610(Random_RandB(3) + 2);
+            return TRUE;
+        }
+    }
+    if (!func_0206dedc() && func_0206d9a0()) {
+        if (!func_02068434(player, player->body->pos.x, player->body->pos.y) && (func_0207066c() & 7) == 2) {
+            y = player->body->pos.y;
+            if (func_0206fdbc(func_02080b90(player), y)
+                && func_01ffec70(this, player, mode | 0xA04, &pos) && func_0206f09c(player)) {
+                func_020705f8(2);
+                func_020654cc(player, 0x1B, -1, NULL, &pos, 0);
+                return TRUE;
+            }
+        }
+        func_020705f8(0);
+    }
+    return FALSE;
 }
+#pragma pop
 
 BOOL MatchEngine::func_02066e14(int value)
 {

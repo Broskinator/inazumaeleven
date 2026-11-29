@@ -342,11 +342,11 @@ extern "C" void _ZN11MatchEngine13func_0207455cEiim(void);     // (for the asm f
 extern "C" void _ZN11MatchEngine13func_02074584Eiim(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020745acEiim(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020745d4Eiim(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_020745e4Eiiiih(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_02074700Eiiih(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_02074728Eiiih(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_02074750Eiiih(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_02074778Eiiih(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_020745e4EP11MatchPlayeriiih(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_02074700EP11MatchPlayeriih(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_02074728EP11MatchPlayeriih(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_02074750EP11MatchPlayeriih(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_02074778EP11MatchPlayeriih(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020747a0Ei(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020749c8EPsii(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02074a18EPsP11MatchPlayer(void);     // (for the asm functions)
@@ -4146,21 +4146,21 @@ int MatchEngine::func_020725ac(MatchPlayer *player, int mode, int kind, BOOL fla
             p[1] = func_0207455c((int)player, 1, flags);
             p += 2;
             for (i = 0; i < 6; i++) {
-                *p++ = func_02074700((int)player, i, flags, side);
+                *p++ = func_02074700(player, i, flags, side);
             }
         } else {
             p[0] = func_02074584((int)player, 0, flags);
             p[1] = func_02074584((int)player, 1, flags);
             p += 2;
             for (i = 0; i < 6; i++) {
-                *p++ = func_02074728((int)player, i, flags, side);
+                *p++ = func_02074728(player, i, flags, side);
             }
         }
     } else if (mode == 2) {
         if (kind == 1) {
             flags |= 0x40;
             for (i = 0; i < 6; i++) {
-                *p++ = func_020745e4((int)player, 6, i, flags, side);
+                *p++ = func_020745e4(player, 6, i, flags, side);
             }
         } else {
             for (i = 0; i < 6; i++) {
@@ -4179,14 +4179,14 @@ int MatchEngine::func_020725ac(MatchPlayer *player, int mode, int kind, BOOL fla
             p[1] = func_020745ac((int)player, 1, flags);
             p += 2;
             for (i = 0; i < 6; i++) {
-                *p++ = func_02074750((int)player, i, flags, side);
+                *p++ = func_02074750(player, i, flags, side);
             }
         } else {
             p[0] = func_020745d4((int)player, 0, flags);
             p[1] = func_020745d4((int)player, 1, flags);
             p += 2;
             for (i = 0; i < 6; i++) {
-                *p++ = func_02074778((int)player, i, flags, side);
+                *p++ = func_02074778(player, i, flags, side);
             }
         }
     }
@@ -5364,20 +5364,20 @@ BOOL MatchEngine::func_0207436c(MatchPlayer *player, int a, int b, int i, bool f
     }
     if (a == 0) {
         if (b == 0) {
-            return func_02074700((int)player, i, 0, flag);
+            return func_02074700(player, i, 0, flag);
         }
-        return func_02074728((int)player, i, 0, flag);
+        return func_02074728(player, i, 0, flag);
     }
     if (a == 2) {
         if (b != 1) {
             return FALSE;
         }
-        return func_020745e4((int)player, 6, i, 0x40, flag);
+        return func_020745e4(player, 6, i, 0x40, flag);
     }
     if (b == 0) {
-        return func_02074750((int)player, i, 0, flag);
+        return func_02074750(player, i, 0, flag);
     }
-    return func_02074778((int)player, i, 0, flag);
+    return func_02074778(player, i, 0, flag);
 }
 
 BOOL MatchEngine::func_02074424(MatchPlayer *player, int a, int b, int c, int unused)
@@ -5395,18 +5395,18 @@ BOOL MatchEngine::func_02074424(MatchPlayer *player, int a, int b, int c, int un
     return FALSE;
 }
 
-BOOL MatchEngine::func_020744d4(int a)
+BOOL MatchEngine::func_020744d4(MatchPlayer *player)
 {
     int i;
     int id;
     s32 out;
 
     for (i = 0; i < 6; i++) {
-        id = func_020745e4(a, 7, i, 0x20, 0);
+        id = func_020745e4(player, 7, i, 0x20, 0);
         if (id == 0) {
             return FALSE;
         }
-         if (func_020732b0((MatchPlayer *)a, id, (int *)&out)) {
+        if (func_020732b0(player, id, (int *)&out)) {
             return TRUE;
         }
     }
@@ -5513,7 +5513,7 @@ int MatchEngine::func_020745d4(int a, BOOL b, u32 flags)
     return result;
 }
 
-int MatchEngine::func_020745e4(int a, int kind, int b, int c, u8 d)
+int MatchEngine::func_020745e4(MatchPlayer *player, int kind, int b, int c, u8 d)
 {
     int id;
     int i;
@@ -5521,11 +5521,11 @@ int MatchEngine::func_020745e4(int a, int kind, int b, int c, u8 d)
     u8 *move;
 
     for (i = 0; i < 6; i++) {
-        id = func_020808c4((void *)a, i);
+        id = func_020808c4(player, i);
         if (id == 0) {
             continue;
         }
-        if (!d && func_02080a80((void *)a, i)) {
+        if (!d && func_02080a80(player, i)) {
             continue;
         }
         move = func_020739cc(id);
@@ -5555,24 +5555,24 @@ int MatchEngine::func_020745e4(int a, int kind, int b, int c, u8 d)
     return 0;
 }
 
-int MatchEngine::func_02074700(int a, int b, int c, u8 d)
+int MatchEngine::func_02074700(MatchPlayer *player, int b, int c, u8 d)
 {
-    return func_020745e4(a, 5, b, c, d);
+    return func_020745e4(player, 5, b, c, d);
 }
 
-int MatchEngine::func_02074728(int a, int b, int c, u8 d)
+int MatchEngine::func_02074728(MatchPlayer *player, int b, int c, u8 d)
 {
-    return func_020745e4(a, 6, b, c, d);
+    return func_020745e4(player, 6, b, c, d);
 }
 
-int MatchEngine::func_02074750(int a, int b, int c, u8 d)
+int MatchEngine::func_02074750(MatchPlayer *player, int b, int c, u8 d)
 {
-    return func_020745e4(a, 7, b, c, d);
+    return func_020745e4(player, 7, b, c, d);
 }
 
-int MatchEngine::func_02074778(int a, int b, int c, u8 d)
+int MatchEngine::func_02074778(MatchPlayer *player, int b, int c, u8 d)
 {
-    return func_020745e4(a, 8, b, c, d);
+    return func_020745e4(player, 8, b, c, d);
 }
 
 s8 MatchEngine::func_020747a0(int i)
@@ -15716,11 +15716,19 @@ BOOL MatchEngine::func_0207f730(int kind)
 
 // (the player's value of kind: ids, level, FP/TP, stats (38-44: unk_df), moves (c: the slot),
 // sort keys from 0x80 on; 0x80000000 for a kind it does not know)
-// (nonmatching, 273 words: the ROM reads player->body->pos.y before the calls of kind 0xA1 and
-// player->unk_42 again in the loop of kind 81, signs of the global optimizer off)
+// (nonmatching, 39 words: value keeps r6 in the ROM and the zeros stay literal; i, the 0xFFF
+// mask and the constant of kind 0x87 take other registers)
 #ifdef NONMATCHING
+// (y minus the line func_0206707c gives for the player's position)
+static inline fx32 OffsetFromLine(MatchEngine *self, fx32 y, MatchPlayer *player, int b)
+{
+    return y - self->func_0206707c(func_02083e34(player), b);
+}
+
 #pragma push
 #pragma opt_rotateloops off
+#pragma opt_propagation off
+#pragma opt_lifetimes off
 int MatchEngine::func_0207f7cc(MatchPlayer *player, int kind, int c)
 {
     int value = 0;
@@ -15800,7 +15808,8 @@ int MatchEngine::func_0207f7cc(MatchPlayer *player, int kind, int c)
         if ((u32)c >= 6) {
             return 0;
         }
-        return func_020808c4(player, c);
+        result = func_020808c4(player, c);
+        return result;
     case 13:
         value = func_020808c4(player, c);
         if (value != 0 && func_020732b0(player, value, NULL)) {
@@ -15827,7 +15836,7 @@ int MatchEngine::func_0207f7cc(MatchPlayer *player, int kind, int c)
     case 0xA0:
         return func_01fff15c(this, player->body, (MatchPoint *)&data_020c4920);
     case 0xA1:
-        return MATH_ABS(player->body->pos.y - func_0206707c(func_02083e34(player), value));
+        return MATH_ABS(OffsetFromLine(this, player->body->pos.y, player, value));
     case 70:
         return func_0208130c(player, value);
     case 71:

@@ -67,7 +67,7 @@ extern "C" void _ZN11MatchEngine13func_02065a04EP11MatchPlayer(void);
 extern "C" void _ZN11MatchEngine13func_020663b0EP11MatchPlayeri(void);
 extern "C" void _ZN11MatchEngine13func_02066504Eiii(void);
 extern "C" void _ZN11MatchEngine13func_020665a4EP10MatchPointiPlS2_mP11MatchPlayer(void);
-extern "C" s32 _ZN11MatchEngine13func_02066768Ev(...);
+extern "C" s32 _ZN11MatchEngine13func_02066768EP11MatchPlayer(...);
 extern "C" void _ZN11MatchEngine13func_02066e14Ei(void);
 extern "C" void _ZN11MatchEngine13func_02066e28Eiii(void);
 extern "C" void _ZN11MatchEngine13func_02067014EP11MatchPlayerii(void);
@@ -3266,7 +3266,7 @@ extern "C" s32 func_ov087_0217d18c(s32 arg0, u8 *arg1)
             arg0 = 0;
         }
         if (arg0 != 0) {
-            v4 = _ZN11MatchEngine13func_02066768Ev(r6, (s32)arg1);
+            v4 = _ZN11MatchEngine13func_02066768EP11MatchPlayer(r6, (s32)arg1);
             if (v4 != 0)
                 return v4;
         }
