@@ -401,14 +401,14 @@ extern "C" void _s32_div_f(void);
 extern "C" BOOL func_020847b0(MatchPlayer *player);
 extern "C" void func_ov001_02127dcc(void);
 extern "C" u8 func_ov015_02130e28(int angle);    // (the direction as one of 8)
-extern "C" BOOL func_ov015_02131854(void);
+extern "C" BOOL func_ov015_02131854(int a, int b);
 extern "C" void func_ov015_02131948(void);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" void func_ov015_0213a69c(void *obj, int a, int b);
 extern "C" void func_ov015_0213a75c(void *sprite, MatchPlayer *player, int a, int dir, int b);
 extern "C" void func_ov015_0213ffc4(MatchEngine *self, fx32 x, fx32 y, int a, int b, int c, int d, int flags);
 extern "C" BOOL func_ov015_02140da4(MatchEngine *self, int a);
-extern "C" void func_ov015_02140df0(void);
+extern "C" BOOL func_ov015_02140df0(MatchEngine *self, int a);
 extern "C" void func_ov015_02140e24(void);
 extern "C" void func_ov015_02142de8(MatchBall *ball, int a);
 extern "C" void func_ov015_02142e24(MatchBall *ball, int a);
@@ -416,7 +416,7 @@ extern "C" void func_ov015_021435e4(void);
 extern "C" void func_ov015_021443c0(void);
 extern "C" void func_ov015_02144420(void);
 extern "C" void func_ov015_02144458(void);
-extern "C" void func_ov087_02177634(void);
+extern "C" BOOL func_ov087_02177634(MatchEngine *self, MatchBall *ball, MatchPlayer *player, MatchPoint *out, fx32 *dist, int n);
 extern "C" void func_ov087_02177f28(void);
 extern "C" void func_ov087_0217b3c8(MatchEngine *self, MatchPlayer *player, MatchBall *ball, u8 a, u8 b);
 
@@ -1822,6 +1822,136 @@ BOOL MatchEngine::func_020636b8(MatchPlayer *player)
     return !func_02084870(player);
 }
 
+// (whether player goes for the loose ball (where func_ov087_02177634 says, with action 0x10, 0x11
+// or 0x33, or func_02065414) or a team-mate does: the nearest of them is sent (func_ov087_0217d0ac
+// with 1), the others are told to stop (with 0); TRUE when player goes)
+// (nonmatching: level 4 merges the calls like the ROM but rotates the loop that the ROM enters through its test)
+#ifdef NONMATCHING
+#pragma push
+#pragma optimization_level 4
+#pragma opt_propagation off
+BOOL MatchEngine::func_0206371c(MatchPlayer *player, MatchBall *ball, BOOL flag)
+{
+    MatchPoint pos;
+    fx32 limit;
+    MatchPlayer *found;
+    BOOL busy;
+    MatchPlayer *holder;
+    fx32 best;
+    int team;
+    int i;
+    MatchPlayer *mate;
+    fx32 d;
+
+    found = NULL;
+    if (func_ov015_02140da4(this, data_020c4920.unk_56) && data_020c4920.unk_58 == 0) {
+        return FALSE;
+    }
+    busy = func_0206811c((u16 *)func_020787e8(player));
+    if (unk_11899 != 0 || func_01ff9684(this)) {
+        if (busy) {
+            func_ov087_0217d0ac(this, player, 0);
+        }
+        return FALSE;
+    }
+    if (ball->unk_4c == player->unk_f4) {
+        if (ball->unk_5c == 1) {
+            return FALSE;
+        }
+        if (!func_ov015_02140df0(this, ball->unk_56) && func_ov015_021429b0(this, ball)) {
+            return FALSE;
+        }
+    }
+    if (func_02084870(player)) {
+        if (busy) {
+            func_ov087_0217d0ac(this, player, 0);
+        }
+        return FALSE;
+    }
+    holder = func_ov015_02130ae8(data_020c4920.unk_48);
+    if (holder != NULL && func_ov015_021318a4(holder, (int)player)) {
+        if (busy) {
+            func_ov087_0217d0ac(this, player, 0);
+        }
+        return FALSE;
+    }
+    if (func_02078fa4(player)) {
+        if (flag) {
+            func_ov087_0217dfbc(this, player);
+        }
+        return FALSE;
+    }
+    if (func_020636b8(holder)) {
+        if (busy) {
+            func_ov087_0217d0ac(this, player, 0);
+        }
+        return FALSE;
+    }
+    if (!func_ov087_02177634(this, &data_020c4920, player, &pos, &limit, 1)) {
+        if (busy) {
+            func_ov087_0217d0ac(this, player, 0);
+        }
+        return FALSE;
+    }
+    best = limit;
+    team = func_02080b90(player);
+    for (i = 0; i < 11; i++) {
+        mate = func_02079e90(team, i);
+        if (mate == NULL || func_0207a510(player, mate) || func_02080b38(mate)) {
+            continue;
+        }
+        if (!func_0206811c((u16 *)func_020787e8(mate))) {
+            continue;
+        }
+        if (func_02078fa4(mate)) {
+            if (func_ov015_021429b0(this, ball)) {
+                d = func_01fff15c(this, mate->body, &ball->unk_18);
+            } else {
+                d = func_01fff15c(this, mate->body, (MatchPoint *)ball);
+            }
+            if (MatchPlayerBody_HasFlag(mate, 0x20)) {
+                d <<= 1;
+            } else {
+                d <<= 2;
+            }
+        } else if (func_02084788((MatchPoint *)mate->state)) {
+            d = 0x7FFFFFFF;
+        } else {
+            d = func_01fff15c(this, mate->body, (MatchPoint *)mate->state);
+        }
+        if (d < best) {
+            if ((holder == NULL || best > 0x28000) && found != NULL && !func_02078fa4(player)) {
+                func_ov087_0217d0ac(this, found, 1);
+            }
+            found = mate;
+            best = d;
+        } else if (holder == NULL || d > 0x28000) {
+            func_ov087_0217d0ac(this, mate, 0);
+        }
+    }
+    if (best == limit) {
+        if (data_020c4920.unk_4c >= 0 && func_ov015_02131854(data_020c4920.unk_4c, player->unk_f4)) {
+            if (!func_0206f354(player)) {
+                func_02065414(player);
+            } else {
+                func_020654cc(player, 0x10, -1, &pos, NULL, 0);
+            }
+        } else if (!func_0206f354(player)) {
+            func_02065414(player);
+        } else if (player->state->unk_89 >= 8 || player->state->unk_1c == 0x33) {
+            func_020654cc(player, 0x33, -1, &pos, NULL, 0);
+        } else {
+            func_020654cc(player, 0x11, -1, &pos, NULL, 0);
+        }
+        return TRUE;
+    }
+    if (busy) {
+        func_ov087_0217d0ac(this, player, 0);
+    }
+    return FALSE;
+}
+#pragma pop
+#else
 asm BOOL MatchEngine::func_0206371c(MatchPlayer *player, MatchBall *ball, BOOL flag)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -2178,6 +2308,7 @@ asm BOOL MatchEngine::func_0206371c(MatchPlayer *player, MatchBall *ball, BOOL f
     add sp, sp, #0x28
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (a step of player's kick: once its body has flag 8, flag 1; with flag 2 it ends (func_02063ec8
 // or func_02063e7c); without bit 3 of its info's unk_12 it gets flag 2; in kinds 4 and 5 the
@@ -7617,7 +7748,7 @@ int MatchEngine::func_02068f90(MatchPlayer *player)
             }
         }
         if (func_02068edc(player, 0x4000) && data_020c4920.unk_4c >= 0 && data_020c4920.unk_4c != player->unk_f4
-            && func_ov015_02131854() && data_020c4920.unk_48 < 0) {
+            && func_ov015_02131854(data_020c4920.unk_4c, player->unk_f4) && data_020c4920.unk_48 < 0) {
             if (value != max) {
                 value = max;
             }
@@ -8753,7 +8884,7 @@ fx32 MatchEngine::func_0206a100(MatchPlayer *player, int fast)
     }
     if (func_0206811c((u16 *)info) || (MatchPlayerBody_HasFlag(player, 0x20) ? (chase = TRUE) : chase)) {
         if (func_02068edc(player, 0x4000) && data_020c4920.unk_4c >= 0 && data_020c4920.unk_4c != player->unk_f4 &&
-            func_ov015_02131854() && data_020c4920.unk_48 < 0 &&
+            func_ov015_02131854(data_020c4920.unk_4c, player->unk_f4) && data_020c4920.unk_48 < 0 &&
             func_020842b0(player->body->direction, func_02063e4c(player->body->pos.x, player->body->pos.y), 0x4000)) {
             value = MatchMul64(speed, 0x2000);
         }
