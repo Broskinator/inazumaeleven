@@ -1825,7 +1825,8 @@ BOOL MatchEngine::func_020636b8(MatchPlayer *player)
 // (whether player goes for the loose ball (where func_ov087_02177634 says, with action 0x10, 0x11
 // or 0x33, or func_02065414) or a team-mate does: the nearest of them is sent (func_ov087_0217d0ac
 // with 1), the others are told to stop (with 0); TRUE when player goes)
-// (nonmatching: level 4 merges the calls like the ROM but rotates the loop that the ROM enters through its test)
+// (nonmatching, 135 words: level 4 merges the calls like the ROM but rotates the loop that the ROM
+// enters through its test; level 2 gives the loop but not the merged calls)
 #ifdef NONMATCHING
 #pragma push
 #pragma optimization_level 4

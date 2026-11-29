@@ -119,8 +119,8 @@ struct MatchPlayer {
     u16 unk_7c[12];     // (pairs: the partners of the moves)
     s16 unk_94;         // (FP now, at most unk_d0)
     s16 unk_96;         // (TP now, at most unk_d2)
-    u16 unk_98[7];      // (the 6 moves; 0xA4-0xA9: their uses)
-    u8 unk_a6[0xAA - 0xA6];
+    u16 unk_98[6];      // (the 6 moves)
+    u8 unk_a4[6];       // (how often each was used, at most 255: MatchEngine::func_0207597c)
     u8 unk_aa;                  // (the level)
     u8 unk_ab[0xAF - 0xAB];
     s8 unk_af[7];       // (the stats trained, by id - 30; func_0207d568/func_0207d60c: kinds 30 to 36)

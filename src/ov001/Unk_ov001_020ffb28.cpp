@@ -91,7 +91,7 @@ extern "C" s32 _ZN11MatchEngine13func_0206cf6cEv(...);
 extern "C" void _ZN11MatchEngine13func_0206d188Eii(void);
 extern "C" void _ZN11MatchEngine13func_0206dedcEv(void);
 extern "C" s32 _ZN11MatchEngine13func_020739ccEi(...);
-extern "C" void _ZN11MatchEngine13func_0207597cEv(void);
+extern "C" void _ZN11MatchEngine13func_0207597cEi(void);
 extern "C" void _ZN11MatchEngine13func_02079d2cEi(void);
 extern "C" void func_01ff9630(void);
 extern "C" s32 func_01ff96bc(...);
@@ -773,7 +773,7 @@ extern "C" asm void func_ov001_0210010c(void)
     bl func_ov087_02174dc4
     b @L_02100420
 @L_021003b0:
-    bl _ZN11MatchEngine13func_0207597cEv
+    bl _ZN11MatchEngine13func_0207597cEi
     bl func_ov015_02131bec
     ldr r2, =data_ov001_02130678
     ldr r1, [r2, r0, lsl #3]

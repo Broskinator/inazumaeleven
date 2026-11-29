@@ -99,6 +99,14 @@ The compiler is Metrowerks CodeWarrior for DSi (`mwccarm` 1.x), C++.
   address, a player's `body->pos.y`): `#pragma opt_common_subs off` with the level gives
   that (`func_0206ecbc`). Every level-2 function of `src/match` still matches with common
   subexpressions off, but the rest of the code does not, so it is not a file setting.
+- **A jump to the test with merged calls.** A few functions jump to their loops' tests and also
+  share the tail of two calls (`mov r1, #0x20; b L` / `mov r1, #0x1f; L: bl`): `func_0206371c`,
+  `func_020663b0`, `func_0206b628`, `func_0206bc70`, `func_0207597c`. With every compiler in
+  `tools/mwccarm`, calls are merged only from level 3 on, and from level 3 every loop whose test
+  is one block is inverted (even `while (f(i))`, whose call is copied); no `-opt` switch or
+  pragma separates the two. A compound test (`i < 6 && f(i)`) keeps the jump at level 4, and a
+  test through an inline helper with its own `if` keeps it but turns the test into a stored
+  flag (`cmp; movge r0, #0; cmp r0, #0`). No natural source has given both yet.
 - **Switch tables up to a high label.** When the ROM's jump table runs further than the last
   case that does something (`cmp r1, #0x1e` with entries 17-30 all on the default), the
   original listed those labels before `default:`; without them MWCC splits the range

@@ -238,7 +238,7 @@ extern "C" void _ZN11MatchEngine13func_0206de44Ev(void);
 extern "C" void func_ov052_0216d6a0(void);
 extern "C" void func_ov063_02167414(void);
 extern "C" void func_ov087_02174dc4(void);
-extern "C" void _ZN11MatchEngine13func_0207597cEv(void);
+extern "C" void _ZN11MatchEngine13func_0207597cEi(void);
 extern "C" s32 func_ov001_020fc7e0(u8 *arg0)
 {
     s32 v4;
@@ -2481,7 +2481,7 @@ extern "C" asm void func_ov001_020feae0(void)
     ldmia sp!, {r4, r5, r6, pc}
 @L_020feb74:
     mov r1, #0
-    bl _ZN11MatchEngine13func_0207597cEv
+    bl _ZN11MatchEngine13func_0207597cEi
     mov r0, r4
     mov r1, #0x38
     bl func_ov001_020fea34

@@ -572,7 +572,7 @@ public:
     int func_020751b8(u8 *rec, MatchPlayer *home, MatchPlayer *away, u8 *moveA, u8 *moveB);
     int func_02075428(int moveA, int a, int moveB, int b);
     void func_0207577c(UnkRecord_02076168 *record);
-    void func_0207597c();
+    void func_0207597c(BOOL flag);
     void func_02075f7c(MatchPlayer *player, UnkRecord_02076168 *rec);
     BOOL func_020760e4(int a, int b);
     UnkRecord_02076168 *func_02076168();
@@ -580,7 +580,7 @@ public:
     s8 func_02076268();
     s8 func_020762c0();
     void func_02076318(int a, int b, int mode);
-    BOOL func_0207635c();
+    BOOL func_0207635c(u8 *move);
     static void func_02076370(u8 *rec, int mode);
     static s8 func_02076424(u8 *data);
     static s8 func_02076460(u8 *data);

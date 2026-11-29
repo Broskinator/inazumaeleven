@@ -19,6 +19,7 @@ extern "C" u8 func_ov015_02130e28(u16 angle);
 #include "game/GameState.hpp"
 #include "match/MatchBallPhysics.hpp"
 #include "match/MatchFile.hpp"
+#include "sound/SoundManager.hpp"
 static inline void UnkDeque_PopFront(UnkDequeBuffer_0207076c *b)
 {
     if (++b->unk_4 == b->unk_c) {
@@ -308,7 +309,7 @@ extern "C" void _ZN11MatchEngine13func_02076168Ev(void);     // (for the asm fun
 extern "C" void _ZN11MatchEngine13func_0207620cEv(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02076268Ev(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020762c0Ev(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_0207635cEv(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_0207635cEPh(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02076370EPhi(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0207649cEPh(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020764b4EPh(void);     // (for the asm functions)
@@ -519,7 +520,6 @@ extern "C" void func_ov087_0217e70c(MatchEngine *engine);
 extern "C" u32 func_ov087_0217e9e8(MatchEngine *self, MatchPlayer *player, int n);
 extern "C" char data_020af2c0[];
 extern "C" char gWirelessUtil[];
-extern "C" char gAudioPlayer[];
 extern "C" void _ZN12SoundManager9PlaySoundEi(void);
 extern "C" int func_01ff8ca4(MatchEngine *self, int team, int a, int b, int c, int d);
 extern "C" void func_01ff9490(MatchEngine *self, MatchPlayer *player, int a);
@@ -529,14 +529,14 @@ extern "C" void _ffix(void);
 extern "C" void _fadd(void);
 extern "C" void _fsub(void);
 extern "C" void func_ov015_02131704(int a);
-extern "C" void func_ov015_02131854(void);
-extern "C" void func_ov015_02131910(void);
+extern "C" BOOL func_ov015_02131854(int a, int b);
+extern "C" BOOL func_ov015_02131910(int index);     // (the player has flag 0x20)
 extern "C" int func_ov015_021319bc(void);
 extern "C" BOOL func_ov015_02131bb4(int team);
 extern "C" void func_ov015_02140958(MatchEngine *self, MatchBall *ball, MatchPlayer *player, fx32 speed, int angle, int elevation, int a, int b, int c, int d);
 extern "C" fx32 func_ov015_02140e74(MatchEngine *self, MatchPlayer *player, int a);
-extern "C" void func_ov087_0217a324(void);
-extern "C" void func_ov087_0217a640(void);
+extern "C" int func_ov087_0217a324(MatchEngine *self, int a, MatchPlayer *player);
+extern "C" int func_ov087_0217a640(MatchEngine *self, int a, int b, int c, int d, int e);
 extern "C" void func_ov087_0217b3c8(MatchEngine *self, MatchPlayer *player, MatchBall *ball, u8 a, int b);
 extern "C" u8 data_020a71f0[][3];  // (kind, lowest and highest level: func_02077fa0, func_02078148)
 extern "C" char data_020af2d8[];
@@ -6695,7 +6695,178 @@ void MatchEngine::func_0207577c(UnkRecord_02076168 *record)
     }
 }
 
-asm void MatchEngine::func_0207597c()
+// (ends a duel that data_020fc704 says side 0 (1) or side 1 (2) won: the winner's move may be
+// stopped (func_ov087_0217a640); the players of the other side are pushed 10 away from the
+// winner, and everyone in the duel loses 5 FP; the winner may lose the ball (func_02075f7c),
+// and the move's uses grow by one)
+// (nonmatching, 236 words: level 2 gives the loops (entered through their tests) but not the
+// ROM's merged calls to PlaySound and func_ov015_0213a75c; level 4 merges them but inverts the
+// loops; then the registers of the loop's player)
+#ifdef NONMATCHING
+#pragma push
+#pragma optimization_level 2
+#pragma opt_common_subs off
+void MatchEngine::func_0207597c(BOOL flag)
+{
+    UnkRecord_02076168 *rec;
+    BOOL stopped;
+    BOOL loose;
+    int first0;
+    int first1;
+    int loserId;
+    MatchPlayer *winner;
+    MatchPlayer *loser;
+    u8 *move;
+    int moveId;
+    int kind;
+    u8 roll;
+    u8 chance;
+    int i;
+    int id;
+    MatchPlayer *pl;
+    MatchPlayerBody *body;
+    u16 angle;
+    fx32 cos;
+    fx32 sin;
+    s16 k;
+    int uses;
+
+    rec = func_0207620c();
+    stopped = FALSE;
+    loose = stopped;
+    first0 = rec->unk_4[0];
+    first1 = rec->unk_7[0];
+    if (data_020fc704 == 1) {
+        loserId = first1;
+        winner = func_ov015_02130ae8(first0);
+        loser = func_ov015_02130ae8(first1);
+        move = func_020739cc(rec->unk_0[0]);
+        moveId = rec->unk_0[0];
+    } else {
+        loserId = first0;
+        winner = func_ov015_02130ae8(first1);
+        loser = func_ov015_02130ae8(first0);
+        move = func_020739cc(rec->unk_0[1]);
+        moveId = rec->unk_0[1];
+    }
+    if (!func_ov015_021317c8()) {
+        kind = 0;
+        if (rec->unk_12 & 0x40) {
+            kind = 3;
+        } else if (rec->unk_12 & 0x20) {
+            kind = 2;
+        }
+        if (kind != 0) {
+            stopped = func_ov087_0217a640(this, first1, first0, 2, 1, kind);
+        }
+    }
+    if (gGameState.unk_000[0x1A] == 0 || (*(u8 *)&gWirelessUtil[0x64] != 0 && move[1] != 0)) {
+        roll = Random_RandB(100);
+        chance = move[1];
+        if (loser->unk_f8 & 0x40) {
+            chance = move[1] + func_020739cc(0x39)[6];
+        }
+        if (chance > roll) {
+            stopped = func_ov087_0217a640(this, winner->unk_f4, loser->unk_f4, 2, func_0207635c(move), 2);
+        }
+    }
+    for (i = 0; i < 6; i++) {
+        if (i < 3) {
+            if (i >= rec->unk_10) {
+                continue;
+            }
+            id = rec->unk_4[i];
+        } else {
+            if (i - 3 >= rec->unk_11) {
+                continue;
+            }
+            id = rec->unk_7[i - 3];
+        }
+        pl = func_ov015_02130ae8(id);
+        if (func_ov015_02131854(loserId, id)) {
+            if (id == first1 && !flag) {
+                if (func_ov015_02131910(first1)) {
+                    gAudioPlayer.PlaySound(0x20);
+                } else {
+                    gAudioPlayer.PlaySound(0x1F);
+                }
+                body = pl->body;
+                if (body != NULL) {
+                    body->unk_1c = 3;
+                    body->unk_12 = 0x3C;
+                    body->unk_14 = 0;
+                }
+            } else {
+                body = pl->body;
+                if (body != NULL) {
+                    body->unk_1c = 0;
+                    body->unk_12 = 0;
+                    body->unk_14 = 0;
+                }
+            }
+            func_02063550(pl, 0x5A, TRUE, 0, TRUE);
+            func_01ff9490(this, pl, 0);
+            if (pl->state != NULL) {
+                pl->state->unk_84 = 0;
+                pl->state->unk_85 = 0;
+                pl->state->unk_86 = -1;
+            }
+            angle = FX_Atan2Idx(pl->body->pos.y - winner->body->pos.y, pl->body->pos.x - winner->body->pos.x);
+            cos = FX_CosIdx(angle >> 4);
+            sin = FX_SinIdx(angle >> 4);
+            pl->body->pos.x += FX_Mul(cos, 0xA000);
+            pl->body->pos.y += FX_Mul(sin, 0xA000);
+        } else {
+            body = pl->body;
+            if (body != NULL) {
+                body->unk_1c = 0;
+                body->unk_12 = 0;
+                body->unk_14 = 0;
+            }
+            func_02063550(pl, 0, FALSE, 0, TRUE);
+        }
+        func_02080b00(pl, pl->unk_94 - 5);
+    }
+    if (func_0207922c(winner, loser->body->pos.x, loser->body->pos.y)) {
+        func_ov015_0213a75c(*(s32 *)g3DFieldSprite, (u8 *)winner, 2, winner->body->unk_1a, 0);
+    } else {
+        func_ov015_0213a75c(*(s32 *)g3DFieldSprite, (u8 *)winner, 3, winner->body->unk_1a, 0);
+    }
+    if (winner != NULL && !stopped && (u32)Random_RandA(100) < move[9]) {
+        if (!func_0207903c(winner)) {
+            loose = TRUE;
+        }
+    }
+    if (data_020fc704 == 2) {
+        func_01ff8ca4(this, first1, 1, 1, 0, loose);
+    }
+    if (loose) {
+        func_02075f7c(winner, rec);
+    }
+    if (winner != NULL && !stopped) {
+        unk_11848[func_02080b90(winner)]++;
+    }
+    if (flag && !stopped) {
+        func_ov087_0217a324(this, 2, winner);
+    }
+    if (!stopped && gGameState.unk_000[0x1A] == 0) {
+        for (k = 0; k < 6; k++) {
+            if (moveId == winner->unk_98[k]) {
+                uses = winner->unk_a4[k] + 1;
+                winner->unk_a4[k] = (uses > 0xFF) ? 0xFF : (u8)uses;
+                break;
+            }
+        }
+    }
+    rec->unk_12 |= 0x80;
+    func_0206bff4(0);
+    if (!func_0206ace8()) {
+        unk_1189a = 1;
+    }
+}
+#pragma pop
+#else
+asm void MatchEngine::func_0207597c(BOOL flag)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x2c
@@ -6798,7 +6969,7 @@ asm void MatchEngine::func_0207597c()
     bls @L_02075b20
     ldr r1, [sp, #0x18]
     mov r0, r9
-    bl _ZN11MatchEngine13func_0207635cEv
+    bl _ZN11MatchEngine13func_0207635cEPh
     str r0, [sp]
     mov r3, #2
     str r3, [sp, #4]
@@ -7106,6 +7277,7 @@ asm void MatchEngine::func_0207597c()
     add sp, sp, #0x2c
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (a random kick: 25-29 units of speed at most what kind 9 allows, the body's direction give or
 // take 0x3000, 10-14 degrees up)
@@ -7216,7 +7388,7 @@ void MatchEngine::func_02076318(int a, int b, int mode)
     rec->unk_12 |= 0x80;
 }
 
-BOOL MatchEngine::func_0207635c()
+BOOL MatchEngine::func_0207635c(u8 *move)
 {
     Random_RandA(100);
     return TRUE;
