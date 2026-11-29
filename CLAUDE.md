@@ -93,6 +93,7 @@ the asm once the C++ matches.
 | `asmconv.py` | the same, by name or address, with current callee names | `python tools/asmconv.py 0x02036354 FileManager > f.s` |
 | `hand.py` | checks hand-written functions (one per file, or `#### name` sections with variants) in place of their asm; `--write` puts the matches in (headers, fixsyms), `--nonmatching REASON` the rest under NONMATCHING | `python tools/hand.py batch.txt`, then `--write` |
 | `dumpasm.py` | prints functions' asm as it is in src/ | `python tools/dumpasm.py func_02077e78 MatchEngine::func_020805a0` |
+| `pragsweep.py` | recompiles every NONMATCHING attempt of a file with optimizer pragmas around it | `python tools/pragsweep.py src/match/MatchEngine.cpp` |
 | `untried.py` | the todo functions with no NONMATCHING attempt yet | `python tools/untried.py -n 30 --file src/match` |
 | `asmwrap.py` | turns a function into asm + its C++ under NONMATCHING | `python tools/asmwrap.py src/f.cpp "int C::F(" f.s "reason"` |
 | `asmunwrap.py` | removes the asm of a function that now matches | `python tools/asmunwrap.py src/f.cpp "int C::F("` |
@@ -147,41 +148,46 @@ the includes.
 ## Current priorities
 
 1. **Match engine** (`src/match/`, ov087, ov001; [docs/match_engine.md](docs/match_engine.md)):
-   114 functions still asm in `src/match` (`make todo ARGS="--file src/match"`); outside the
-   UnkDeque members only big ones were never attempted (`python tools/untried.py -n 300 --file
-   src/match`, 300-800 instructions each): next `func_0206371c`, `func_0207597c`,
-   `func_0207cbd8`, `func_0207f7cc` (IE3 FUN_0204f02c), then `func_02066768`, `func_020622b4`,
-   `func_020646d4`, `func_02069394`; `func_0207c1b0` drives the 2D adventure logic like
-   `func_0207bb9c`, whose callees are typed in MatchEngine_2.cpp. Field meanings and function
-   roles checked in play are in [docs/ie1_recomp.md](docs/ie1_recomp.md): use them when typing.
-   A loop that jumps to its test first: put the function at
-   `#pragma optimization_level 2` (push/pop around it), and if it then reuses a value the ROM
-   computes again after a call, add `#pragma opt_common_subs off` (docs/matching.md). When only
-   registers or spill slots differ, try the order and type of the locals and a separate
-   variable per phase (func_0207b780, func_02072bb8 matched that way). Skip for
-   now the `UnkDeque_0207076c` members and users (`func_0206d6b4`: they want the deque template
-   modelled; the iterator's `this` is {cur, begin, start, end}). `func_020810ec` (MatchUtil)
-   needs the engine typed there instead of `char data_020e88a0[]`. Before retyping a callee,
-   check that its C callers still match (a `u32` parameter where `int` was changed
+   110 functions still asm in `src/match` (`make todo ARGS="--file src/match"`); outside the
+   UnkDeque members only three big ones were never attempted (`python tools/untried.py -n 300
+   --file src/match`): `func_020622b4` (a set piece's start, 59 calls), `func_020646d4`,
+   `func_02069394`; `func_0207c1b0` drives the 2D adventure logic like `func_0207bb9c`, whose
+   callees are typed in MatchEngine_2.cpp. Field meanings and function roles checked in play are
+   in [docs/ie1_recomp.md](docs/ie1_recomp.md): use them when typing.
+   **Optimizer pragmas** (push/pop around the function, docs/matching.md): a loop that jumps to
+   its test first: `#pragma opt_rotateloops off` at level 4 (calls stay merged), or
+   `optimization_level 2`; a value the ROM computes again: `opt_common_subs off`; a load the ROM
+   does before a call that does not need it (`ldr rX, [body, #4]` then `bl`): a local assigned
+   before the call with `opt_propagation off` (func_02066768); one register kept by a variable
+   through all its uses: `opt_lifetimes off` (func_0207f7cc). `python tools/pragsweep.py FILE`
+   recompiles every NONMATCHING attempt of a file with these sets. When only registers or spill
+   slots differ, try the order and type of the locals and a separate variable per phase.
+   Skip for now the `UnkDeque_0207076c` members and users (`func_0206d6b4`: they want the deque
+   template modelled; the iterator's `this` is {cur, begin, start, end}). `func_020810ec`
+   (MatchUtil) needs the engine typed there instead of `char data_020e88a0[]`. Before retyping a
+   callee, check that its C callers still match (a `u32` parameter where `int` was changed
    `func_02078bc0`). A member whose `this` is something else becomes static and takes it
    (func_0207f3cc, func_0207f3e0). IE3 names: `CLogicThink`, `CUnitMan`, `CCalcMap` (the
    `match` rows of `docs/ie3_mapping.csv`).
 2. **Permuter queue**: 67 entries in `permuter/queue.txt`; batches 1-6 covered the first 35.
    The ones from line 36 (`func_0206b5a0`) on have never run (func_02075428, 2 words, and
    func_020640b4/func_020674f8, 4 words, got 10 minutes each without improvement; newest:
-   func_02074b30, 9 words): `tools/permuter_batch.sh` with
-   `PERM_QUEUE=` a file holding just them. Results reached only through fake code (an uninitialised
-   variable, a self-assignment, a 64-bit index, `if (1)`) don't count; look for the natural
-   form they point at (func_0207e738 matched that way).
-3. **Bigger non-matching attempts** (16-165 words): `SceneManager` (6), `SaveManager` (4),
+   func_0206371c, 43 words, and func_02077f20, 2 words with `opt_common_subs off`):
+   `tools/permuter_batch.sh` with `PERM_QUEUE=` a file holding just them. Results reached only
+   through fake code (an uninitialised variable, a self-assignment, a 64-bit index, `if (1)`,
+   an `asm` statement that switches the optimizer off) don't count; look for the natural form
+   they point at (func_0207e738 matched that way).
+3. **Bigger non-matching attempts** (9-273 words): `SceneManager` (6), `SaveManager` (3),
    `System::func_020401bc`, `Wireless` (3), `MatchBallPhysics::func_02061ab8`, MatchEngine
-   (func_0206ffe0 (232), func_0207b28c (213), func_0207bb9c (118), func_020793bc (94),
-   func_02065dec (70), func_02067aec (57),
-   func_02066e28 (56), func_02077f20, func_02084350, func_0206a590/0206a648 (45),
-   func_0206cec0 (25) and older).
+   (func_0207597c (236), func_0207cbd8 (265), func_0206ffe0 (232), func_0207b28c (213),
+   func_0207bb9c (118), func_020793bc (94), func_0206371c (43), func_0207f7cc (39),
+   func_02065dec (29), func_02067aec (57), func_02066e28 (56), func_02084350,
+   func_0206a590/0206a648 (45), func_0206cec0 (25), func_0206b89c (16), func_0207e810 and
+   func_0207e884 (9) and older).
 4. Known blockers: `FileManager::LoadAsync` (r9/r11 swap, queued); identical blocks of two
-   branches the ROM shares (func_02066e28); a field read twice that the rebuild keeps in a
-   register (func_02061bc0); two loads merged into an `ldm` (func_0206a3b8); an immediate
+   branches the ROM shares (func_02066e28); a counter nothing reads kept on the stack, constant
+   copies and a signed `u8` compare that no pragma gives (func_0207597c, func_0207cbd8,
+   func_0206371c: they look built with the IR optimizer off); two loads merged into an `ldm` (func_0206a3b8); an immediate
    `return 0` after an index check (func_0206e50c/0206e5e4); dead stack stores the ROM keeps
    (func_02068434); a returned struct copied word by word into a second slot (func_0207bb9c)
    and a u16 swap through a kept stack temporary (func_020793bc); `team == 0 || team == 1`

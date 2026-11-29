@@ -11,13 +11,13 @@ This file is written by `python tools/cprogress.py`.
 
 | Area | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Game code** | 1,948,264 | 561,192 | 28.80% | 9,634 | 6,051 | 62.81% | 3,583 |
-| Game, main program | 369,260 | 172,672 | 46.76% | 2,601 | 1,992 | 76.59% | 609 |
+| **Game code** | 1,948,264 | 565,084 | 29.00% | 9,634 | 6,056 | 62.86% | 3,578 |
+| Game, main program | 369,260 | 176,564 | 47.82% | 2,601 | 1,997 | 76.78% | 604 |
 | Game, overlays | 1,579,004 | 388,520 | 24.61% | 7,033 | 4,059 | 57.71% | 2,974 |
 | Libraries (SDK, runtime) | 306,978 | 0 | 0.00% | 1,960 | 0 | 0.00% | 1,960 |
 | Libraries in overlays (Wi-Fi, download play) | 317,846 | 96,404 | 30.33% | 2,169 | 1,281 | 59.06% | 888 |
 | Not in a source file yet | 20,936 | 0 | 0.00% | 239 | 0 | 0.00% | 239 |
-| **Everything** | 2,594,024 | 657,596 | 25.35% | 14,002 | 7,332 | 52.36% | 6,670 |
+| **Everything** | 2,594,024 | 661,488 | 25.50% | 14,002 | 7,337 | 52.40% | 6,665 |
 
 The game code is the target of the decompilation. The libraries are Nintendo's SDK, NitroSystem
 and the Metrowerks runtime: much of them is assembly in the original as well. Overlays 14, 16 and
@@ -32,10 +32,10 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 
 | Part | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Match engine, all** | 376,800 | 121,368 | 32.21% | 1,742 | 1,238 | 71.07% | 504 |
-| `src/match/MatchBallPhysics.cpp` | 3,356 | 1,568 | 46.72% | 33 | 29 | 87.88% | 4 |
-| `src/match/MatchEngine.cpp` | 52,352 | 26,784 | 51.16% | 294 | 250 | 85.03% | 44 |
-| `src/match/MatchEngine_2.cpp` | 70,264 | 44,536 | 63.38% | 391 | 336 | 85.93% | 55 |
+| **Match engine, all** | 376,800 | 124,168 | 32.95% | 1,742 | 1,242 | 71.30% | 500 |
+| `src/match/MatchBallPhysics.cpp` | 3,356 | 2,084 | 62.10% | 33 | 30 | 90.91% | 3 |
+| `src/match/MatchEngine.cpp` | 52,352 | 28,992 | 55.38% | 294 | 252 | 85.71% | 42 |
+| `src/match/MatchEngine_2.cpp` | 70,264 | 44,612 | 63.49% | 391 | 337 | 86.19% | 54 |
 | `src/match/MatchEngine_3.cpp` | 772 | 356 | 46.11% | 6 | 5 | 83.33% | 1 |
 | `src/match/MatchGeometry.cpp` | 5,368 | 4,660 | 86.81% | 70 | 66 | 94.29% | 4 |
 | `src/match/MatchPlayerList.cpp` | 1,212 | 372 | 30.69% | 21 | 17 | 80.95% | 4 |
@@ -49,7 +49,7 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 
 | Module | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| main program | 369,260 | 172,672 | 46.76% | 2,601 | 1,992 | 76.59% | 609 |
+| main program | 369,260 | 176,564 | 47.82% | 2,601 | 1,997 | 76.78% | 604 |
 | ov000 | 108,664 | 19,904 | 18.32% | 408 | 239 | 58.58% | 169 |
 | ov001 | 178,724 | 30,288 | 16.95% | 628 | 343 | 54.62% | 285 |
 | ov002 | 2,972 | 1,176 | 39.57% | 23 | 16 | 69.57% | 7 |
@@ -322,3 +322,24 @@ The match engine again, the functions with no attempt first (`tools/untried.py`)
   ROM).
 - Blockers: func_0207b28c's `team == 0 || team == 1` (an unsigned range check at O2);
   func_0206ffe0's best record, which the rebuild splits into registers.
+
+### 2026-11-29
+
+- Matched: MatchEngine::func_02066768 (the ball holder's action), and four attempts that
+  were left under NONMATCHING: MatchBallPhysics::func_02061bc0, MatchEngine::func_020671e4,
+  func_020765d4, SaveManager::ApplyLoad (all with `#pragma opt_common_subs off`).
+- Typed, under NONMATCHING: func_0207cbd8 (265 words), func_0207f7cc (39); func_0206371c down
+  from 135 to 43 words. Closer with the pragmas: func_02077f20 (2 words, queued),
+  func_0207e810/func_0207e884 (9), func_0206b89c (16), func_02065dec (29),
+  SaveManager::Save (54).
+- func_020744d4, func_020745e4 and its four wrappers take a `MatchPlayer *`.
+- make progress 98.950% (asm counted); C/C++: match engine 1,242 / 1,742 functions (32.95% of
+  its bytes), game code 29.00%; src/match has 110 asm functions left.
+- Findings in docs/matching.md: `#pragma opt_rotateloops off` keeps a level-4 loop entered
+  through its test while calls are still merged; `#pragma opt_propagation off` keeps a load
+  before a call that does not need it (locals assigned before the call), `#pragma
+  opt_lifetimes off` keeps one register per variable; an `asm` statement switches the whole IR
+  optimizer off (not usable for a match); `u16 ids[16] = {0}` at level 4. Every NONMATCHING
+  attempt was compiled again with these pragmas (a sweep script); the four above matched.
+- Blockers: func_0207597c, func_0207cbd8 and part of func_0206371c keep a counter nothing reads,
+  constant copies and a signed `u8` compare, which none of the pragmas give.
