@@ -5703,8 +5703,8 @@ BOOL MatchEngine::func_02067104(fx32 x, fx32 y, fx32 targetX, fx32 targetY, fx32
 // whether spot a scores better than spot b for team, around body: 100000, less 10000 when
 // func_01ffecec says so of the spot, less 10 per unk_10, 2 per unk_12 and 2 per tile from the
 // field's unk_d4 line, plus 4 per tile of unk_c and 10 per tile from func_0206707c's line
-// (nonmatching: the scores and the parameters take other registers (an inline score helper gets them, but then a's call comes before b's arithmetic))
-#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 BOOL MatchEngine::func_020671e4(int team, UnkSpot_020671e4 *a, UnkSpot_020671e4 *b, MatchPlayerBody *body)
 {
     int sa = 100000;
@@ -5730,139 +5730,7 @@ BOOL MatchEngine::func_020671e4(int team, UnkSpot_020671e4 *a, UnkSpot_020671e4 
     sb += MATH_ABS(b->y - func_0206707c(team, 0)) / FX32_ONE * 10;
     return sa > sb;
 }
-#else
-asm BOOL MatchEngine::func_020671e4(int team, UnkSpot_020671e4 *a, UnkSpot_020671e4 *b, MatchPlayerBody *body)
-{
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
-    ldr r4, =0x186a0
-    mov r8, r1
-    mov r9, r0
-    ldr r10, [sp, #0x20]
-    mov r0, r8
-    mov r7, r2
-    mov r6, r3
-    mov r5, r4
-    bl func_02083e24
-    mov r1, r0
-    mov r0, r9
-    mov r2, r10
-    bl _ZN11MatchEngine13func_02068590Eii
-    cmp r0, #0
-    beq @L_02067264
-    ldr r1, [r7, #4]
-    ldr r2, [r10, #4]
-    mov r0, r9
-    mov r3, r8
-    bl func_01ffecec
-    cmp r0, #0
-    subne r4, r4, #0x710
-    ldr r1, [r6, #4]
-    ldr r2, [r10, #4]
-    mov r0, r9
-    mov r3, r8
-    subne r4, r4, #0x2000
-    bl func_01ffecec
-    cmp r0, #0
-    subne r5, r5, #0x710
-    subne r5, r5, #0x2000
-@L_02067264:
-    ldrsh r2, [r7, #0x10]
-    ldrsh r1, [r6, #0x10]
-    mov r0, #0xa
-    smulbb r3, r2, r0
-    smulbb r2, r1, r0
-    ldr r12, [r7, #0xc]
-    ldr r10, [r6, #0xc]
-    ldr r0, =data_020c4de0
-    mov lr, r12, asr #0xb
-    sub r5, r5, r2
-    sub r3, r4, r3
-    ldrsh r4, [r6, #0x12]
-    mov r1, r10, asr #0xb
-    add r12, r12, lr, lsr #20
-    add lr, r10, r1, lsr #20
-    ldrsh r1, [r7, #0x12]
-    ldr r2, [r7]
-    ldr r0, [r0, #0xd4]
-    sub r1, r3, r1, lsl #1
-    subs r2, r2, r0
-    rsbmi r2, r2, #0
-    mov r0, r2, asr #0xb
-    add r0, r2, r0, lsr #20
-    mov r10, r12, asr #0xc
-    sub r5, r5, r4, lsl #1
-    add r4, r1, r10, lsl #2
-    mov r3, lr, asr #0xc
-    add r5, r5, r3, lsl #2
-    mov r3, r0, asr #0xc
-    ldr r1, =data_020c4de0
-    ldr r2, [r6]
-    ldr r0, [r1, #0xd4]
-    mov r10, #0
-    subs r1, r2, r0
-    rsbmi r1, r1, #0
-    mov r0, r1, asr #0xb
-    add r0, r1, r0, lsr #20
-    sub r4, r4, r3, lsl #1
-    mov r3, r0, asr #0xc
-    mov r0, r9
-    mov r1, r8
-    mov r2, r10
-    sub r5, r5, r3, lsl #1
-    bl _ZN11MatchEngine13func_0206707cEii
-    ldr r1, [r7, #4]
-    mov r2, r10
-    subs r0, r1, r0
-    mov r0, r9
-    mov r1, r8
-    bpl @L_02067340
-    bl _ZN11MatchEngine13func_0206707cEii
-    ldr r1, [r7, #4]
-    sub r0, r1, r0
-    rsb r1, r0, #0
-    b @L_0206734c
-@L_02067340:
-    bl _ZN11MatchEngine13func_0206707cEii
-    ldr r1, [r7, #4]
-    sub r1, r1, r0
-@L_0206734c:
-    mov r0, r1, asr #0xb
-    add r0, r1, r0, lsr #20
-    mov r7, #0
-    mov r10, r0, asr #0xc
-    mov r3, #0xa
-    mov r0, r9
-    mov r1, r8
-    mov r2, r7
-    mla r4, r10, r3, r4
-    bl _ZN11MatchEngine13func_0206707cEii
-    ldr r1, [r6, #4]
-    mov r2, r7
-    subs r0, r1, r0
-    mov r0, r9
-    mov r1, r8
-    bpl @L_020673a0
-    bl _ZN11MatchEngine13func_0206707cEii
-    ldr r1, [r6, #4]
-    sub r0, r1, r0
-    rsb r1, r0, #0
-    b @L_020673ac
-@L_020673a0:
-    bl _ZN11MatchEngine13func_0206707cEii
-    ldr r1, [r6, #4]
-    sub r1, r1, r0
-@L_020673ac:
-    mov r0, r1, asr #0xb
-    add r0, r1, r0, lsr #20
-    mov r1, r0, asr #0xc
-    mov r0, #0xa
-    mla r0, r1, r0, r5
-    cmp r4, r0
-    movgt r0, #1
-    movle r0, #0
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-}
-#endif
+#pragma pop
 
 void MatchEngine::func_020673d8(MatchPlayer *player, fx32 distance, MatchPoint *pos)
 {

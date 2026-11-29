@@ -7513,9 +7513,8 @@ extern "C" void func_020765a0(u8 *rec, int value)
     rec[0x17] = ((value & 0x300) >> 8) | (rec[0x17] & 0xFC);
 }
 
-// (nonmatching: the ROM loads data_020ca78c's address a second time for the store, the
-// attempt keeps it in a register; about 10 forms tried)
-#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 int MatchEngine::func_020765d4(int i, int n)
 {
     int v;
@@ -7534,31 +7533,7 @@ int MatchEngine::func_020765d4(int i, int n)
     data_020ca78c[i] = v;
     return 0;
 }
-#else
-asm int MatchEngine::func_020765d4(int i, int n)
-{
-    cmp r1, #1
-    blt @L_020765e4
-    cmp r1, #0x400
-    blt @L_020765ec
-@L_020765e4:
-    mov r0, #0xd
-    bx lr
-@L_020765ec:
-    ldr r0, =data_020ca78c
-    ldrb r0, [r0, r1]
-    cmp r0, #0x63
-    movge r0, #0x1b
-    bxge lr
-    add r3, r0, r2
-    cmp r3, #0x63
-    ldr r2, =data_020ca78c
-    movge r3, #0x63
-    mov r0, #0
-    strb r3, [r2, r1]
-    bx lr
-}
-#endif
+#pragma pop
 
 // buys n of item id (fewer when the count would pass 99): 0, or 13 (no such item), 3 (not for
 // sale), 14 (not enough money)

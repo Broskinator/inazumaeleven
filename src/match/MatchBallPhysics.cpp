@@ -647,8 +647,8 @@ void MatchBallPhysics::func_02061bac(MatchBall *ball)
 }
 
 // (the ball lands at (x, y): it bounces, or stops when it is slow)
-// (nonmatching: the ROM loads unk_58 again for the sound test (it matches with opt_common_subs off))
-#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 void MatchBallPhysics::func_02061bc0(MatchBall *ball, fx32 x, fx32 y, int kind, u8 sound)
 {
     if (ball->height > 0) {
@@ -704,145 +704,7 @@ void MatchBallPhysics::func_02061bc0(MatchBall *ball, fx32 x, fx32 y, int kind, 
     ball->unk_40 = 0;
     ball->height = 0;
 }
-#else
-asm void MatchBallPhysics::func_02061bc0(MatchBall *ball, fx32 x, fx32 y, int kind, u8 sound)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, lr}
-    mov r7, r1
-    ldr r0, [r7, #0x30]
-    mov r6, r2
-    mov r5, r3
-    mov r4, #0
-    cmp r0, #0
-    ldmgtia sp!, {r3, r4, r5, r6, r7, pc}
-    ldrb r0, [r7, #0x58]
-    cmp r0, #0
-    beq @L_02061bf8
-    ldr r0, [r7, #0x3c]
-    cmp r0, #0x5000
-    blt @L_02061c1c
-@L_02061bf8:
-    ldrb r0, [sp, #0x1c]
-    cmp r0, #0
-    ldrneb r0, [r7, #0x58]
-    cmpne r0, #2
-    ldrne r0, [sp, #0x18]
-    cmpne r0, #5
-    beq @L_02061c1c
-    mov r0, #1
-    bl func_ov015_02131704
-@L_02061c1c:
-    ldrb r0, [sp, #0x1c]
-    cmp r0, #0
-    ldrneb r0, [r7, #0x58]
-    cmpne r0, #2
-    beq @L_02061c3c
-    ldr r0, =g3DFieldSprite
-    ldr r0, [r0]
-    bl func_ov015_0213a818
-@L_02061c3c:
-    ldrb r0, [r7, #0x58]
-    str r6, [r7, #0x20]
-    str r5, [r7, #0x24]
-    cmp r0, #2
-    beq @L_02061cf8
-    ldr r1, [r7, #0x38]
-    ldr r0, =0xccd
-    umull r3, r2, r1, r0
-    mla r2, r1, r4, r2
-    mov r1, r1, asr #0x1f
-    mla r2, r1, r0, r2
-    adds r3, r3, #0x800
-    ldr r1, [r7, #0x40]
-    adc r2, r2, r4
-    mov r3, r3, lsr #0xc
-    orr r3, r3, r2, lsl #20
-    cmp r1, #0
-    mov r1, #0x800
-    str r3, [r7, #0x38]
-    ldrle r1, [r7, #0x3c]
-    ble @L_02061cc0
-    ldr r2, [r7, #0x44]
-    add r0, r0, #0x9000
-    umull r5, r3, r2, r0
-    mla r3, r2, r4, r3
-    mov r2, r2, asr #0x1f
-    mla r3, r2, r0, r3
-    adds r5, r5, r1
-    adc r1, r3, r4
-    mov r2, r5, lsr #0xc
-    ldr r0, [r7, #0x3c]
-    orr r2, r2, r1, lsl #20
-    sub r1, r2, r0
-@L_02061cc0:
-    ldr r0, =0xb33
-    umull r3, r2, r1, r0
-    mla r2, r1, r4, r2
-    mov r1, r1, asr #0x1f
-    mla r2, r1, r0, r2
-    adds r3, r3, #0x800
-    adc r1, r2, r4
-    mov r0, r3, lsr #0xc
-    orr r0, r0, r1, lsl #20
-    ldr r1, [r7, #0x38]
-    str r0, [r7, #0x3c]
-    bl FX_Atan2Idx
-    strh r0, [r7, #0x50]
-    b @L_02061d10
-@L_02061cf8:
-    ldr r0, [r7, #0x38]
-    cmp r0, #0
-    ble @L_02061d10
-    subs r0, r0, #0x800
-    str r0, [r7, #0x38]
-    strmi r4, [r7, #0x38]
-@L_02061d10:
-    ldrb r0, [r7, #0x58]
-    cmp r0, #0
-    ldrne r0, [r7, #0x3c]
-    ldrne r5, =0xccd
-    cmpne r0, r5
-    mov r0, r7
-    bge @L_02061da0
-    mov r1, #2
-    str r4, [r7, #0x3c]
-    bl func_ov015_02142ec8
-    ldr r0, [r7, #0x38]
-    cmp r0, r5
-    bge @L_02061da8
-    ldr r5, [r7]
-    mov r6, #0x80000000
-    ldr r3, [r7, #4]
-    ldr r2, [r7, #8]
-    mov r0, r7
-    mov r1, #1
-    str r6, [r7, #0x18]
-    str r6, [r7, #0x1c]
-    str r5, [r7, #0xc]
-    str r3, [r7, #0x10]
-    str r2, [r7, #0x14]
-    bl func_ov015_02142de8
-    mov r0, r7
-    mov r1, r4
-    bl func_ov015_02142e24
-    str r4, [r7, #0x34]
-    str r4, [r7, #0x38]
-    str r4, [r7, #0x3c]
-    str r4, [r7, #0x30]
-    str r4, [r7, #0x40]
-    strb r4, [r7, #0x5a]
-    strb r4, [r7, #0x56]
-    b @L_02061da8
-@L_02061da0:
-    mov r1, #1
-    bl func_ov015_02142ec8
-@L_02061da8:
-    str r4, [r7, #0x44]
-    str r4, [r7, #0x40]
-    str r4, [r7, #0x30]
-    ldmia sp!, {r3, r4, r5, r6, r7, pc}
-}
-#endif
+#pragma pop
 
 // moves the ball, keeping its previous position
 void MatchBallPhysics::func_02061dc4(MatchBall *ball, fx32 x, fx32 y, fx32 z)

@@ -15,7 +15,6 @@ FileManager::LoadAsync  src/file/FileManager.cpp  7 words: heap (r9) and buffer 
 Wireless::func_0203d04c  src/wireless/Wireless.cpp  7 words: r8, lr and ip rotated among three halfword loads
 MatchEngine::func_020681d8  src/match/MatchEngine.cpp  9 words: a literal load moved, ldm r1, {r0, r1} where the ROM loads one word, r0/r4 swapped
 Wireless::func_0203c9ec  src/wireless/Wireless.cpp  9 words: a branch inverted and a compare with 5 missing (control flow)
-MatchEngine::func_020765d4  src/match/MatchEngine_2.cpp  7 words: the ROM loads data_020ca78c's address again for the store (ldr r2, =data_020ca78c), the attempt keeps it in r3
 MatchEngine::func_0206ccb8  src/match/MatchEngine.cpp  3 words: the ROM loads unk_46 before comparing the mode with 1 (both cases give it), the attempt only when it is 1
 MatchEngine::func_0207070c  src/match/MatchEngine_2.cpp  15 words: the attempt jumps to the loop test first, the ROM enters the body directly (s16 counter)
 func_02084350  src/match/MatchGeometry.cpp  2 words: the two flags zeroed in the other order (mov r4, ip / mov lr, ip)
@@ -52,7 +51,6 @@ MatchEngine::func_020663b0 src/match/MatchEngine.cpp test-first loop at O4; ball
 MatchBallPhysics::func_020614d0 src/match/MatchBallPhysics.cpp mov r1,#0 for the first func_ov087_02182248 scheduled early (7 words)
 MatchEngine::func_0206fbd0 src/match/MatchEngine_2.cpp special = FALSE placement; which of identical switch cases 1/2 keeps the code
 MatchEngine::func_02079f98 src/match/MatchEngine_2.cpp cmp r0,r1 swapped in the unk_42 == test
-MatchBallPhysics::func_02061bc0 src/match/MatchBallPhysics.cpp unk_58 kept in a register where the ROM loads it again for the second test
 MatchEngine::func_0207dc10 src/match/MatchEngine_2.cpp stat gains (unk_c1) scheduled with other registers; learned[j] != move compare operands swapped
 MatchEngine::func_0206b628 src/match/MatchEngine.cpp holder->body loaded once where the ROM loads it twice; loop entered without its test; edge registers in the switch
 MatchEngine::func_020795b4 src/match/MatchEngine_2.cpp registers rotated in both loops (ma and b, the table base, -1 and &index); loop 2 loads the table value after the flag stores
