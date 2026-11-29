@@ -368,8 +368,11 @@ BOOL SaveManager::WriteSlot(int slot, SaveFile *file, BOOL async, u32 size)
 }
 
 // saves the game state in a slot
-// (nonmatching: registers, and how the slot flag and buffer size are computed)
+// (nonmatching, 54 words: registers, and how the slot flag and buffer size are computed)
 #ifdef NONMATCHING
+#pragma push
+#pragma optimization_level 2
+#pragma opt_common_subs off
 s32 SaveManager::Save(int slot, BOOL async)
 {
     SaveFile *file;
@@ -487,6 +490,7 @@ s32 SaveManager::Save(int slot, BOOL async)
     buffer = NULL;
     return lastError;
 }
+#pragma pop
 #else
 asm s32 SaveManager::Save(int slot, BOOL async)
 {

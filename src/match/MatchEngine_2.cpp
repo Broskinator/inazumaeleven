@@ -8577,8 +8577,10 @@ int MatchEngine::func_02077eec(int index, u32 id, int a)
     return func_02077448(func_ov015_02130b14(index, 0), id, a);
 }
 
-// (nonmatching: the ROM reads data[0x29] again for the second range, and the mask and the flags byte swap registers; 17 words)
+// (nonmatching, 2 words: the two tst have their operands the other way round)
 #ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 BOOL MatchEngine::func_02077f20(u8 *data)
 {
     BOOL r;
@@ -8588,20 +8590,21 @@ BOOL MatchEngine::func_02077f20(u8 *data)
     }
     if (data[0x29] >= 1 && data[0x29] < 101) {
         r = TRUE;
-        if (!(((u8 *)&gGameState.block8)[0] & (u8)(1 << (data[0x29] - 1)))) {
+        if (!((u8)(1 << (data[0x29] - 1)) & ((u8 *)&gGameState.block8)[0])) {
             r = FALSE;
         }
         return r;
     }
     if (data[0x29] >= 101) {
         r = TRUE;
-        if (!(((u8 *)&gGameState.block8)[3] & (u8)(1 << (data[0x29] - 101)))) {
+        if (!((u8)(1 << (data[0x29] - 101)) & ((u8 *)&gGameState.block8)[3])) {
             r = FALSE;
         }
         return r;
     }
     return TRUE;
 }
+#pragma pop
 #else
 asm BOOL MatchEngine::func_02077f20(u8 *data)
 {
@@ -15015,8 +15018,10 @@ void MatchEngine::func_0207e738(int index, int px, int py)
     func_0207e6dc(player, x, y);
 }
 
-// (nonmatching: the field's width is loaded after its left edge (ldr r3, [r5] first), and the division's result goes through r4 to a shared return)
+// (nonmatching, 9 words: the field's width is loaded after its left edge (ldr r3, [r5] first), and the division's result goes through r4 to a shared return)
 #ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 int MatchEngine::func_0207e810(int index)
 {
     int result = 0;
@@ -15035,6 +15040,7 @@ int MatchEngine::func_0207e810(int index)
     }
     return x * 100 / w;
 }
+#pragma pop
 #else
 asm int MatchEngine::func_0207e810(int index)
 {
@@ -15069,8 +15075,10 @@ asm int MatchEngine::func_0207e810(int index)
 }
 #endif
 
-// (nonmatching: the field's width is loaded after its left edge (ldr r3, [r5] first), and the division's result goes through r4 to a shared return)
+// (nonmatching, 9 words: the field's width is loaded after its left edge (ldr r3, [r5] first), and the division's result goes through r4 to a shared return)
 #ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 int MatchEngine::func_0207e884(int index)
 {
     int result = 0;
@@ -15089,6 +15097,7 @@ int MatchEngine::func_0207e884(int index)
     }
     return y * 100 / h;
 }
+#pragma pop
 #else
 asm int MatchEngine::func_0207e884(int index)
 {

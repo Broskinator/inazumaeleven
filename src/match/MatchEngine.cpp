@@ -4840,8 +4840,10 @@ void MatchEngine::func_02065c00(MatchPlayer *player)
 
 // (player's action 0x27 toward a point: func_02067e00's, or the one of a player
 // func_ov087_0217cf1c picks, kept in the field)
-// (nonmatching: registers of the first calls' arguments, the NULL branch not predicated, player->unk_f4 loaded once)
+// (nonmatching, 29 words: registers of the first calls' arguments, the NULL branch not predicated, player->unk_f4 loaded once)
 #ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 void MatchEngine::func_02065dec(MatchPlayer *player)
 {
     MatchPoint target;
@@ -4874,6 +4876,7 @@ void MatchEngine::func_02065dec(MatchPlayer *player)
         func_020654cc(player, 0, -1, NULL, NULL, 0);
     }
 }
+#pragma pop
 #else
 asm void MatchEngine::func_02065dec(MatchPlayer *player)
 {
@@ -9918,8 +9921,10 @@ asm int MatchEngine::func_0206b628(MatchPlayer *player, MatchPoint *out)
 }
 #endif
 
-// (nonmatching: player is spilled and dir kept in a register; the ROM keeps player in r10, spills dir to sp+8 and reloads player->state->unk_86 at the top of the loop)
+// (nonmatching, 16 words: player is spilled and dir kept in a register; the ROM keeps player in r10, spills dir to sp+8 and reloads player->state->unk_86 at the top of the loop)
 #ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 int MatchEngine::func_0206b89c(MatchPlayer *player, MatchPoint *target)
 {
     int total = 0;
@@ -9958,6 +9963,7 @@ int MatchEngine::func_0206b89c(MatchPlayer *player, MatchPoint *target)
     }
     return total;
 }
+#pragma pop
 #else
 asm int MatchEngine::func_0206b89c(MatchPlayer *player, MatchPoint *target)
 {
