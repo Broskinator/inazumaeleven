@@ -76,7 +76,7 @@ extern "C" u8 func_02083e44(int a);     // (the other side)
 extern "C" u8 func_020841c8(int i);
 extern "C" void func_020841d8(MatchPoint *point);
 extern "C" BOOL func_02084788(MatchPoint *point);
-extern "C" void func_020847ec(void);     // (for the asm functions)
+extern "C" BOOL func_020847ec(int value);
 extern "C" BOOL func_02084870(MatchPlayer *player);
 extern "C" void func_02084cf0(void);     // (for the asm functions)
 extern "C" void func_02084e08(u8 *unit, int a);
@@ -95,7 +95,7 @@ extern "C" void func_020802cc(u8 *entry, int i, u32 id);
 extern "C" u16 func_0208033c(u8 *entry, int i);
 extern "C" void func_02080368(void);     // (for the asm functions)
 extern "C" s32 func_0208039c(u8 *list, s32 id);
-extern "C" void func_02080564(void);     // (for the asm functions)
+extern "C" int func_02080564(u8 *entry, u32 id);
 extern "C" void func_02080730(u8 *entry, int i, u16 id, int a);
 extern "C" u16 func_02080780(u8 *entry, u32 i);
 extern "C" u16 func_020807ac(u8 *entry);
@@ -116,7 +116,7 @@ extern "C" void func_02080c64(MatchPlayer *player, int team);
 extern "C" void func_02080c6c(void);     // (for the asm functions)
 extern "C" int func_02080cb8(MatchPlayer *player);
 extern "C" BOOL func_02080cd0(MatchPlayer *player);
-extern "C" void func_020812f4(void);     // (for the asm functions)
+extern "C" int func_020812f4(MatchPlayer *player);
 extern "C" int func_020812fc(MatchPlayer *player);
 extern "C" int func_02081304(MatchPlayer *player);
 extern "C" s32 func_0208130c(MatchPlayer *player, s32 a);
@@ -700,8 +700,8 @@ extern "C" void _Z22EntryPool_CompactFrontv(void);
 extern "C" void _ZN10MatchRules13func_0206f014Ev(void);
 extern "C" void func_01ffbc80(MatchEngine *self, MatchPlayer *player);
 extern "C" void func_01ffbcc8(MatchEngine *self, MatchPlayer *player);
-extern "C" void func_ov015_02130ce0(void);
-extern "C" void func_ov087_0218099c(void);
+extern "C" BOOL func_ov015_02130ce0(int team, int a, int b, int c);
+extern "C" void func_ov087_0218099c(MatchEngine *self, int team, int a, int b);
 extern "C" BOOL func_ov087_02181cbc(MatchEngine *self, int team);
 extern "C" char data_020c4ebc[];
 extern "C" const char data_020af3b4[];
@@ -13256,7 +13256,164 @@ asm void MatchEngine::func_0207c8e0(int team)
 }
 #endif
 
-asm void MatchEngine::func_0207cbd8(int a)
+// (puts the team's players in their places: with func_0206deec those that func_02078aac gives
+// with flag 0x80 and a func_020812fc, then (for the team func_ov015_021319bc does not give) up to
+// 4 from func_02078d84 in func_0207f634's order; else the members of unk_34c found by
+// func_0208051c (func_02080564 with gGameState flag 0x1B) and then the others; then
+// func_ov087_0218099c for the first i from 2 that func_ov015_02130ce0 gives, unless 1 does)
+// (nonmatching, 265 words: the ROM keeps the both flag, side and a dead counter on the stack
+// (frame 0x4c), as with the global optimizer off)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_rotateloops off
+void MatchEngine::func_0207cbd8(int team)
+{
+    u16 ids[16] = {0};
+    BOOL both;
+    int side;
+    int n;
+    int count;
+    int extra;
+    u8 *members;
+    int i;
+    MatchPlayer *player;
+    int pos;
+    int c;
+    int a;
+    u16 id;
+    int b;
+
+    if (rules.func_0206f014()) {
+        return;
+    }
+    func_0207c3d8(team);
+    if (!func_0206deec()) {
+        both = FALSE;
+        if (gGameState.unk_000[0x1A] == 0 && func_0206df08()) {
+            both = TRUE;
+        }
+        if (both) {
+            side = 2;
+        } else {
+            side = team;
+        }
+        count = 0;
+        n = func_02078aac(side, ids, 16, 0, func_0206df08() ? 0x86 : 0x84);
+        extra = 0;
+        if (n == 0) {
+            return;
+        }
+        members = unk_34c[side];
+        for (i = 0; i < n; i++) {
+            ids[i] = func_0206f9e0(ids[i]);
+            player = func_ov015_02130b14(ids[i], 0);
+            if (gGameState.unk_000[0x1B] == 0) {
+                pos = func_0208051c(members, ids[i]);
+            } else {
+                pos = func_02080564(members, ids[i]);
+            }
+            if (pos == 0) {
+                continue;
+            }
+            if (unk_1189c[2] == 0 && func_020847ec(pos)) {
+                continue;
+            }
+            if (func_0206df08()) {
+                c = pos;
+            } else {
+                c = func_02081304(player);
+            }
+            if (func_0206df08()) {
+                pos = func_020812f4(player);
+            }
+            func_0207c65c(ids[i], pos, func_020812fc(player), c);
+            count++;
+        }
+        if (unk_1189c[2] != 0) {
+            return;
+        }
+        members = unk_34c[side];
+        for (i = 0; i < n; i++) {
+            player = func_ov015_02130b14(ids[i], 0);
+            if (func_0208130c(player, 0)) {
+                continue;
+            }
+            if (gGameState.unk_000[0x1B] == 0) {
+                pos = func_0208051c(members, ids[i]);
+            } else {
+                pos = func_02080564(members, ids[i]);
+            }
+            if (pos == 0 || func_020847ec(pos)) {
+                pos = func_0206e018(team, TRUE, 0);
+                if (pos == 0) {
+                    continue;
+                }
+            }
+            if (func_0206df08()) {
+                c = pos;
+            } else {
+                c = func_02081304(player);
+            }
+            if (!func_0206df08()) {
+                a = pos;
+            } else {
+                a = func_020812f4(player);
+            }
+            func_0207c65c(ids[i], a, func_020812fc(player), c);
+            if (func_020847ec(pos)) {
+                extra++;
+            } else {
+                count++;
+            }
+        }
+    } else {
+        count = 0;
+        func_02078aac(team, ids, 16, 0, 0x80);
+        for (i = 0; i < 16; i++) {
+            player = func_ov015_02130b14(ids[i], 0);
+            if (player == NULL || func_020812fc(player) == 0) {
+                continue;
+            }
+            id = player->unk_42;
+            a = func_020812f4(player);
+            b = func_020812fc(player);
+            func_0207c65c(id, a, b, func_02081304(player));
+            count++;
+        }
+        if (count == 4) {
+            return;
+        }
+        if (team != func_ov015_021319bc()) {
+            n = func_02078d84(team, ids, 16, 0);
+            func_0207f634(ids, n, 0x80, 1);
+            for (i = 0; i < n; i++) {
+                player = func_ov015_02130b14(ids[i], 0);
+                if (player == NULL || MatchPlayer_HasFlag(player, 8)) {
+                    continue;
+                }
+                a = func_020812f4(player);
+                b = func_0206e018(team, FALSE, 2);
+                func_0207c478(player, a, b, func_02081304(player));
+                count++;
+                if (count >= 4) {
+                    break;
+                }
+            }
+        }
+    }
+    if (func_ov015_02130ce0(team, 1, 0, 0)) {
+        return;
+    }
+    for (i = 2; i < 16; i++) {
+        if (func_ov015_02130ce0(team, i, 0, 0)) {
+            func_ov087_0218099c(&data_020e88a0, team, 1, i);
+            return;
+        }
+    }
+}
+#pragma pop
+#else
+asm void MatchEngine::func_0207cbd8(int team)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x4c
@@ -13623,6 +13780,7 @@ asm void MatchEngine::func_0207cbd8(int a)
     add sp, sp, #0x4c
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (the team's player at GetTeamInfo + 0x2E goes through func_0207c720 and func_0207c7f4, then
 // func_0207e334(1, 0, 3) for every player of the team)
