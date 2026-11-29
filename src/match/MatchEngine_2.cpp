@@ -1,5 +1,6 @@
 #include "match/MatchEngine.hpp"
 #include "game/UnkDeque_0207076c.hpp"
+#include "nitro/math.h"
 #include "nitro/mi.h"
 extern "C" int func_0208051c(u8 *entry, u32 id);
 extern "C" void func_02080b00(MatchPlayer *player, s16 a);
@@ -83,17 +84,17 @@ extern "C" void func_02084e08(u8 *unit, int a);
 extern "C" void func_02081f7c(MatchEngine *engine, int index, int a);
 extern "C" int func_02082150(MatchEngine *engine, int id, int a);
 extern "C" BOOL func_020823a0(MatchEngine *self, u16 id, int a);
-extern "C" void func_02082604(void);     // (for the asm functions)
+extern "C" u16 func_02082604(void *arg0, u16 arg1);
 extern "C" BOOL func_02082c8c(void *a, int b);
 extern "C" void func_02081b24(u8 *data, int i, int delta);
 extern "C" void func_02081b44(u8 *data);
 extern "C" s32 func_02081b70(u8 *arg0, u8 *arg1);
 extern "C" int func_020802a0(MatchPlayer *player);
-extern "C" void func_020802ac(void);     // (for the asm functions)
+extern "C" u8 func_020802ac(MatchPlayer *player);
 extern "C" void func_020802b8(u8 *entry);
 extern "C" void func_020802cc(u8 *entry, int i, u32 id);
 extern "C" u16 func_0208033c(u8 *entry, int i);
-extern "C" void func_02080368(void);     // (for the asm functions)
+extern "C" BOOL func_02080368(u8 *team, int id);
 extern "C" s32 func_0208039c(u8 *list, s32 id);
 extern "C" int func_02080564(u8 *entry, u32 id);
 extern "C" void func_02080730(u8 *entry, int i, u16 id, int a);
@@ -111,9 +112,9 @@ extern "C" BOOL func_02080a38(MatchPlayer *player, int id);
 extern "C" BOOL func_02080a80(void *team, int i);
 extern "C" BOOL func_02080abc(MatchPlayer *player);
 extern "C" BOOL func_02080b38(MatchPlayer *player);
-extern "C" void func_02080b74(void);     // (for the asm functions)
+extern "C" u16 func_02080b74(MatchPlayer *player);
 extern "C" void func_02080c64(MatchPlayer *player, int team);
-extern "C" void func_02080c6c(void);     // (for the asm functions)
+extern "C" u8 func_02080c6c(MatchPlayer *player);
 extern "C" int func_02080cb8(MatchPlayer *player);
 extern "C" BOOL func_02080cd0(MatchPlayer *player);
 extern "C" int func_020812f4(MatchPlayer *player);
@@ -124,12 +125,12 @@ extern "C" int func_02081390(MatchPlayer *player, int value);
 extern "C" void func_02081398(MatchPlayer *player, int value);
 extern "C" int func_020813a0(MatchPlayer *player, int value);
 extern "C" s32 func_02081438(MatchPlayer *player);
-extern "C" void func_02081484(void);     // (for the asm functions)
-extern "C" void func_020814d0(void);     // (for the asm functions)
+extern "C" s32 func_02081484(MatchPlayer *player);
+extern "C" s32 func_020814d0(MatchPlayer *player);
 extern "C" int func_0208151c(MatchPlayer *player);
 extern "C" s32 func_02081568(MatchPlayer *player);
-extern "C" void func_020815b4(void);     // (for the asm functions)
-extern "C" void func_02081600(void);     // (for the asm functions)
+extern "C" s32 func_020815b4(MatchPlayer *player);
+extern "C" s32 func_02081600(MatchPlayer *player);
 extern "C" u8 func_02081678(u8 *table, int level);
 extern "C" void _ZN11MatchEngine13func_02080288EP11MatchPlayer(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_020632b4EP11MatchPlayerS1_Pl(void);     // (for the asm functions)
@@ -15713,6 +15714,191 @@ BOOL MatchEngine::func_0207f730(int kind)
     return FALSE;
 }
 
+// (the player's value of kind: ids, level, FP/TP, stats (38-44: unk_df), moves (c: the slot),
+// sort keys from 0x80 on; 0x80000000 for a kind it does not know)
+// (nonmatching, 273 words: the ROM reads player->body->pos.y before the calls of kind 0xA1 and
+// player->unk_42 again in the loop of kind 81, signs of the global optimizer off)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_rotateloops off
+int MatchEngine::func_0207f7cc(MatchPlayer *player, int kind, int c)
+{
+    int value = 0;
+    u8 *team;
+    int result;
+    u16 id;
+    u8 req[12];
+    u16 other;
+    int n;
+    int i;
+
+    if (player == NULL) {
+        return value;
+    }
+    switch (kind) {
+    case 0:
+        return value;
+    case 1:
+        return (u16)(player->unk_42 & 0xFFF);
+    case 2:
+        return player->unk_42;
+    case 3:
+        return func_02080b74(player);
+    case 4:
+        return player->unk_ab[0];
+    case 5:
+        return player->unk_41;
+    case 10:
+        return player->unk_54;
+    case 11:
+        return func_020802a0(player);
+    case 12:
+        return func_020802ac(player);
+    case 15:
+        return func_02080c6c(player);
+    case 16:
+        return player->unk_52;
+    case 20:
+        return player->unk_94;
+    case 21:
+        return player->unk_d0;
+    case 22:
+        return player->unk_96;
+    case 23:
+        return player->unk_d2;
+    case 30:
+        return func_020815b4(player);
+    case 31:
+        return func_02081484(player);
+    case 32:
+        return func_02081438(player);
+    case 33:
+        return func_02081568(player);
+    case 34:
+        return func_02081600(player);
+    case 35:
+        return func_020814d0(player);
+    case 36:
+        return func_0208151c(player);
+    case 37:
+        return player->unk_aa;
+    case 38:
+        return player->unk_df[0];
+    case 39:
+        return player->unk_df[1];
+    case 40:
+        return player->unk_df[3];
+    case 41:
+        return player->unk_df[2];
+    case 42:
+        return player->unk_df[4];
+    case 43:
+        return player->unk_df[6];
+    case 44:
+        return player->unk_df[5];
+    case 14:
+        if ((u32)c >= 6) {
+            return 0;
+        }
+        return func_020808c4(player, c);
+    case 13:
+        value = func_020808c4(player, c);
+        if (value != 0 && func_020732b0(player, value, NULL)) {
+            return value;
+        }
+        return 0;
+    case 80:
+        return value;
+    case 81:
+        if (!func_020738e4(req, c)) {
+            return value;
+        }
+        if (req[2] != 1) {
+            return value;
+        }
+        other = func_02082604(this, player->unk_42 & 0xFFF);
+        n = func_020728e0(req[0]);
+        for (i = 0; i < n; i++) {
+            if (((u16 *)(req + 4))[i] == (u16)(player->unk_42 & 0xFFF) || other == ((u16 *)(req + 4))[i]) {
+                return TRUE;
+            }
+        }
+        return FALSE;
+    case 0xA0:
+        return func_01fff15c(this, player->body, (MatchPoint *)&data_020c4920);
+    case 0xA1:
+        return MATH_ABS(player->body->pos.y - func_0206707c(func_02083e34(player), value));
+    case 70:
+        return func_0208130c(player, value);
+    case 71:
+        return func_020812f4(player);
+    case 72:
+        return func_020812fc(player);
+    case 0x80:
+        team = unk_34c[func_02080b90(player)];
+        id = player->unk_42;
+        result = (u16)(id & 0xFFF);
+        if (func_02080368(team, id)) {
+            result -= 0x10000;
+        }
+        if (func_0208051c(team, id) > 0 && func_0208051c(team, id) <= 11) {
+            result -= 0x20000;
+        }
+        if (func_020807d0(unk_3ac[func_02080b90(player)], id)) {
+            result -= 0x40000;
+        }
+        return result;
+    case 0x81:
+        team = unk_34c[func_02080b90(player)];
+        id = player->unk_42;
+        result = player->unk_f4;
+        if (!func_02080368(team, id)) {
+            return result + 0x70000000;
+        }
+        if (func_0208051c(team, id) == 0 && func_0208051c(team, id) > 11) {
+            return result + 0x60000000;
+        }
+        if (func_020807d0(unk_3ac[func_02080b90(player)], id)) {
+            result -= 0x40000;
+        }
+        return result;
+    case 0x82:
+        return player->unk_f4;
+    case 0x83:
+        result = func_0208130c(player, value);
+        if (result == 0) {
+            result = 0x20;
+        }
+        return result;
+    case 0x84:
+        result = func_0208130c(player, 1);
+        if (result == 0) {
+            result = 0x20;
+        }
+        return result;
+    case 0x85:
+        result = func_0208130c(player, 2);
+        if (result == 0) {
+            result = 0x20;
+        }
+        return result;
+    case 0x86:
+        result = func_0208130c(player, 3);
+        if (result == 0) {
+            result = 0x20;
+        }
+        return result;
+    case 0x87:
+        result = Random_RandA(0x3FFFFFFF);
+        if ((unk_11884 & 0xFFF) == (u16)(player->unk_42 & 0xFFF)) {
+            result += 0x40000000;
+        }
+        return result;
+    }
+    return 0x80000000;
+}
+#pragma pop
+#else
 asm int MatchEngine::func_0207f7cc(MatchPlayer *player, int kind, int c)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, lr}
@@ -16253,6 +16439,7 @@ asm int MatchEngine::func_0207f7cc(MatchPlayer *player, int kind, int c)
     add sp, sp, #0xc
     ldmia sp!, {r3, r4, r5, r6, r7, r8, pc}
 }
+#endif
 
 // the rounded average of func_0207f7cc(kind, c) over the team's players (1 without any)
 int MatchEngine::func_0207ff44(int team, int kind, int c)

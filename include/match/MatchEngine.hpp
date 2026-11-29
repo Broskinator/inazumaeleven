@@ -938,7 +938,9 @@ public:
     u16 unk_11842;      // (the number of unk_bd4's entries)
     u8 unk_11844[0x11848 - 0x11844];
     u16 unk_11848[2];   // (per team)
-    u8 unk_1184c[0x1188C - 0x1184C];
+    u8 unk_1184c[0x11884 - 0x1184C];
+    u16 unk_11884;      // (a unit id, & 0xFFF: func_0207f7cc kind 0x87)
+    u8 unk_11886[0x1188C - 0x11886];
     u8 unk_1188c[2];
     u8 unk_1188e[2];
     u8 unk_11890[0x11895 - 0x11890];
