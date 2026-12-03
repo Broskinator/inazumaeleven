@@ -123,7 +123,7 @@ extern "C" void func_0208363c(fx32 *segment, fx32 length);
 extern "C" int func_02081f28(u8 *data, int i);
 extern "C" BOOL func_02081f50(u8 *data, int i);
 extern "C" BOOL func_02081894(u8 *bits, int i);
-extern "C" void func_020802a0(void);     // (for the asm functions)
+extern "C" int func_020802a0(MatchPlayer *player);
 extern "C" int func_02080328(u8 *entry, int i);
 extern "C" BOOL func_02080368(u8 *team, int id);
 extern "C" void func_02080aa0(void);     // (for the asm functions)
@@ -132,13 +132,13 @@ extern "C" void func_02080b1c(MatchPlayer *player, int value);
 extern "C" BOOL func_02080b38(MatchPlayer *player);
 extern "C" void func_02080b54(MatchPlayer *player, int action);
 extern "C" int func_02080c6c(MatchPlayer *player);
-extern "C" void func_0208130c(void);     // (for the asm functions)
-extern "C" void func_02081438(void);     // (for the asm functions)
-extern "C" void func_02081484(void);     // (for the asm functions)
-extern "C" void func_020814d0(void);     // (for the asm functions)
-extern "C" void func_0208151c(void);     // (for the asm functions)
-extern "C" void func_02081568(void);     // (for the asm functions)
-extern "C" void func_020815b4(void);     // (for the asm functions)
+extern "C" s32 func_0208130c(MatchPlayer *player, s32 a);
+extern "C" s32 func_02081438(MatchPlayer *player);
+extern "C" s32 func_02081484(MatchPlayer *player);
+extern "C" s32 func_020814d0(MatchPlayer *player);
+extern "C" s32 func_0208151c(MatchPlayer *player);
+extern "C" s32 func_02081568(MatchPlayer *player);
+extern "C" s32 func_020815b4(MatchPlayer *player);
 extern "C" s32 func_02081600(MatchPlayer *player);
 extern "C" void _ZN11MatchEngine13func_02080288EP11MatchPlayer(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0207efd8Ev(void);     // (for the asm functions)
@@ -259,7 +259,7 @@ extern "C" void _ZN11MatchEngine13func_02068edcEP11MatchPlayeri(void);     // (f
 extern "C" void _ZN11MatchEngine13func_020690a8Eii(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02069110EP11MatchPlayer(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02069184EP11MatchPlayer(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_02069394Eiiiihi(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0206a078EP11MatchPlayer(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0206a100EP11MatchPlayeri(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0206a3b8EP11MatchPlayer(void);     // (for the asm functions)
@@ -515,11 +515,11 @@ extern "C" char data_020aedc8[];
 extern "C" char data_020af178[];
 extern ConfigFile gConfig;
 extern "C" void _ZN10ConfigFile6GetIntEPKc(void);
-extern "C" void func_01fff06c(void);
-extern "C" void memcpy(void);
-extern "C" void Random_RandA(void);
+extern "C" int func_01fff06c(MatchEngine *self, u8 *move, int count);
+extern "C" void *memcpy(void *dst, const void *src, u32 size);
+extern "C" u32 Random_RandA(u32 max);
 extern "C" void func_ov015_02130e80(int a, int b, fx32 *x, fx32 *y);
-extern "C" void func_ov015_0213178c(void);
+extern "C" BOOL func_ov015_0213178c(void);
 extern "C" int func_ov015_02131994(int index);
 extern "C" int func_ov015_021319bc(void);
 extern "C" void func_ov015_021422a0(MatchEngine *self, MatchBall *ball, fx32 x, fx32 y);
@@ -7753,899 +7753,377 @@ int MatchEngine::func_02069184(MatchPlayer *player)
 
 int MatchEngine::func_02069344(int a, int b, int c, int d, u8 e, int f)
 {
-    return func_02069394(a, (int)func_020739cc(b), c, d, e, f);
+    return func_02069394((MatchPlayer *)a, func_020739cc(b), c, d, e, (MatchPlayer *)f);
 }
 
-asm int MatchEngine::func_02069394(int a, int b, int c, int d, u8 e, int f)
+// (0x84 bytes: a table the function copies and never reads)
+struct UnkTable_020aedc8 {
+    s32 v[33];
+};
+
+// (value times the percentage of a talent's move record)
+static inline int func_02069394_Percent(int value, u8 *move)
 {
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0xcc
-    mov r9, r0
-    ldr r0, [sp, #0xf4]
-    movs r8, r1
-    str r0, [sp, #0xf4]
-    ldr r0, [sp, #0xf8]
-    str r2, [sp, #8]
-    str r0, [sp, #0xf8]
-    mov r10, #0
-    mov r7, r3
-    addeq sp, sp, #0xcc
-    moveq r0, r10
-    ldmeqia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    ldr r1, [r9, #0xbc4]
-    add r0, sp, #0x26
-    add r4, r1, r7, lsl #5
-    mov r1, r4
-    mov r2, #0x20
-    bl memcpy
-    mov r0, r8
-    bl func_02080b90
-    mov r1, r0
-    str r10, [sp]
-    mov r0, #0x80
-    str r0, [sp, #4]
-    ldr r0, =data_020e88a0
-    mov r3, #0x10
-    add r2, sp, #0x10
-    bl _ZN11MatchEngine13func_02078c70EiPtiii
-    str r0, [sp, #0xc]
-    mov r5, r10
-    ldr r11, =0x66666667
-    b @L_020695ec
-@L_0206941c:
-    mov r1, r5, lsl #1
-    add r0, sp, #0x10
-    ldrh r0, [r0, r1]
-    mov r1, #0
-    bl func_ov015_02130b14
-    mov r6, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206deecEv
-    cmp r0, #0
-    beq @L_02069450
-    ldrh r0, [r6, #0xba]
-    tst r0, #0x4000
-    bne @L_02069498
-@L_02069450:
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206deecEv
-    cmp r0, #0
-    bne @L_0206947c
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206df08Ev
-    cmp r0, #0
-    bne @L_0206947c
-    ldrh r0, [r6, #0xba]
-    tst r0, #0x2000
-    bne @L_02069498
-@L_0206947c:
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206df08Ev
-    cmp r0, #0
-    beq @L_020695e8
-    ldrh r0, [r6, #0xba]
-    tst r0, #0x8000
-    beq @L_020695e8
-@L_02069498:
-    mov r0, r6
-    mov r1, #0
-    bl func_0208130c
-    cmp r0, #0
-    blt @L_020695e8
-    cmp r0, #0xc
-    bgt @L_020695e8
-    mov r0, r6
-    bl func_020802a0
-    cmp r0, #4
-    addls pc, pc, r0, lsl #2
-    b @L_020695e8
-    b @L_020695e8
-    b @L_020694dc
-    b @L_02069520
-    b @L_02069564
-    b @L_020695a8
-@L_020694dc:
-    mov r0, r8
-    bl func_02081484
-    cmp r0, #0x78
-    ldrgtsh r0, [sp, #0x30]
-    addgt r0, r0, #0xd
-    strgth r0, [sp, #0x30]
-    bgt @L_020695e8
-    mov r0, r8
-    bl func_02081484
-    ldrsh r1, [sp, #0x30]
-    smull r2, r3, r11, r0
-    mov r0, r0, lsr #0x1f
-    add r3, r0, r3, asr #2
-    mov r0, r3, lsl #0x10
-    add r0, r1, r0, asr #16
-    strh r0, [sp, #0x30]
-    b @L_020695e8
-@L_02069520:
-    mov r0, r8
-    bl func_02081438
-    cmp r0, #0x78
-    ldrgtsh r0, [sp, #0x34]
-    addgt r0, r0, #0xd
-    strgth r0, [sp, #0x34]
-    bgt @L_020695e8
-    mov r0, r8
-    bl func_02081438
-    ldrsh r1, [sp, #0x34]
-    smull r2, r3, r11, r0
-    mov r0, r0, lsr #0x1f
-    add r3, r0, r3, asr #2
-    mov r0, r3, lsl #0x10
-    add r0, r1, r0, asr #16
-    strh r0, [sp, #0x34]
-    b @L_020695e8
-@L_02069564:
-    mov r0, r8
-    bl func_02081568
-    cmp r0, #0x78
-    ldrgtsh r0, [sp, #0x38]
-    addgt r0, r0, #0xd
-    strgth r0, [sp, #0x38]
-    bgt @L_020695e8
-    mov r0, r8
-    bl func_02081568
-    ldrsh r1, [sp, #0x38]
-    smull r2, r3, r11, r0
-    mov r0, r0, lsr #0x1f
-    add r3, r0, r3, asr #2
-    mov r0, r3, lsl #0x10
-    add r0, r1, r0, asr #16
-    strh r0, [sp, #0x38]
-    b @L_020695e8
-@L_020695a8:
-    mov r0, r8
-    bl func_020815b4
-    cmp r0, #0x78
-    ldrgtsh r0, [sp, #0x32]
-    addgt r0, r0, #0xd
-    strgth r0, [sp, #0x32]
-    bgt @L_020695e8
-    mov r0, r8
-    bl func_020815b4
-    ldrsh r1, [sp, #0x32]
-    smull r2, r3, r11, r0
-    mov r0, r0, lsr #0x1f
-    add r3, r0, r3, asr #2
-    mov r0, r3, lsl #0x10
-    add r0, r1, r0, asr #16
-    strh r0, [sp, #0x32]
-@L_020695e8:
-    add r5, r5, #1
-@L_020695ec:
-    ldr r0, [sp, #0xc]
-    cmp r5, r0
-    blt @L_0206941c
-    ldrsh r0, [r4, #0xa]
-    cmp r0, #0
-    ldrne r0, [sp, #8]
-    cmpne r0, #0
-    ldrnesb r5, [r0, #6]
-    cmpne r5, #0
-    beq @L_0206966c
-    mov r6, #0
-    b @L_0206965c
-@L_0206961c:
-    add r0, r8, r6, lsl #1
-    ldrh r1, [r0, #0x98]
-    mov r0, r9
-    bl _ZN11MatchEngine13func_020739ccEi
-    ldr r1, [sp, #8]
-    cmp r1, r0
-    bne @L_02069650
-    add r0, r8, r6
-    ldrb r2, [r0, #0xa4]
-    mov r0, r9
-    bl func_01fff06c
-    add r5, r5, r0
-    b @L_02069664
-@L_02069650:
-    add r0, r6, #1
-    mov r0, r0, lsl #0x10
-    mov r6, r0, asr #0x10
-@L_0206965c:
-    cmp r6, #6
-    blt @L_0206961c
-@L_02069664:
-    ldrsh r0, [sp, #0x30]
-    mla r10, r5, r0, r10
-@L_0206966c:
-    ldrsh r0, [r4, #0xc]
-    cmp r0, #0
-    beq @L_02069688
-    mov r0, r8
-    bl func_020815b4
-    ldrsh r1, [sp, #0x32]
-    mla r10, r1, r0, r10
-@L_02069688:
-    ldrsh r0, [r4, #0xe]
-    cmp r0, #0
-    beq @L_020696a4
-    mov r0, r8
-    bl func_02081484
-    ldrsh r1, [sp, #0x34]
-    mla r10, r1, r0, r10
-@L_020696a4:
-    ldrsh r0, [r4, #0x10]
-    cmp r0, #0
-    beq @L_020696c0
-    mov r0, r8
-    bl func_02081438
-    ldrsh r1, [sp, #0x36]
-    mla r10, r1, r0, r10
-@L_020696c0:
-    ldrsh r0, [r4, #0x12]
-    cmp r0, #0
-    beq @L_020696dc
-    mov r0, r8
-    bl func_02081568
-    ldrsh r1, [sp, #0x38]
-    mla r10, r1, r0, r10
-@L_020696dc:
-    ldrsh r0, [r4, #0x14]
-    cmp r0, #0
-    beq @L_020696f8
-    mov r0, r8
-    bl func_02081600
-    ldrsh r1, [sp, #0x3a]
-    mla r10, r1, r0, r10
-@L_020696f8:
-    ldrsh r0, [r4, #0x16]
-    cmp r0, #0
-    beq @L_02069714
-    mov r0, r8
-    bl func_020814d0
-    ldrsh r1, [sp, #0x3c]
-    mla r10, r1, r0, r10
-@L_02069714:
-    ldrsh r0, [r4, #0x18]
-    cmp r0, #0
-    beq @L_02069730
-    mov r0, r8
-    bl func_0208151c
-    ldrsh r1, [sp, #0x3e]
-    mla r10, r1, r0, r10
-@L_02069730:
-    mov r0, #0x29
-    mul r3, r10, r0
-    ldrh r0, [r4, #4]
-    mov r1, r3, asr #0xb
-    ldrsh r2, [r4, #2]
-    add r1, r3, r1, lsr #20
-    cmp r0, #0
-    add r5, r2, r1, asr #12
-    beq @L_02069784
-    ldr r1, [sp, #0xf4]
-    cmp r1, #0
-    bne @L_02069768
-    bl Random_RandB
-    b @L_02069780
-@L_02069768:
-    cmp r1, #1
-    addeq r5, r5, r0, asr #1
-    beq @L_02069784
-    cmp r1, #2
-    bne @L_02069784
-    bl Random_RandA
-@L_02069780:
-    add r5, r5, r0
-@L_02069784:
-    ldrh r0, [r4, #6]
-    cmp r0, #0
-    beq @L_020697bc
-    mov r0, r8
-    bl func_ov015_021319b0
-    add r0, r9, r0
-    add r0, r0, #0x11000
-    ldrb r0, [r0, #0x7d6]
-    tst r0, #1
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    ldrneh r0, [r4, #6]
-    addne r5, r5, r0
-@L_020697bc:
-    ldrsh r1, [r4, #8]
-    cmp r1, #0
-    ldrne r0, [sp, #0xf0]
-    cmpne r0, #0
-    mlane r5, r1, r0, r5
-    ldrh r0, [r4, #0x1a]
-    mov r6, r5
-    tst r0, #2
-    beq @L_020697f0
-    mov r0, r9
-    mov r1, r8
-    bl _ZN11MatchEngine13func_02069110EP11MatchPlayer
-    add r5, r5, r0
-@L_020697f0:
-    ldrh r0, [r4, #0x1a]
-    tst r0, #1
-    beq @L_0206980c
-    mov r0, r9
-    mov r1, r8
-    bl _ZN11MatchEngine13func_02069184EP11MatchPlayer
-    add r5, r5, r0
-@L_0206980c:
-    ldr r0, [sp, #0xf8]
-    cmp r0, #0
-    beq @L_020698f4
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x8000
-    bne @L_020698f4
-    ldr r0, [sp, #0xf8]
-    ldr r0, [r0, #0xf8]
-    tst r0, #0x8000
-    bne @L_020698f4
-    mov r0, r8
-    bl func_02080c6c
-    mov r10, r0
-    ldr r0, [sp, #0xf8]
-    bl func_02080c6c
-    mov r2, r0
-    mov r1, r10
-    mov r0, r9
-    bl _ZN11MatchEngine13func_020690a8Eii
-    cmp r0, #0
-    beq @L_020698b8
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x800
-    mov r0, r9
-    beq @L_020698a8
-    mov r1, #0x3e
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r10, r0
-    mov r0, r9
-    mov r1, #5
-    bl _ZN11MatchEngine13func_0206c0c0Em
-    ldrb r2, [r10, #6]
-    ldr r1, =0x51eb851f
-    mul r3, r2, r0
-    smull r0, r2, r1, r3
-    mov r0, r3, lsr #0x1f
-    add r2, r0, r2, asr #5
-    add r5, r5, r2
-    b @L_020698f4
-@L_020698a8:
-    mov r1, #5
-    bl _ZN11MatchEngine13func_0206c0c0Em
-    add r5, r5, r0
-    b @L_020698f4
-@L_020698b8:
-    ldr r0, [sp, #0xf8]
-    bl func_02080c6c
-    mov r10, r0
-    mov r0, r8
-    bl func_02080c6c
-    mov r2, r0
-    mov r1, r10
-    mov r0, r9
-    bl _ZN11MatchEngine13func_020690a8Eii
-    cmp r0, #0
-    beq @L_020698f4
-    mov r0, r9
-    mov r1, #5
-    bl _ZN11MatchEngine13func_0206c0c0Em
-    sub r5, r5, r0
-@L_020698f4:
-    ldr r0, [sp, #8]
-    cmp r0, #0
-    ldrneb r0, [r0, #8]
-    cmpne r0, #0
-    beq @L_02069930
-    mov r0, r8
-    bl func_02080c6c
-    ldr r1, [sp, #8]
-    ldrb r1, [r1, #8]
-    cmp r1, r0
-    bne @L_02069930
-    mov r0, r9
-    mov r1, #6
-    bl _ZN11MatchEngine13func_0206c0c0Em
-    add r5, r5, r0
-@L_02069930:
-    bl func_ov015_0213178c
-    cmp r0, #0
-    beq @L_02069980
-    ldrh r0, [r4, #0x1a]
-    tst r0, #4
-    beq @L_02069980
-    mov r0, r8
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r9
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    ldrb r0, [r0, #0x3c]
-    cmp r0, #2
-    bne @L_02069980
-    ldr r1, =0x51eb851f
-    add r2, r6, r6, lsl #2
-    smull r0, r3, r1, r2
-    mov r0, r2, lsr #0x1f
-    add r3, r0, r3, asr #5
-    add r5, r5, r3
-@L_02069980:
-    ldrsh r0, [r4]
-    ldr r10, =data_020aedc8
-    add r6, sp, #0x48
-    cmp r0, #0
-    cmpne r5, r0
-    movgt r5, r0
-    mov r4, #8
-@L_0206999c:
-    ldmia r10!, {r0, r1, r2, r3}
-    stmia r6!, {r0, r1, r2, r3}
-    subs r4, r4, #1
-    bne @L_0206999c
-    ldr r1, [r10]
-    ldr r0, [sp, #0xf8]
-    str r1, [r6]
-    cmp r0, #0
-    ldr r4, =0x51eb851f
-    beq @L_02069a38
-    ldr r0, [r0, #0xf8]
-    tst r0, #0x80
-    beq @L_020699fc
-    ldrb r0, [r8, #0x52]
-    cmp r0, #1
-    bne @L_020699fc
-    mov r0, r9
-    mov r1, #0x3a
-    bl _ZN11MatchEngine13func_020739ccEi
-    ldrb r0, [r0, #6]
-    mul r1, r5, r0
-    smull r0, r5, r4, r1
-    mov r0, r1, lsr #0x1f
-    add r5, r0, r5, asr #5
-@L_020699fc:
-    ldr r0, [sp, #0xf8]
-    ldr r0, [r0, #0xf8]
-    tst r0, #0x100
-    beq @L_02069a38
-    ldrb r0, [r8, #0x52]
-    cmp r0, #2
-    bne @L_02069a38
-    mov r0, r9
-    mov r1, #0x3b
-    bl _ZN11MatchEngine13func_020739ccEi
-    ldrb r0, [r0, #6]
-    mul r1, r5, r0
-    smull r0, r5, r4, r1
-    mov r0, r1, lsr #0x1f
-    add r5, r0, r5, asr #5
-@L_02069a38:
-    ldr r0, [r8, #0xf8]
-    tst r0, #1
-    beq @L_02069a9c
-    mov r0, r9
-    mov r1, #0x33
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    cmp r7, #7
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #8
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0xa
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-@L_02069a9c:
-    ldr r0, [r8, #0xf8]
-    tst r0, #4
-    beq @L_02069acc
-    mov r0, r9
-    mov r1, #0x35
-    bl _ZN11MatchEngine13func_020739ccEi
-    cmp r7, #9
-    ldreqb r0, [r0, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-@L_02069acc:
-    ldr r0, [r8, #0xf8]
-    tst r0, #8
-    beq @L_02069b30
-    mov r0, r9
-    mov r1, #0x36
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    cmp r7, #3
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0xc
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0x1b
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-@L_02069b30:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x10
-    beq @L_02069bc4
-    mov r0, r9
-    mov r1, #0x37
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    cmp r7, #1
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #2
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0xb
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0x19
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0x1a
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-@L_02069bc4:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x400
-    beq @L_02069bf0
-    mov r0, r9
-    mov r1, #0x3d
-    bl _ZN11MatchEngine13func_020739ccEi
-    ldrb r0, [r0, #6]
-    mul r1, r5, r0
-    smull r0, r5, r4, r1
-    mov r0, r1, lsr #0x1f
-    add r5, r0, r5, asr #5
-@L_02069bf0:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x4000
-    ldrne r0, [sp, #0xf4]
-    cmpne r0, #1
-    beq @L_02069c48
-    mov r0, r9
-    mov r1, #0x41
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    ldr r0, [sp, #0xf4]
-    cmp r0, #0
-    mov r0, #0x64
-    bne @L_02069c2c
-    bl Random_RandB
-    b @L_02069c30
-@L_02069c2c:
-    bl Random_RandA
-@L_02069c30:
-    cmp r0, #0xa
-    ldrlob r0, [r6, #6]
-    mullo r1, r5, r0
-    smulllo r0, r5, r4, r1
-    movlo r0, r1, lsr #0x1f
-    addlo r5, r0, r5, asr #5
-@L_02069c48:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x10000
-    ldrne r0, [sp, #0xf4]
-    cmpne r0, #1
-    beq @L_02069ca0
-    mov r0, r9
-    mov r1, #0x43
-    bl _ZN11MatchEngine13func_020739ccEi
-    ldrb r0, [r0, #6]
-    ldr r1, [sp, #0xf4]
-    subs r0, r0, #0x64
-    rsbmi r0, r0, #0
-    cmp r1, #0
-    bne @L_02069c88
-    bl Random_RandB
-    b @L_02069c8c
-@L_02069c88:
-    bl Random_RandA
-@L_02069c8c:
-    mul r1, r5, r0
-    smull r0, r2, r4, r1
-    mov r0, r1, lsr #0x1f
-    add r2, r0, r2, asr #5
-    add r5, r5, r2
-@L_02069ca0:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x20000
-    ldrne r0, [sp, #0xf4]
-    cmpne r0, #1
-    beq @L_02069cfc
-    mov r0, r9
-    mov r1, #0x44
-    bl _ZN11MatchEngine13func_020739ccEi
-    ldrb r0, [r0, #6]
-    ldr r1, [sp, #0xf4]
-    subs r0, r0, #0x64
-    rsbmi r0, r0, #0
-    cmp r1, #0
-    bne @L_02069ce0
-    bl Random_RandB
-    b @L_02069ce4
-@L_02069ce0:
-    bl Random_RandA
-@L_02069ce4:
-    mul r1, r5, r0
-    smull r0, r2, r4, r1
-    mov r0, r1, lsr #0x1f
-    add r2, r0, r2, asr #5
-    subs r5, r5, r2
-    movmi r5, #0
-@L_02069cfc:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x80000
-    beq @L_02069d2c
-    mov r0, r9
-    mov r1, #0x46
-    bl _ZN11MatchEngine13func_020739ccEi
-    cmp r7, #9
-    ldreqb r0, [r0, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-@L_02069d2c:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x100000
-    beq @L_02069d90
-    mov r0, r9
-    mov r1, #0x47
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    cmp r7, #3
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0xc
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0x1b
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-@L_02069d90:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x200000
-    beq @L_02069e24
-    mov r0, r9
-    mov r1, #0x48
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    cmp r7, #1
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #2
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0xb
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0x19
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-    cmp r7, #0x1a
-    ldreqb r0, [r6, #6]
-    muleq r1, r5, r0
-    smulleq r0, r5, r4, r1
-    moveq r0, r1, lsr #0x1f
-    addeq r5, r0, r5, asr #5
-@L_02069e24:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x400000
-    beq @L_02069e7c
-    mov r0, r9
-    mov r1, #0x49
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    mov r0, r8
-    bl func_02080b90
-    cmp r0, #0
-    ldreq r0, =gGameState
-    ldreqb r1, [r0, #0x86]
-    ldreqb r0, [r0, #0x87]
-    ldrne r0, =gGameState
-    ldrneb r1, [r0, #0x87]
-    ldrneb r0, [r0, #0x86]
-    cmp r1, r0
-    ldrltb r0, [r6, #6]
-    mullt r1, r5, r0
-    smulllt r0, r5, r4, r1
-    movlt r0, r1, lsr #0x1f
-    addlt r5, r0, r5, asr #5
-@L_02069e7c:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x800000
-    beq @L_02069f44
-    mov r0, r9
-    mov r1, #0x4a
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    mov r0, r8
-    bl func_02080b90
-    cmp r0, #0
-    ldreq r0, =gGameState
-    ldreq r1, =gGameState
-    ldreqb r0, [r0, #0x86]
-    ldreqb r1, [r1, #0x87]
-    ldrne r0, =gGameState
-    ldrne r1, =gGameState
-    ldrneb r0, [r0, #0x87]
-    ldrneb r1, [r1, #0x86]
-    cmp r0, r1
-    ble @L_02069f00
-    sub r7, r0, r1
-    mov r2, #0
-    b @L_02069ef8
-@L_02069ed8:
-    ldrb r10, [r6, #6]
-    add r2, r2, #1
-    mov r3, r2, lsl #0x10
-    mul r10, r5, r10
-    smull r2, r5, r4, r10
-    mov r2, r10, lsr #0x1f
-    add r5, r2, r5, asr #5
-    mov r2, r3, asr #0x10
-@L_02069ef8:
-    cmp r2, r7
-    blt @L_02069ed8
-@L_02069f00:
-    cmp r0, r1
-    bge @L_02069f44
-    sub r7, r1, r0
-    mov r10, #0
-    mov r11, #0x64
-    b @L_02069f34
-@L_02069f18:
-    mul r0, r5, r11
-    ldrb r1, [r6, #6]
-    bl _s32_div_f
-    add r1, r10, #1
-    mov r1, r1, lsl #0x10
-    mov r5, r0
-    mov r10, r1, asr #0x10
-@L_02069f34:
-    cmp r10, r7
-    blt @L_02069f18
-    cmp r5, #0
-    movlt r5, #0
-@L_02069f44:
-    ldr r0, [r8, #0xf8]
-    tst r0, #0x1000000
-    beq @L_0206a00c
-    mov r0, r9
-    mov r1, #0x4b
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    mov r0, r8
-    bl func_02080b90
-    cmp r0, #0
-    ldreq r0, =gGameState
-    ldreq r1, =gGameState
-    ldreqb r0, [r0, #0x86]
-    ldreqb r1, [r1, #0x87]
-    ldrne r0, =gGameState
-    ldrne r1, =gGameState
-    ldrneb r0, [r0, #0x87]
-    ldrneb r1, [r1, #0x86]
-    cmp r0, r1
-    ble @L_02069fc8
-    sub r7, r0, r1
-    mov r2, #0
-    b @L_02069fc0
-@L_02069fa0:
-    ldrb r10, [r6, #6]
-    add r2, r2, #1
-    mov r3, r2, lsl #0x10
-    mul r10, r5, r10
-    smull r2, r5, r4, r10
-    mov r2, r10, lsr #0x1f
-    add r5, r2, r5, asr #5
-    mov r2, r3, asr #0x10
-@L_02069fc0:
-    cmp r2, r7
-    blt @L_02069fa0
-@L_02069fc8:
-    cmp r0, r1
-    bge @L_0206a00c
-    sub r7, r1, r0
-    mov r10, #0
-    mov r4, #0x64
-    b @L_02069ffc
-@L_02069fe0:
-    mul r0, r5, r4
-    ldrb r1, [r6, #6]
-    bl _s32_div_f
-    add r1, r10, #1
-    mov r1, r1, lsl #0x10
-    mov r5, r0
-    mov r10, r1, asr #0x10
-@L_02069ffc:
-    cmp r10, r7
-    blt @L_02069fe0
-    cmp r5, #0
-    movlt r5, #0
-@L_0206a00c:
-    mov r0, r9
-    mov r1, r8
-    bl _ZN11MatchEngine13func_0207a394EP11MatchPlayer
-    cmp r0, #0
-    beq @L_0206a058
-    mov r0, r8
-    bl func_ov015_021319b0
-    add r0, r9, r0
-    add r0, r0, #0x11000
-    ldrb r0, [r0, #0x7d6]
-    tst r0, #1
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    ldreq r1, =0x66666667
-    rsbeq r2, r5, r5, lsl #3
-    smulleq r0, r5, r1, r2
-    moveq r0, r2, lsr #0x1f
-    addeq r5, r0, r5, asr #2
-@L_0206a058:
-    mov r0, r5
-    add sp, sp, #0xcc
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    return value * move[6] / 100;
 }
+
+// (the value of an action: player's stats and move (power plus its level bonus) weighed by the
+// row of unitcalc.dat, a random part (mode 0: Random_RandB, 1: half the range, 2: Random_RandA),
+// the element against rival's, the shot's charge and the talents (unk_f8))
+#pragma push
+#pragma opt_rotateloops off
+#pragma opt_lifetimes off
+int MatchEngine::func_02069394(MatchPlayer *player, u8 *move, int row, int charge, u8 mode, MatchPlayer *rival)
+{
+    int sum = 0;
+    UnitCalcRow *calc;
+    UnitCalcRow factors;
+    u16 ids[11];
+    int n;
+    int i;
+    MatchPlayer *other;
+    int power;
+    s16 j;
+    int value;
+    int base;
+    u8 *talent;
+    u32 roll;
+    int range;
+    int own;
+    int opp;
+    int diff;
+    s16 up;
+    s16 down;
+    s32 table[33];
+
+    if (player == NULL) {
+        return 0;
+    }
+    calc = &unk_bc4[row];
+    memcpy(&factors, calc, sizeof(UnitCalcRow));
+    n = data_020e88a0.func_02078c70(func_02080b90(player), ids, 0x10, FALSE, 0x80);
+    for (i = 0; i < n; i++) {
+        other = func_ov015_02130b14(ids[i], 0);
+        if ((func_0206deec() && (other->unk_ba & 0x4000))
+            || (!func_0206deec() && !func_0206df08() && (other->unk_ba & 0x2000))
+            || (func_0206df08() && (other->unk_ba & 0x8000))) {
+            int pos = func_0208130c(other, 0);
+
+            if (pos >= 0 && pos <= 12) {
+                switch (func_020802a0(other)) {
+                case 1:
+                    if (func_02081484(player) > 120) {
+                        factors.power += 13;
+                    } else {
+                        factors.power += (s16)(func_02081484(player) / 10);
+                    }
+                    break;
+                case 2:
+                    if (func_02081438(player) > 120) {
+                        factors.stats[1] += 13;
+                    } else {
+                        factors.stats[1] += (s16)(func_02081438(player) / 10);
+                    }
+                    break;
+                case 3:
+                    if (func_02081568(player) > 120) {
+                        factors.stats[3] += 13;
+                    } else {
+                        factors.stats[3] += (s16)(func_02081568(player) / 10);
+                    }
+                    break;
+                case 4:
+                    if (func_020815b4(player) > 120) {
+                        factors.stats[0] += 13;
+                    } else {
+                        factors.stats[0] += (s16)(func_020815b4(player) / 10);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    if (calc->power != 0 && move != NULL && (power = (s8)move[6]) != 0) {
+        for (j = 0; j < 6; j++) {
+            if (move == func_020739cc(player->unk_98[j])) {
+                power += func_01fff06c(this, move, player->unk_a4[j]);
+                break;
+            }
+        }
+        sum += power * factors.power;
+    }
+    if (calc->stats[0] != 0) {
+        sum += factors.stats[0] * func_020815b4(player);
+    }
+    if (calc->stats[1] != 0) {
+        sum += factors.stats[1] * func_02081484(player);
+    }
+    if (calc->stats[2] != 0) {
+        sum += factors.stats[2] * func_02081438(player);
+    }
+    if (calc->stats[3] != 0) {
+        sum += factors.stats[3] * func_02081568(player);
+    }
+    if (calc->stats[4] != 0) {
+        sum += factors.stats[4] * func_02081600(player);
+    }
+    if (calc->stats[5] != 0) {
+        sum += factors.stats[5] * func_020814d0(player);
+    }
+    if (calc->stats[6] != 0) {
+        sum += factors.stats[6] * func_0208151c(player);
+    }
+    value = sum * 41 / 4096;
+    value += calc->base;
+    if (calc->random != 0) {
+        if (mode == 0) {
+            value += Random_RandB(calc->random);
+        } else if (mode == 1) {
+            value += calc->random >> 1;
+        } else if (mode == 2) {
+            value += Random_RandA(calc->random);
+        }
+    }
+    if (calc->teamBonus != 0 && ((unk_117d6[func_ov015_021319b0(player)] & 1) ? TRUE : FALSE)) {
+        value += calc->teamBonus;
+    }
+    if (calc->charge != 0 && charge != 0) {
+        value += calc->charge * charge;
+    }
+    base = value;
+    if (calc->flags & 2) {
+        value += func_02069110(player);
+    }
+    if (calc->flags & 1) {
+        value += func_02069184(player);
+    }
+    if (rival != NULL && !(player->unk_f8 & 0x8000) && !(rival->unk_f8 & 0x8000)) {
+        if (func_020690a8(func_02080c6c(player), func_02080c6c(rival))) {
+            if (player->unk_f8 & 0x800) {
+                talent = func_020739cc(0x3E);
+                value += talent[6] * func_0206c0c0(5) / 100;
+            } else {
+                value += func_0206c0c0(5);
+            }
+        } else if (func_020690a8(func_02080c6c(rival), func_02080c6c(player))) {
+            value -= func_0206c0c0(5);
+        }
+    }
+    if (move != NULL && move[8] != 0 && move[8] == func_02080c6c(player)) {
+        value += func_0206c0c0(6);
+    }
+    if (func_ov015_0213178c() && (calc->flags & 4) && GetTeamInfo(func_02080b90(player))[0x3C] == 2) {
+        value += base * 5 / 100;
+    }
+    if (calc->max != 0 && value > calc->max) {
+        value = calc->max;
+    }
+    *(UnkTable_020aedc8 *)table = *(UnkTable_020aedc8 *)data_020aedc8;
+    {
+        if (rival != NULL) {
+            if ((rival->unk_f8 & 0x80) && player->unk_52 == 1) {
+                value = func_02069394_Percent(value, func_020739cc(0x3A));
+            }
+            if ((rival->unk_f8 & 0x100) && player->unk_52 == 2) {
+                value = func_02069394_Percent(value, func_020739cc(0x3B));
+            }
+        }
+    }
+    if (player->unk_f8 & 1) {
+        talent = func_020739cc(0x33);
+        if (row == 7) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 8) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 10) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if (player->unk_f8 & 4) {
+        talent = func_020739cc(0x35);
+        if (row == 9) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if (player->unk_f8 & 8) {
+        talent = func_020739cc(0x36);
+        if (row == 3) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 12) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 27) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if (player->unk_f8 & 0x10) {
+        talent = func_020739cc(0x37);
+        if (row == 1) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 2) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 11) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 25) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 26) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if (player->unk_f8 & 0x400) {
+        value = func_02069394_Percent(value, func_020739cc(0x3D));
+    }
+    if ((player->unk_f8 & 0x4000) && mode != 1) {
+        talent = func_020739cc(0x41);
+        if (mode == 0) {
+            roll = Random_RandB(100);
+        } else {
+            roll = Random_RandA(100);
+        }
+        if (roll < 10) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if ((player->unk_f8 & 0x10000) && mode != 1) {
+        range = func_020739cc(0x43)[6] - 100;
+        range = MATH_ABS(range);
+        if (mode == 0) {
+            roll = Random_RandB(range);
+        } else {
+            roll = Random_RandA(range);
+        }
+        value += (int)(value * roll) / 100;
+    }
+    if ((player->unk_f8 & 0x20000) && mode != 1) {
+        range = func_020739cc(0x44)[6] - 100;
+        range = MATH_ABS(range);
+        if (mode == 0) {
+            roll = Random_RandB(range);
+        } else {
+            roll = Random_RandA(range);
+        }
+        value -= (int)(value * roll) / 100;
+        if (value < 0) {
+            value = 0;
+        }
+    }
+    if (player->unk_f8 & 0x80000) {
+        talent = func_020739cc(0x46);
+        if (row == 9) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if (player->unk_f8 & 0x100000) {
+        talent = func_020739cc(0x47);
+        if (row == 3) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 12) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 27) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if (player->unk_f8 & 0x200000) {
+        talent = func_020739cc(0x48);
+        if (row == 1) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 2) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 11) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 25) {
+            value = func_02069394_Percent(value, talent);
+        }
+        if (row == 26) {
+            value = func_02069394_Percent(value, talent);
+        }
+    }
+    if (player->unk_f8 & 0x400000) {
+        talent = func_020739cc(0x49);
+        {
+            int mine;
+            int theirs;
+
+            if (func_02080b90(player) == 0) {
+                mine = gGameState.unk_07c[0xA];
+                theirs = gGameState.unk_07c[0xB];
+            } else {
+                mine = gGameState.unk_07c[0xB];
+                theirs = gGameState.unk_07c[0xA];
+            }
+            if (mine < theirs) {
+                value = func_02069394_Percent(value, talent);
+            }
+        }
+    }
+    if (player->unk_f8 & 0x800000) {
+        talent = func_020739cc(0x4A);
+        if (func_02080b90(player) == 0) {
+            own = gGameState.unk_07c[0xA];
+            opp = gGameState.unk_07c[0xB];
+        } else {
+            own = gGameState.unk_07c[0xB];
+            opp = gGameState.unk_07c[0xA];
+        }
+        if (own > opp) {
+            diff = own - opp;
+            for (up = 0; up < diff; up++) {
+                value = func_02069394_Percent(value, talent);
+            }
+        }
+        if (own < opp) {
+            diff = opp - own;
+            for (down = 0; down < diff; down++) {
+                value = value * 100 / talent[6];
+            }
+            if (value < 0) {
+                value = 0;
+            }
+        }
+    }
+    if (player->unk_f8 & 0x1000000) {
+        talent = func_020739cc(0x4B);
+        if (func_02080b90(player) == 0) {
+            own = gGameState.unk_07c[0xA];
+            opp = gGameState.unk_07c[0xB];
+        } else {
+            own = gGameState.unk_07c[0xB];
+            opp = gGameState.unk_07c[0xA];
+        }
+        if (own > opp) {
+            diff = own - opp;
+            for (up = 0; up < diff; up++) {
+                value = func_02069394_Percent(value, talent);
+            }
+        }
+        if (own < opp) {
+            diff = opp - own;
+            for (down = 0; down < diff; down++) {
+                value = value * 100 / talent[6];
+            }
+            if (value < 0) {
+                value = 0;
+            }
+        }
+    }
+    if (func_0207a394(player) && !((unk_117d6[func_ov015_021319b0(player)] & 1) ? TRUE : FALSE)) {
+        value = value * 7 / 10;
+    }
+    return value;
+}
+#pragma pop
 
 fx32 MatchEngine::func_0206a078(MatchPlayer *player)
 {
@@ -10372,7 +9850,7 @@ int MatchEngine::func_0206ba84(MatchPlayer *player, u16 *ids, int max, int *best
         }
         if (l == own) {
             *level = 0;
-            int v = func_02069394((int)other, 0, 0x1E, 0, 0, (int)player);
+            int v = func_02069394(other, NULL, 0x1E, 0, 0, player);
             if (v > *best) {
                 *best = v;
             }
@@ -10427,7 +9905,7 @@ void MatchEngine::func_0206bc70(int index)
     }
     MI_CpuClear8(ids, sizeof(ids));
     count = func_0206ba84(player, ids, 11, &best, &angle, &level);
-    score = func_02069394((int)player, 0, 0x1D, 0, 0, 0);
+    score = func_02069394(player, NULL, 0x1D, 0, 0, NULL);
     if (level == -1) {
         score = 0;
     }
@@ -10531,7 +10009,7 @@ asm void MatchEngine::func_0206bc70(int index)
     mov r1, r7
     mov r2, r4
     mov r3, r5
-    bl _ZN11MatchEngine13func_02069394Eiiiihi
+    bl _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_
     mov r6, r0
     sub r0, r5, #0x1e
     ldrsb r1, [sp, #0x14]

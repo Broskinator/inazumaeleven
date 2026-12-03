@@ -49,7 +49,7 @@ extern "C" void _ZN11MatchEngine13func_020684f0Eiii(void);
 extern "C" void _ZN11MatchEngine13func_02068548Eii(void);
 extern "C" void _ZN11MatchEngine13func_02068590Eii(void);
 extern "C" void _ZN11MatchEngine13func_02069344Eiiiihi(void);
-extern "C" void _ZN11MatchEngine13func_02069394Eiiiihi(void);
+extern "C" void _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_(void);
 extern "C" void _ZN11MatchEngine13func_0206a590ElllP11MatchPlayeri(void);
 extern "C" void _ZN11MatchEngine13func_0206a648ElllP11MatchPlayeri(void);
 extern "C" void _ZN11MatchEngine13func_0206aa30Ei(void);
@@ -1583,7 +1583,7 @@ extern "C" asm void func_ov087_02175678(void)
     mov r2, r11
     mov r3, #0x14
     str r11, [sp, #8]
-    bl _ZN11MatchEngine13func_02069394Eiiiihi
+    bl _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_
     cmp r0, #0
     mov r0, r0, lsl #0xc
     ble @L_02175714

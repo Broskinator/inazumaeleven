@@ -156,7 +156,7 @@ extern "C" void OS_GetTick(void);
 extern "C" void _ZN12SoundManager9PlaySoundEi(void);
 extern "C" void _ZN11MatchEngine13func_02063550EP11MatchPlayertihi(void);
 extern "C" void _ZN11MatchEngine13func_020673d8EP11MatchPlayerlP10MatchPoint(void);
-extern "C" void _ZN11MatchEngine13func_02069394Eiiiihi(void);
+extern "C" void _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_(void);
 extern "C" void _ZN11MatchEngine13func_0206aa30Ei(void);
 extern "C" s32 _ZN11MatchEngine13func_0206ace8Ev(...);
 extern "C" s32 _ZN11MatchEngine13func_0206ad68Eii(...);
@@ -581,7 +581,7 @@ extern "C" asm void func_ov015_021439e0(void)
     mov r3, #4
 @L_02143c6c:
     str r6, [sp, #8]
-    bl _ZN11MatchEngine13func_02069394Eiiiihi
+    bl _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_
     mov r7, r0
     mov r0, r10
     bl _ZN11MatchEngine13func_0206fdacEv
@@ -608,7 +608,7 @@ extern "C" asm void func_ov015_021439e0(void)
     mov r1, r6
     mov r3, #0x20
     str r11, [sp, #8]
-    bl _ZN11MatchEngine13func_02069394Eiiiihi
+    bl _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_
     b @L_02143d14
 @L_02143ce4:
     mov r0, #0
@@ -621,7 +621,7 @@ extern "C" asm void func_ov015_021439e0(void)
     mov r1, r6
     mov r3, #0x1c
     str r8, [sp, #8]
-    bl _ZN11MatchEngine13func_02069394Eiiiihi
+    bl _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_
     mov r8, #1
 @L_02143d14:
     cmp r9, #1

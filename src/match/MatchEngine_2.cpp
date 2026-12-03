@@ -324,7 +324,7 @@ extern "C" void _ZN11MatchEngine13func_02076ddcEii(void);     // (for the asm fu
 extern "C" void _ZN11MatchEngine13func_02076f04Ei(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02076f34Ei(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02069344Eiiiihi(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_02069394Eiiiihi(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0206ace8Ev(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0206b4ccEi(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0206bfa8Ev(void);     // (for the asm functions)
@@ -6297,14 +6297,14 @@ int MatchEngine::func_020751b8(u8 *rec, MatchPlayer *home, MatchPlayer *away, u8
         return 2;
     }
     if (Move_IsKind5To8(homeMove)) {
-        homeScore = func_02069394((int)home, (int)homeMove, 0x19, 0, 2, (int)away);
+        homeScore = func_02069394(home, homeMove, 0x19, 0, 2, away);
     } else {
-        homeScore = func_02069394((int)home, (int)homeMove, 1, 0, 2, (int)away);
+        homeScore = func_02069394(home, homeMove, 1, 0, 2, away);
     }
     if (Move_IsKind5To8(awayMove)) {
-        awayScore = func_02069394((int)away, (int)awayMove, 0x1B, 0, 2, (int)home);
+        awayScore = func_02069394(away, awayMove, 0x1B, 0, 2, home);
     } else {
-        awayScore = func_02069394((int)away, (int)awayMove, 3, 0, 2, (int)home);
+        awayScore = func_02069394(away, awayMove, 3, 0, 2, home);
     }
     if (homeScore < 1) {
         homeScore = 1;

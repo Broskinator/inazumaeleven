@@ -288,7 +288,7 @@ public:
     BOOL func_02069110(MatchPlayer *player);
     int func_02069184(MatchPlayer *player);
     int func_02069344(int a, int b, int c, int d, u8 e, int f);
-    int func_02069394(int a, int b, int c, int d, u8 e, int f);
+    int func_02069394(MatchPlayer *player, u8 *move, int row, int charge, u8 mode, MatchPlayer *rival);
     fx32 func_0206a078(MatchPlayer *player);
     fx32 func_0206a100(MatchPlayer *player, int fast);
     BOOL func_0206a3b8(MatchPlayer *player);
