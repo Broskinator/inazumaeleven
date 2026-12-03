@@ -6763,10 +6763,13 @@ int MatchEngine::func_020678d0(MatchPlayer *player, u32 flags, MatchPlayer *targ
 // flags 0x10000), nor those func_02084350, func_01ffe75c or func_0207a510 rule out; the best by
 // func_020678d0 (at random with 0x800000). out gets where to, led by 0.15 of the distance along
 // flags 0x4000 (func_ov087_0217877c), 0x2000 (the player's direction) or 0x1000 (func_01ffe4b4)
-// (nonmatching: the entry block is scheduled differently, side, bestDist, ids and count spill to other slots, the ROM shares the store of target.y between the 0x2000 and 0x1000 cases and orders the return's movlt/movge the other way)
+// (nonmatching: 27 words: the entry block is scheduled differently, side, bestDist, ids, count and
+// the two flag tests the loop keeps take other stack slots, and the return's movlt/movge are the
+// other way round)
 #ifdef NONMATCHING
 #pragma push
-#pragma optimization_level 2
+#pragma opt_rotateloops off
+#pragma opt_dead_assignments off
 BOOL MatchEngine::func_02067aec(MatchPlayer *player, MatchPoint *out, int *id, u16 *ids, int count, u32 flags)
 {
     MatchPoint target;

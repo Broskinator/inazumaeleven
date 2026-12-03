@@ -10541,94 +10541,38 @@ int MatchEngine::func_02079d9c(MatchPlayer *player)
 }
 
 // (sorts the 22 players by their distance to the ball, nearest first)
-// (nonmatching: 40 words: the ROM enters each loop through its test (b); -O2 (#pragma optimization_level 2) gives that shape with other registers)
-#ifdef NONMATCHING
 #pragma push
-#pragma optimization_level 2
+#pragma opt_rotateloops off
+#pragma opt_common_subs off
 void MatchEngine::func_02079dd8(u8 *order)
 {
     fx32 dist[0x16];
     int i;
     int j;
+    int k;
     MatchPlayer *player;
     u8 t;
 
     for (i = 0; i < 0x16; i++) {
         player = func_02079d2c(i);
-        if (player == NULL) {
-            dist[i] = 10000 * FX32_ONE;
-        } else {
+        if (player != NULL) {
             dist[i] = func_01fff15c(this, player->body, (MatchPoint *)&data_020c4920);
+        } else {
+            dist[i] = 10000 * FX32_ONE;
         }
         order[i] = i;
     }
-    for (i = 0; i < 0x15; i++) {
-        for (j = i + 1; j < 0x16; j++) {
-            if (dist[order[i]] > dist[order[j]]) {
-                t = order[i];
-                order[i] = order[j];
-                order[j] = t;
+    for (j = 0; j < 0x15; j++) {
+        for (k = j + 1; k < 0x16; k++) {
+            if (dist[order[j]] > dist[order[k]]) {
+                t = order[j];
+                order[j] = order[k];
+                order[k] = t;
             }
         }
     }
 }
 #pragma pop
-#else
-asm void MatchEngine::func_02079dd8(u8 *order)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, lr}
-    sub sp, sp, #0x58
-    mov r9, r0
-    mov r4, r1
-    mov r8, #0
-    ldr r5, =0x2710000
-    add r6, sp, #0
-    ldr r7, =data_020c4920
-    b @L_02079e30
-@L_02079dfc:
-    mov r0, r9
-    mov r1, r8
-    bl _ZN11MatchEngine13func_02079d2cEi
-    cmp r0, #0
-    streq r5, [r6, r8, lsl #2]
-    beq @L_02079e28
-    ldr r1, [r0, #0xe8]
-    mov r0, r9
-    mov r2, r7
-    bl func_01fff15c
-    str r0, [r6, r8, lsl #2]
-@L_02079e28:
-    strb r8, [r4, r8]
-    add r8, r8, #1
-@L_02079e30:
-    cmp r8, #0x16
-    blt @L_02079dfc
-    mov r5, #0
-    add r3, sp, #0
-    b @L_02079e78
-@L_02079e44:
-    add r6, r5, #1
-    b @L_02079e6c
-@L_02079e4c:
-    ldrb r12, [r4, r5]
-    ldrb r1, [r4, r6]
-    ldr r2, [r3, r12, lsl #2]
-    ldr r0, [r3, r1, lsl #2]
-    cmp r2, r0
-    strgtb r1, [r4, r5]
-    strgtb r12, [r4, r6]
-    add r6, r6, #1
-@L_02079e6c:
-    cmp r6, #0x16
-    blt @L_02079e4c
-    add r5, r5, #1
-@L_02079e78:
-    cmp r5, #0x15
-    blt @L_02079e44
-    add sp, sp, #0x58
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-}
-#endif
 
 MatchPlayer *MatchEngine::func_02079e90(int team, int i)
 {
