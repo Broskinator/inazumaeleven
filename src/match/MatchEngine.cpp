@@ -8783,10 +8783,6 @@ BOOL MatchEngine::func_0206a54c(MatchPlayer *player)
 }
 
 // how many players of player's team (func_02079f98 aside) are within radius of (x, y)
-// (nonmatching: register allocation: the ROM keeps player in r7 and leaves a in its stack slot, this spills player and keeps a in r11)
-#ifdef NONMATCHING
-#pragma push
-#pragma optimization_level 2
 int MatchEngine::func_0206a590(fx32 x, fx32 y, fx32 radius, MatchPlayer *player, int a)
 {
     int team = func_ov015_021319b0(player);
@@ -8815,66 +8811,8 @@ int MatchEngine::func_0206a590(fx32 x, fx32 y, fx32 radius, MatchPlayer *player,
     }
     return count;
 }
-#pragma pop
-#else
-asm int MatchEngine::func_0206a590(fx32 x, fx32 y, fx32 radius, MatchPlayer *player, int a)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    ldr r7, [sp, #0x28]
-    mov r9, r1
-    ldr r1, [sp, #0x2c]
-    mov r10, r0
-    mov r0, r7
-    mov r11, r2
-    mov r8, r3
-    str r1, [sp, #0x2c]
-    bl func_ov015_021319b0
-    mov r6, #0
-    str r0, [sp]
-    mov r5, r6
-@L_0206a5c4:
-    ldr r1, [sp]
-    mov r0, r10
-    mov r2, r5
-    bl _ZN11MatchEngine13func_02079e90Eii
-    movs r4, r0
-    beq @L_0206a634
-    ldr r2, [sp, #0x2c]
-    mov r0, r10
-    mov r1, r4
-    mov r3, r7
-    bl _ZN11MatchEngine13func_02079f98EP11MatchPlayeriS1_
-    cmp r0, #0
-    bne @L_0206a634
-    ldr r1, [r4, #0xe8]
-    ldr r0, [r1, #4]
-    subs r2, r0, r11
-    rsbmi r2, r2, #0
-    cmp r2, r8
-    bgt @L_0206a634
-    ldr r0, [r1]
-    subs r1, r0, r9
-    rsbmi r1, r1, #0
-    cmp r1, r8
-    bgt @L_0206a634
-    mov r0, r10
-    bl func_01fff184
-    cmp r0, r8
-    addle r6, r6, #1
-@L_0206a634:
-    add r5, r5, #1
-    cmp r5, #0xb
-    blt @L_0206a5c4
-    mov r0, r6
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
 
 // how many players of the other team (func_02079f98 aside) are within radius of (x, y)
-// (nonmatching: register allocation, as func_0206a590: the ROM keeps player in r7 and leaves a in its stack slot)
-#ifdef NONMATCHING
-#pragma push
-#pragma optimization_level 2
 int MatchEngine::func_0206a648(fx32 x, fx32 y, fx32 radius, MatchPlayer *player, int a)
 {
     int team = func_02083e54(player);
@@ -8903,60 +8841,6 @@ int MatchEngine::func_0206a648(fx32 x, fx32 y, fx32 radius, MatchPlayer *player,
     }
     return count;
 }
-#pragma pop
-#else
-asm int MatchEngine::func_0206a648(fx32 x, fx32 y, fx32 radius, MatchPlayer *player, int a)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    ldr r7, [sp, #0x28]
-    mov r9, r1
-    ldr r1, [sp, #0x2c]
-    mov r10, r0
-    mov r0, r7
-    mov r11, r2
-    mov r8, r3
-    str r1, [sp, #0x2c]
-    bl func_02083e54
-    mov r6, #0
-    str r0, [sp]
-    mov r5, r6
-@L_0206a67c:
-    ldr r1, [sp]
-    mov r0, r10
-    mov r2, r5
-    bl _ZN11MatchEngine13func_02079e90Eii
-    movs r4, r0
-    beq @L_0206a6ec
-    ldr r2, [sp, #0x2c]
-    mov r0, r10
-    mov r1, r4
-    mov r3, r7
-    bl _ZN11MatchEngine13func_02079f98EP11MatchPlayeriS1_
-    cmp r0, #0
-    bne @L_0206a6ec
-    ldr r1, [r4, #0xe8]
-    ldr r0, [r1, #4]
-    subs r2, r0, r11
-    rsbmi r2, r2, #0
-    cmp r2, r8
-    bgt @L_0206a6ec
-    ldr r0, [r1]
-    subs r1, r0, r9
-    rsbmi r1, r1, #0
-    cmp r1, r8
-    bgt @L_0206a6ec
-    mov r0, r10
-    bl func_01fff184
-    cmp r0, r8
-    addle r6, r6, #1
-@L_0206a6ec:
-    add r5, r5, #1
-    cmp r5, #0xb
-    blt @L_0206a67c
-    mov r0, r6
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
 
 BOOL MatchEngine::func_0206a700(int value)
 {

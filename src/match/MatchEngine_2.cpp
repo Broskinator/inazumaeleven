@@ -9278,10 +9278,8 @@ int MatchEngine::func_02078800(int a, BOOL b, int c)
     return func_02069344(a, 0, 12, 0, 0, c);
 }
 
-// (nonmatching: one instruction: at O2 the two calls' mov r8, r0 is not merged; at O3/O4 the loop loses its jump to the test (as func_02078aac))
-#ifdef NONMATCHING
 #pragma push
-#pragma optimization_level 2
+#pragma opt_rotateloops off
 int MatchEngine::func_02078844(int team, u16 *out, int max, u8 flag)
 {
     u8 f;
@@ -9333,104 +9331,6 @@ int MatchEngine::func_02078844(int team, u16 *out, int max, u8 flag)
     return n;
 }
 #pragma pop
-#else
-asm int MatchEngine::func_02078844(int team, u16 *out, int max, u8 flag)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r10, r1
-    add r0, r0, #0x3ac
-    movs r9, r2
-    add r5, r0, r10, lsl #4
-    mov r11, r3
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r7, #0
-    mov r0, r9
-    mov r1, r7
-    mov r2, r11, lsl #1
-    bl MI_CpuFill8
-    mov r6, r7
-    ldrb r4, [sp, #0x28]
-    b @L_02078938
-@L_02078884:
-    cmp r7, r11
-    bge @L_02078940
-    ldr r0, =gGameState
-    ldrb r0, [r0, #0x1b]
-    cmp r0, #0
-    beq @L_020788ac
-    mov r0, r5
-    mov r1, r6
-    bl func_0208076c
-    b @L_020788dc
-@L_020788ac:
-    cmp r4, #0
-    cmpeq r10, #1
-    mov r0, r5
-    bne @L_020788d4
-    mov r1, r6
-    bl func_0208076c
-    orr r0, r0, #0x8000
-    mov r0, r0, lsl #0x10
-    mov r8, r0, lsr #0x10
-    b @L_020788e0
-@L_020788d4:
-    mov r1, r6
-    bl func_02080780
-@L_020788dc:
-    mov r8, r0
-@L_020788e0:
-    cmp r8, #0
-    beq @L_02078934
-    mov r0, r8
-    mov r1, #0
-    bl func_ov015_02130b14
-    cmp r0, #0
-    beq @L_02078934
-    bl func_02080cb8
-    cmp r0, #0
-    bne @L_02078934
-    cmp r4, #0
-    cmpeq r10, #1
-    ldreq r0, =gGameState
-    add r7, r7, #1
-    ldreqb r0, [r0, #0x1b]
-    cmpeq r0, #0
-    orreq r1, r8, #0x8000
-    moveq r0, r6, lsl #1
-    streqh r1, [r9, r0]
-    movne r0, r6, lsl #1
-    strneh r8, [r9, r0]
-@L_02078934:
-    add r6, r6, #1
-@L_02078938:
-    cmp r6, #4
-    blt @L_02078884
-@L_02078940:
-    cmp r11, #4
-    ble @L_02078984
-    mov r0, r5
-    bl func_020807ac
-    cmp r0, #0
-    beq @L_02078984
-    ldrb r0, [sp, #0x28]
-    cmp r0, #0
-    cmpeq r10, #1
-    mov r0, r5
-    bne @L_02078978
-    bl func_020807ac
-    orr r0, r0, #0x8000
-    b @L_0207897c
-@L_02078978:
-    bl func_020807b4
-@L_0207897c:
-    strh r0, [r9, #8]
-    add r7, r7, #1
-@L_02078984:
-    mov r0, r7
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
 
 // the ids of the team's players that are not in its list at unk_34c (at most max of them,
 // without the team bit when bare), sorted by func_0207f634(0x80)
