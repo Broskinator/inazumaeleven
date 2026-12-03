@@ -110,12 +110,12 @@ extern "C" BOOL func_02083e54(MatchPlayer *player);
 extern "C" fx32 *func_02083e7c(int side);     // (the side's area: x0, y0, x1, y1)
 extern "C" fx32 *func_02083e94(int side);
 extern "C" fx32 func_02083ec4(fx32 a, fx32 b, fx32 c, int which);
-extern "C" void func_020840e0(void);     // (for the asm functions)
+extern "C" int func_020840e0(int a, int b);
 extern "C" u8 func_020841c8(int i);
 extern "C" void func_020841d8(MatchPoint *point);
 extern "C" BOOL func_020841e8(fx32 x, fx32 y, u16 angle, fx32 *segment);
 extern "C" s32 func_02084428(u8 *area, s32 x, s32 y);
-extern "C" void func_020844dc(void);     // (for the asm functions)
+extern "C" BOOL func_020844dc(fx32 x, fx32 y, fx32 marginX, fx32 marginY);
 extern "C" BOOL func_020845e0(u16 angle, u16 from, u16 to, BOOL inside, u8 edges);
 extern "C" BOOL func_02084788(MatchPoint *point);
 extern "C" void func_02084900(fx32 *x, fx32 *y, fx32 *rect, fx32 margin);
@@ -126,7 +126,7 @@ extern "C" BOOL func_02081894(u8 *bits, int i);
 extern "C" int func_020802a0(MatchPlayer *player);
 extern "C" int func_02080328(u8 *entry, int i);
 extern "C" BOOL func_02080368(u8 *team, int id);
-extern "C" void func_02080aa0(void);     // (for the asm functions)
+extern "C" BOOL func_02080aa0(MatchPlayer *player);
 extern "C" void func_02080b00(MatchPlayer *player, int value);
 extern "C" void func_02080b1c(MatchPlayer *player, int value);
 extern "C" BOOL func_02080b38(MatchPlayer *player);
@@ -3596,6 +3596,268 @@ asm BOOL MatchEngine::func_02064500(MatchPlayer *player, fx32 *pos, int *dir, in
 }
 #endif
 
+// (one step of the player toward where it goes (state->unk_0, or the point func_ov087_02177a10
+// gives): pos gets where it is after the step, dir its direction as one of 8, kind
+// state->unk_84; the speed turns with the direction (func_020842b0 within 0x38E). TRUE when it
+// arrives)
+// (nonmatching: 360 words: the state store after func_ov087_02177a10 is if-converted, the func_02063e6c arguments loaded with ldm, FX_SinCosTable_ loaded again under opt_common_subs off (needed for the rest), other stack slots and the ROM's hoisted 0 for func_0206a100(player, FALSE))
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
+#pragma opt_lifetimes off
+BOOL MatchEngine::func_020646d4(MatchPlayer *player, MatchPoint *pos, int *dir, int *kind)
+{
+    MatchPlayerInfo *info;
+    fx32 x0;
+    fx32 y0;
+    fx32 x1;
+    fx32 y1;
+    fx32 speed;
+    int n;
+    u16 facing;
+    int index;
+    u16 angle;
+    fx32 maxSpeed;
+    fx32 cur;
+    fx32 step;
+    u16 newDir;
+    fx32 vx;
+    fx32 vy;
+    fx32 dist;
+    int diff;
+    fx32 dx;
+    fx32 dy;
+    MatchPoint pt;
+    int side;
+    fx32 *box;
+    fx32 left;
+    fx32 right;
+    fx32 top;
+    fx32 bottom;
+    BOOL done;
+
+    player->state->unk_18 = 0;
+    info = func_020787e8(player);
+    x0 = player->body->pos.x;
+    y0 = player->body->pos.y;
+    if (dir != NULL) {
+        *dir = player->body->unk_1a;
+    }
+    index = player->state->unk_84;
+    if (kind != NULL) {
+        *kind = index;
+    }
+    if (pos != NULL) {
+        *pos = *(MatchPoint *)&player->body->pos;
+    }
+    if (player->body->unk_1d == 8) {
+        return FALSE;
+    }
+    if (player->state->unk_1c == 0x2D) {
+        return FALSE;
+    }
+    if (player->state->unk_1c == 0x2B) {
+        if (player->body != NULL) {
+            player->body->unk_16 &= ~0x10;
+        }
+        return func_02064500(player, (fx32 *)pos, dir, kind);
+    }
+    if (func_02080aa0(player)) {
+        if (func_0206811c((u16 *)info) || MatchPlayerBody_HasFlag(player, 0x20)) {
+            if (!func_0206a720(player->state->unk_1c) && !func_02084870(player)) {
+                func_02064500(player, (fx32 *)pos, dir, kind);
+                return FALSE;
+            }
+        }
+    }
+    if ((info->unk_12 & 1) && MatchPlayerBody_HasFlag(player, 4) && player->body->unk_1d == 0) {
+        *pos = *(MatchPoint *)&player->body->pos;
+        if (kind != NULL) {
+            *kind = player->state->unk_84;
+        }
+        return TRUE;
+    }
+    if (info->unk_12 & 4) {
+        if (func_ov087_02177a10(this, player, info, (fx32 *)pos)) {
+            *(MatchPoint *)&player->state->unk_0 = *pos;
+        } else {
+            func_020841d8(pos);
+        }
+        x1 = pos->x;
+        y1 = pos->y;
+    } else if (func_02084870(player)) {
+        if (!func_ov087_02177a10(this, player, info, (fx32 *)pos)) {
+            func_020841d8(pos);
+        }
+        x1 = pos->x;
+        y1 = pos->y;
+    } else {
+        x1 = player->state->unk_0;
+        y1 = player->state->unk_4;
+    }
+    if ((info->unk_12 & 0x100) && !MatchPlayerBody_HasFlag(player, 4) && func_0206a494(player, pos)) {
+        func_ov015_0213a75c(g3DFieldSprite, player, info->unk_a, func_02063e6c(player->body->pos.x, player->body->pos.y), 0);
+        return FALSE;
+    }
+    if (player->body != NULL) {
+        player->body->unk_16 |= 4;
+    }
+    if (x1 == (fx32)0x80000000 || y1 == (fx32)0x80000000) {
+        *pos = *(MatchPoint *)&player->body->pos;
+        if (func_02084870(player)) {
+            func_0206bf2c(player);
+        }
+        if (kind != NULL) {
+            *kind = player->state->unk_84;
+        }
+        player->state->unk_10 = 0;
+        return TRUE;
+    }
+    if (!func_020844dc(x1, y1, 0x28000, 0x28000) && !func_02084870(player)) {
+        *pos = *(MatchPoint *)&player->body->pos;
+        if (kind != NULL) {
+            *kind = player->state->unk_84;
+        }
+        player->state->unk_10 = 0;
+        return TRUE;
+    }
+    if ((info->unk_12 & 0x20) && !func_0207a350(player) && player->state->unk_28 > 0
+        && (x1 != x0 || y1 != y0) && !MatchPlayerBody_HasFlag(player, 0x10)) {
+        speed = func_0206a100(player, TRUE);
+        n = player->state->unk_28;
+        if (speed * n < func_0206b89c(player, (MatchPoint *)player->state)) {
+            if (player->body != NULL) {
+                player->body->unk_16 |= 0x10;
+            }
+        }
+        player->state->unk_28--;
+    } else if (MatchPlayerBody_HasFlag(player, 0x10) && x1 == x0 && y1 == y0) {
+        if (player->body != NULL) {
+            player->body->unk_16 &= ~0x10;
+        }
+        player->state->unk_10 = 0;
+    }
+    if (func_02084870(player)) {
+        return func_020640b4(player, pos, dir, kind);
+    }
+    if (y1 == y0 && x1 == x0) {
+        player->state->unk_10 = 0;
+        return TRUE;
+    }
+    if (player->body->unk_1d == 9) {
+        return func_02063f24(player, pos, dir, (int)kind, x0, y0, x1, y1);
+    }
+    facing = player->body->direction;
+    angle = FX_Atan2Idx(y1 - y0, x1 - x0);
+    maxSpeed = func_0206a100(player, FALSE);
+    func_02068ed4(maxSpeed);
+    cur = player->state->unk_10;
+    step = func_02068f90(player) - cur;
+    if (step < func_02068f68(maxSpeed)) {
+        step = func_02068f68(maxSpeed);
+    }
+    if (step > maxSpeed) {
+        step = maxSpeed;
+    }
+    if (func_020842b0(facing, angle, 0x38E) || player->body->unk_1d == 7) {
+        newDir = angle;
+        speed = step + player->state->unk_10;
+        if (speed > maxSpeed) {
+            speed = maxSpeed;
+        }
+    } else {
+        speed = player->state->unk_10;
+        if (speed + step > maxSpeed) {
+            speed = maxSpeed - step;
+        }
+        if (speed <= 0) {
+            speed = step >> 4;
+            step -= step >> 4;
+        }
+        if (step <= 0) {
+            step = 0;
+        }
+        vx = FX_Mul(speed, FX_CosIdx(facing >> 4));
+        vy = FX_Mul(speed, FX_SinIdx(facing >> 4));
+        dx = FX_Mul(step, FX_CosIdx(angle >> 4));
+        dy = FX_Mul(step, FX_SinIdx(angle >> 4));
+        vx += dx;
+        vy += dy;
+        newDir = FX_Atan2Idx(vy, vx);
+        vx = MATH_ABS(vx);
+        vy = MATH_ABS(vy);
+        speed = FX_Sqrt((FX_Mul(vy, vy) >> 4) + (FX_Mul(vx, vx) >> 4)) << 2;
+    }
+    if (speed > maxSpeed) {
+        speed = maxSpeed;
+    }
+    dist = func_01fff198(this, x0, y0, x1, y1);
+    diff = func_020840e0(newDir, angle);
+    if (player->body->unk_1d != 7 && dist < speed * 4 && MATH_ABS(diff) > 0xAAA) {
+        speed = (speed >> 2) * 3;
+        if (diff > 0) {
+            newDir += 0x71C;
+        } else {
+            newDir -= 0x71C;
+        }
+    }
+    func_02068d20(player, speed);
+    player->body->direction = newDir;
+    if (kind != NULL) {
+        *kind = index;
+    }
+    dx = FX_Mul(speed, FX_CosIdx(newDir >> 4));
+    dy = FX_Mul(speed, FX_SinIdx(newDir >> 4));
+    if (func_0206de34(func_02083e54(player))) {
+        pt.x = x0 + dx;
+        pt.y = y0 + dy;
+        if (func_02068590(func_02083e34(player), (int)&pt)) {
+            side = func_02083e34(player);
+            box = (fx32 *)data_020c4efc;
+            if (side != 0) {
+                box = (fx32 *)data_020c4eec;
+            }
+            left = pt.x - box[0];
+            right = box[2] - pt.x;
+            top = pt.y - box[1];
+            bottom = box[3] - pt.y;
+            if (left < right && left < top && left < bottom) {
+                pos->x = box[0] - 1;
+                pos->y = pt.y;
+            } else if (right < left && right < top && right < bottom) {
+                pos->x = box[2] + 1;
+                pos->y = pt.y;
+            } else if (top < left && top < right && top < bottom) {
+                pos->x = pt.x;
+                pos->y = box[1] - 1;
+            } else {
+                pos->x = pt.x;
+                pos->y = box[3] + 1;
+            }
+            return FALSE;
+        }
+    }
+    if (speed >= dist) {
+        pos->x = x1;
+        pos->y = y1;
+        if (dir != NULL && !(info->unk_12 & 0x80)) {
+            *dir = func_ov015_02130e28(angle);
+        }
+        done = FALSE;
+        if (index >= player->state->unk_85 && !(info->unk_12 & 0x10)) {
+            done = TRUE;
+        }
+        return done ? TRUE : FALSE;
+    }
+    if (dir != NULL && !(info->unk_12 & 0x80)) {
+        *dir = func_ov015_02130e28(newDir);
+    }
+    pos->x = x0 + dx;
+    pos->y = y0 + dy;
+    return FALSE;
+}
+#pragma pop
+#else
 asm BOOL MatchEngine::func_020646d4(MatchPlayer *player, MatchPoint *pos, int *dir, int *kind)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -4308,6 +4570,7 @@ asm BOOL MatchEngine::func_020646d4(MatchPlayer *player, MatchPoint *pos, int *d
     add sp, sp, #0x44
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (nonmatching: 14 words: the state and -1 registers swapped; the ROM reads player->body
 // again before the kind test's branch, for both paths)
