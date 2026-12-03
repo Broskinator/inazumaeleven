@@ -2570,18 +2570,17 @@ asm BOOL MatchEngine::func_0206371c(MatchPlayer *player, MatchBall *ball, BOOL f
 // (a step of player's kick: once its body has flag 8, flag 1; with flag 2 it ends (func_02063ec8
 // or func_02063e7c); without bit 3 of its info's unk_12 it gets flag 2; in kinds 4 and 5 the
 // ball goes to the state's unk_8 (func_ov015_0213ffc4); flag 2 once it is done and unk_1d is 0)
-// (nonmatching: 14 words: in both func_ov015_0213a75c calls the ROM loads the body into r0
-// first and reads unk_1a before unk_1d; opt_common_subs off keeps the body read again)
-#ifdef NONMATCHING
 #pragma push
-#pragma optimization_level 4
 #pragma opt_common_subs off
+#pragma opt_propagation off
 void MatchEngine::func_02063c14(MatchPlayer *player)
 {
     MatchAction *action;
     MatchPlayerInfo *info;
     MatchPlayerState *state;
     int flags;
+    u8 dir;
+    u8 frame;
 
     state = player->state;
     action = func_02080288(player);
@@ -2603,7 +2602,9 @@ void MatchEngine::func_02063c14(MatchPlayer *player)
         } else {
             func_02063ec8(player);
         }
-        func_ov015_0213a75c(g3DFieldSprite, player, player->body->unk_1d, player->body->unk_1a, 0);
+        dir = player->body->unk_1a;
+        frame = player->body->unk_1d;
+        func_ov015_0213a75c(g3DFieldSprite, player, frame, dir, 0);
         return;
     }
     if (!(info->unk_12 & 8)) {
@@ -2611,7 +2612,9 @@ void MatchEngine::func_02063c14(MatchPlayer *player)
         if (player->body != NULL) {
             player->body->unk_16 |= 2;
         }
-        func_ov015_0213a75c(g3DFieldSprite, player, player->body->unk_1d, player->body->unk_1a, 0);
+        dir = player->body->unk_1a;
+        frame = player->body->unk_1d;
+        func_ov015_0213a75c(g3DFieldSprite, player, frame, dir, 0);
         return;
     }
     if (info->unk_d != 4 && info->unk_d != 5) {
@@ -2639,159 +2642,6 @@ void MatchEngine::func_02063c14(MatchPlayer *player)
     }
 }
 #pragma pop
-#else
-asm void MatchEngine::func_02063c14(MatchPlayer *player)
-{
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
-    sub sp, sp, #0x10
-    mov r9, r1
-    mov r10, r0
-    ldr r7, [r9, #0xec]
-    mov r4, #1
-    mov r5, #0
-    bl _ZN11MatchEngine13func_02080288EP11MatchPlayer
-    mov r0, r10
-    mov r1, r9
-    mov r8, r5
-    bl _ZN11MatchEngine13func_020787e8EP11MatchPlayer
-    ldr r1, [r9, #0xe8]
-    mov r6, r0
-    ldrh r0, [r1, #0x16]
-    tst r0, #8
-    movne r0, r4
-    moveq r0, r8
-    cmp r0, #0
-    addeq sp, sp, #0x10
-    ldmeqia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-    ldr r1, [r9, #0xe8]
-    cmp r1, #0
-    ldrneh r0, [r1, #0x16]
-    orrne r0, r0, #1
-    strneh r0, [r1, #0x16]
-    ldr r0, [r9, #0xe8]
-    ldrh r0, [r0, #0x16]
-    tst r0, #2
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_02063cf8
-    mov r0, r9
-    bl func_02080b38
-    cmp r0, #0
-    addne sp, sp, #0x10
-    ldmneia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-    mov r0, r9
-    bl func_020847b0
-    cmp r0, #0
-    mov r0, r10
-    mov r1, r9
-    bne @L_02063ccc
-    bl _ZN11MatchEngine13func_02063e7cEP11MatchPlayer
-    b @L_02063cd0
-@L_02063ccc:
-    bl _ZN11MatchEngine13func_02063ec8EP11MatchPlayer
-@L_02063cd0:
-    ldr r0, [r9, #0xe8]
-    mov r1, r9
-    ldrb r3, [r0, #0x1a]
-    ldrb r2, [r0, #0x1d]
-    ldr r0, =g3DFieldSprite
-    str r5, [sp]
-    ldr r0, [r0]
-    bl func_ov015_0213a75c
-    add sp, sp, #0x10
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_02063cf8:
-    ldrh r0, [r6, #0x12]
-    tst r0, #8
-    bne @L_02063d48
-    ldr r0, [r9, #0xec]
-    strb r4, [r0, #0x2f]
-    ldr r1, [r9, #0xe8]
-    cmp r1, #0
-    ldrneh r0, [r1, #0x16]
-    orrne r0, r0, #2
-    strneh r0, [r1, #0x16]
-    ldr r0, [r9, #0xe8]
-    mov r1, r9
-    ldrb r3, [r0, #0x1a]
-    ldrb r2, [r0, #0x1d]
-    ldr r0, =g3DFieldSprite
-    str r5, [sp]
-    ldr r0, [r0]
-    bl func_ov015_0213a75c
-    add sp, sp, #0x10
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_02063d48:
-    ldrb r0, [r6, #0xd]
-    cmp r0, #4
-    beq @L_02063d60
-    cmp r0, #5
-    addne sp, sp, #0x10
-    ldmneia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_02063d60:
-    mov r0, r9
-    bl func_020847b0
-    cmp r0, #0
-    ldrne r0, [r7, #8]
-    cmpne r0, #0x80000000
-    ldrne r0, [r7, #0xc]
-    cmpne r0, #0x80000000
-    beq @L_02063dfc
-    ldrh r0, [r6, #0x12]
-    tst r0, #2
-    beq @L_02063d9c
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206bfa8Ev
-    cmp r0, #0
-    movne r8, #0x20
-@L_02063d9c:
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206bfa8Ev
-    stmia sp, {r0, r4}
-    str r4, [sp, #8]
-    str r8, [sp, #0xc]
-    ldr r1, [r7, #8]
-    ldr r2, [r7, #0xc]
-    mov r0, r10
-    mov r3, r5
-    bl func_ov015_0213ffc4
-    add r0, r7, #8
-    bl func_020841d8
-    ldrh r0, [r6, #0x12]
-    tst r0, #2
-    beq @L_02063dfc
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206bfa8Ev
-    cmp r0, #0
-    beq @L_02063dfc
-    mov r0, r10
-    mov r1, r5
-    bl _ZN11MatchEngine13func_0206bfb4Ei
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206313cEv
-@L_02063dfc:
-    ldr r0, [r9, #0xe8]
-    ldrh r0, [r0, #0x16]
-    tst r0, #1
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    addeq sp, sp, #0x10
-    ldmeqia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-    ldr r1, [r9, #0xe8]
-    ldrb r0, [r1, #0x1d]
-    cmp r0, #0
-    addne sp, sp, #0x10
-    ldmneia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-    cmp r1, #0
-    ldrneh r0, [r1, #0x16]
-    orrne r0, r0, #2
-    strneh r0, [r1, #0x16]
-    add sp, sp, #0x10
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-}
-#endif
 
 u16 MatchEngine::func_02063e4c(fx32 x, fx32 y)
 {
@@ -10538,14 +10388,14 @@ u8 MatchEngine::func_0206c688()
     return unk_11912;
 }
 
-// (nonmatching: at optimization level 2, 6 words: the ROM loads g3DFieldSprite last for func_ov015_0213a75c (after player->body->unk_1a), the rebuild loads it before)
-#ifdef NONMATCHING
 #pragma push
-#pragma optimization_level 2
+#pragma opt_rotateloops off
+#pragma opt_propagation off
 void MatchEngine::func_0206c694()
 {
     MatchPlayer *player;
     int i;
+    u8 dir;
 
     if (func_0206ace8()) {
         return;
@@ -10554,68 +10404,13 @@ void MatchEngine::func_0206c694()
         player = func_ov015_02130ae8(i);
         if (player != NULL && MatchPlayer_HasFlag(player, 8)) {
             func_020654cc(player, 0, -1, NULL, NULL, 0);
-            func_ov015_0213a75c(g3DFieldSprite, player, 0, player->body->unk_1a, 0);
+            dir = player->body->unk_1a;
+            func_ov015_0213a75c(g3DFieldSprite, player, 0, dir, 0);
         }
     }
     func_0206ad94(1, 0);
 }
 #pragma pop
-#else
-asm void MatchEngine::func_0206c694()
-{
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0xc
-    mov r10, r0
-    bl _ZN11MatchEngine13func_0206ace8Ev
-    cmp r0, #0
-    addne sp, sp, #0xc
-    ldmneia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r9, #0
-    mov r11, r9
-    mov r7, #1
-    mov r6, r9
-    mvn r5, #0
-    ldr r4, =g3DFieldSprite
-    b @L_0206c734
-@L_0206c6cc:
-    mov r0, r9
-    bl func_ov015_02130ae8
-    movs r8, r0
-    beq @L_0206c730
-    ldrh r0, [r8, #0xf0]
-    tst r0, #8
-    movne r0, r7
-    moveq r0, r11
-    cmp r0, #0
-    beq @L_0206c730
-    str r6, [sp]
-    str r6, [sp, #4]
-    mov r0, r10
-    mov r1, r8
-    mov r2, r6
-    mov r3, r5
-    str r6, [sp, #8]
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    ldr r0, [r8, #0xe8]
-    mov r1, r8
-    ldrb r3, [r0, #0x1a]
-    mov r2, r6
-    str r6, [sp]
-    ldr r0, [r4]
-    bl func_ov015_0213a75c
-@L_0206c730:
-    add r9, r9, #1
-@L_0206c734:
-    cmp r9, #0x20
-    blt @L_0206c6cc
-    mov r0, r10
-    mov r1, #1
-    mov r2, #0
-    bl _ZN11MatchEngine13func_0206ad94Eii
-    add sp, sp, #0xc
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
 
 void MatchEngine::func_0206c758(MatchPlayer *player)
 {

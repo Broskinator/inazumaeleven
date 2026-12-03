@@ -31,7 +31,6 @@ MatchEngine::func_0206cec0  src/match/MatchEngine.cpp  25 words: the ROM sets ea
 MatchEngine::func_0206b5a0  src/match/MatchEngine.cpp  3 words: pos->x stored before pos->y is loaded; the ROM loads both (ldr, ldr =ball, ldr) then stores, without ldm/stm
 MatchEngine::func_02079c08  src/match/MatchEngine_2.cpp  1 instruction (23 words shifted): the ROM clears copy->unk_f0 with ldrh; and r1, r1, #0; strh where MWCC stores 0
 MatchEngine::func_0206a3b8  src/match/MatchEngine.cpp  8 words: the second call passes x from r7; the ROM reloads body->pos with ldm r0, {r2, r3} (reloading it in C moves player/this to other registers)
-MatchEngine::func_0206c694  src/match/MatchEngine.cpp  6 words (O2): g3DFieldSprite loaded before the body->unk_1a argument; the ROM loads it last
 MatchEngine::func_02076a7c  src/match/MatchEngine_2.cpp  11 words (O2): prologue order (ids address, fileManager read, data_020cb6e0 base); the check reads gAllocator.fileManager through a cast so that the call reads it again as in the ROM: find the natural form
 System::func_020401bc  src/system/System.cpp  15 words (O2): profile.unk_2C stored after the data_020c4638 stores; the ROM stores it right after unk_47[0]
 MatchEngine::func_02063550 src/match/MatchEngine.cpp r0/r1 swapped in the last store (player->state->unk_14 = 0)
@@ -49,7 +48,6 @@ MatchEngine::func_0207dc10 src/match/MatchEngine_2.cpp stat gains (unk_c1) sched
 MatchEngine::func_0206b628 src/match/MatchEngine.cpp holder->body loaded once where the ROM loads it twice; loop entered without its test; edge registers in the switch
 MatchEngine::func_020795b4 src/match/MatchEngine_2.cpp registers rotated in both loops (ma and b, the table base, -1 and &index); loop 2 loads the table value after the flag stores
 func_0206168c src/match/MatchBallPhysics.cpp 5 words: dir reloaded from its stack slot for *outDir; dir load scheduled before y1 + front
-func_02063c14 src/match/MatchEngine.cpp 14 words: func_ov015_0213a75c arguments scheduled differently (body in r0, unk_1a first); opt_common_subs off needed
 MatchEngine::func_02065178 src/match/MatchEngine.cpp state and -1 registers swapped, player->body read again before the kind test's branch (opt_common_subs off)
 MatchEngine::func_0207dec0 src/match/MatchEngine_2.cpp cap and base registers swapped; trained stats loaded after the calls (the ROM loads them before, into r10)
 MatchEngine::func_02073a9c src/match/MatchEngine_2.cpp 13 words: in the last loop other and the free-slot index m have r6/r7 swapped; one compare's operands reversed
