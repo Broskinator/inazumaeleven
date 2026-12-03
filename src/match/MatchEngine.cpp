@@ -3432,16 +3432,19 @@ asm BOOL MatchEngine::func_020640b4(MatchPlayer *player, MatchPoint *out, int *d
 
 // shortens the distance left (state->unk_10) by 0.03 x the speed (func_0206a100): pos gets the
 // point that far along the direction, dir the direction as one of 8; TRUE (and kind) once it is 0
-// (nonmatching: the rebuild keeps (fx64)speed for both FX_Muls and spills it; the ROM keeps speed in r11 and redoes the sign)
+// (nonmatching: 4 words: the ROM loads player->state (into r1) before body->direction for
+// func_02068d20, this after it)
 #ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
 BOOL MatchEngine::func_02064500(MatchPlayer *player, fx32 *pos, int *dir, int *kind)
 {
     MatchPlayerInfo *info;
     fx32 dx;
     fx32 dy;
-    fx32 v;
     int speed;
     u16 angle;
+    fx32 v;
 
     speed = func_0206a100(player, 0);
     v = FX_Mul(speed, 0x7B);
@@ -3451,8 +3454,7 @@ BOOL MatchEngine::func_02064500(MatchPlayer *player, fx32 *pos, int *dir, int *k
     if (player->state->unk_10 <= 0) {
         player->state->unk_10 = 0;
         player->state->unk_18 = 0;
-        pos[0] = player->body->pos.x;
-        pos[1] = player->body->pos.y;
+        *(MatchPoint *)pos = *(MatchPoint *)&player->body->pos;
         *kind = player->state->unk_85;
         return TRUE;
     }
@@ -3473,6 +3475,7 @@ BOOL MatchEngine::func_02064500(MatchPlayer *player, fx32 *pos, int *dir, int *k
     }
     return FALSE;
 }
+#pragma pop
 #else
 asm BOOL MatchEngine::func_02064500(MatchPlayer *player, fx32 *pos, int *dir, int *kind)
 {
