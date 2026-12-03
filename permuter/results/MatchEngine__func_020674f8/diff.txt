@@ -1,0 +1,60 @@
+--- before
++++ after
+@@ -3110,6 +3110,7 @@
+   MatchPlayer *other;
+   MatchPlayerBody *body;
+   fx32 x;
++  int *new_var;
+   fx32 y;
+   fx32 dist;
+   MatchPoint p;
+@@ -3119,9 +3120,9 @@
+   px = player->body->pos.x;
+   py = player->body->pos.y;
+   func_020841d8(out);
+-  if (index != 0)
+-  {
+-    *index = -1;
++  if ((new_var = index) != 0)
++  {
++    *new_var = -1;
+   }
+   if (func_01ffed20(this, player, data_020c4de0.unk_d8))
+   {
+@@ -3183,9 +3184,9 @@
+     }
+     out->x = x;
+     out->y = y;
+-    if (index != 0)
+-    {
+-      *index = other->unk_f4;
++    if (new_var != 0)
++    {
++      *new_var = other->unk_f4;
+     }
+     return 1;
+   }
+@@ -3212,8 +3213,9 @@
+     {
+       continue;
+     }
++    i = y;
+     own = player->unk_f4;
+-    other = func_ov015_02130ae8(func_ov087_0217cf1c(this, own, x, y, &found, 3, own));
++    other = func_ov015_02130ae8(func_ov087_0217cf1c(this, own, x, i, &found, 3, own));
+     if (func_02080b38(other))
+     {
+       continue;
+@@ -3222,10 +3224,10 @@
+     {
+       continue;
+     }
+-    if (func_01ffe898(this, other, x, y, 0xC00, target))
++    if (func_01ffe898(this, other, x, i, 0xC00, target))
+     {
+       out->x = x;
+-      out->y = y;
++      out->y = i;
+       return 1;
+     }
+   }
