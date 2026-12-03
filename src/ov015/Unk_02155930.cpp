@@ -100,7 +100,7 @@ extern "C" char data_ov015_02165bc4[];
 extern "C" char data_ov015_02165bcc[];
 extern "C" char data_ov015_02165bd8[];
 extern "C" void MI_CpuFill8(void);
-extern "C" void _Z22EntryPool_CompactFrontv(void);
+extern "C" void _ZN9EntryPool12CompactFrontEv(void);
 extern "C" void _ZN10ConfigFile6GetIntEPKc(void);
 extern "C" void _ZN11FileManager11GetFileSizeEPKc(void);
 extern "C" void _ZN11TreasureBox13func_02052378El(void);
@@ -2125,7 +2125,7 @@ extern "C" asm void func_ov015_02157cbc(void)
     mov r2, r2, lsr #0x10
     bl _ZN11MatchEngine13func_0207bfd0Eiii
     ldr r0, =gEntryPool
-    bl _Z22EntryPool_CompactFrontv
+    bl _ZN9EntryPool12CompactFrontEv
     cmp r5, #0
     strne r6, [r5]
     mov r0, #1

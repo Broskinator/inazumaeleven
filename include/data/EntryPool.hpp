@@ -45,6 +45,7 @@ public:
     void Move(int from, int to);
     void Copy(int from, int to);
     PoolEntry *Duplicate(int from, int to);
+    void CompactFront();    // (works on gEntryPool)
 
     BOOL HasExt0Buffer() { return (flags & 1) ? TRUE : FALSE; }
     BOOL HasExt1Buffer() { return (flags & 2) ? TRUE : FALSE; }
@@ -58,7 +59,5 @@ public:
 };
 
 extern EntryPool gEntryPool;
-
-void EntryPool_CompactFront();
 
 #endif // DATA_ENTRYPOOL_HPP

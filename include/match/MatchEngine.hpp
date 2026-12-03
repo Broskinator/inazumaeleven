@@ -767,7 +767,7 @@ public:
     int func_0207c064(int team, int id);
     int func_0207c110(int team, u32 id);
     BOOL func_0207c178(int a, int index);
-    void func_0207c1b0();
+    BOOL func_0207c1b0(u16 id);  // (takes a player off the team and the 2D map)
     void func_0207c3d8(int team);
     int func_0207c478(MatchPlayer *player, int a, int b, int c);
     void func_0207c65c(u32 id, int a, int b, int c);

@@ -264,8 +264,9 @@ PoolEntry *EntryPool::Duplicate(int from, int to)
     return entry;
 }
 
-// moves the entries of slots 1-15 down into the empty slots before them
-void EntryPool_CompactFront()
+// moves the entries of slots 1-15 down into the empty slots before them (of gEntryPool, whatever
+// this is: the callers pass gEntryPool)
+void EntryPool::CompactFront()
 {
     int i;
 

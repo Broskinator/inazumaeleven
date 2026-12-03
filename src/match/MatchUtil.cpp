@@ -61,8 +61,8 @@ extern "C" s32 _ZN11MatchEngine13func_0206deecEv(...);
 extern "C" s32 _ZN11MatchEngine13func_0206df08Ev(...);
 extern "C" s32 _ZN11MatchEngine13func_0206f9e0Em(...);
 extern "C" s32 _ZN11MatchEngine13func_020744d4EP11MatchPlayer(...);
-extern "C" void _ZN11MatchEngine13func_02078844EiPtih(void);
-extern "C" s32 _ZN11MatchEngine13func_0207c1b0Ev(...);
+extern "C" int _ZN11MatchEngine13func_02078844EiPtih(void *self, int team, u16 *ids, int max, u8 a);
+extern "C" s32 _ZN11MatchEngine13func_0207c1b0Et(...);
 extern "C" s32 func_0209bf9c(...);
 extern "C" s32 func_ov015_02130b14(...);
 extern "C" s32 func_ov015_021319fc(...);
@@ -864,7 +864,7 @@ extern "C" void func_02080e50(s32 arg0, s32 arg1)
     if (v1 == 1)
         return;
     func_02080c74((MatchPlayer *)r4, 0x40);
-    _ZN11MatchEngine13func_0207c1b0Ev((s32)data_020e88a0, arg1);
+    _ZN11MatchEngine13func_0207c1b0Et((s32)data_020e88a0, arg1);
     return;
 }
 
@@ -983,60 +983,36 @@ extern "C" void func_020810b0(s32 arg0, s32 arg1)
     func_02080c84((MatchPlayer *)v0, 0x200);
 }
 
-extern "C" asm void func_020810ec(void)
+// (the player id, when it is one of the first four of team 0's list (func_02078844), gets flag
+// 0x400, and 0x80 before it when func_02080d00 says so)
+extern "C" void func_020810ec(s32 arg0, s32 arg1)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, lr}
-    sub sp, sp, #0xc
-    mov r8, r1
-    mov r4, #0
-    mov r0, r8
-    mov r1, r4
-    bl func_ov015_02130b14
-    movs r5, r0
-    addeq sp, sp, #0xc
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, pc}
-    ldrh r0, [r5, #0xf0]
-    tst r0, #1
-    movne r4, #1
-    cmp r4, #1
-    addne sp, sp, #0xc
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, pc}
-    mov r7, #0
-    add r4, sp, #4
-    ldr r0, =data_020e88a0
-    mov r1, r7
-    mov r2, r4
-    mov r3, #4
-    str r7, [sp]
-    bl _ZN11MatchEngine13func_02078844EiPtih
-    mov r6, r0
-    cmp r6, #0
-    addle sp, sp, #0xc
-    ldmleia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, pc}
-    mov r10, #0x80
-    mov r9, #0x400
-@L_02081164:
-    mov r0, r7, lsl #1
-    ldrh r0, [r4, r0]
-    cmp r8, r0
-    bne @L_0208119c
-    mov r0, r5
-    bl func_02080d00
-    cmp r0, #1
-    bne @L_02081190
-    mov r0, r5
-    mov r1, r10
-    bl func_02080c84
-@L_02081190:
-    mov r0, r5
-    mov r1, r9
-    bl func_02080c74
-@L_0208119c:
-    add r7, r7, #1
-    cmp r7, r6
-    blt @L_02081164
-    add sp, sp, #0xc
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, pc}
+    MatchPlayer *player;
+    BOOL used;
+    int n;
+    int i;
+    u16 ids[4];
+
+    player = (MatchPlayer *)func_ov015_02130b14(arg1, 0);
+    if (player == NULL) {
+        return;
+    }
+    used = FALSE;
+    if (*(u16 *)((u8 *)player + 0xF0) & 1) {
+        used = TRUE;
+    }
+    if (used != TRUE) {
+        return;
+    }
+    n = _ZN11MatchEngine13func_02078844EiPtih(data_020e88a0, 0, ids, 4, 0);
+    for (i = 0; i < n; i++) {
+        if (arg1 == ids[i]) {
+            if (func_02080d00(player) == TRUE) {
+                func_02080c84(player, 0x80);
+            }
+            func_02080c74(player, 0x400);
+        }
+    }
 }
 
 extern "C" void func_020811b4(s32 arg0, s32 arg1)

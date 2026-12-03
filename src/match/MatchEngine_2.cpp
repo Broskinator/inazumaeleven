@@ -54,22 +54,22 @@ extern "C" s32 func_0208f310(u8 *data, int i, fx32 x, fx32 y, fx32 speed);
 extern "C" s32 func_0208f6ac(u8 *data, fx32 x0, fx32 y0, fx32 x1, fx32 y1, fx32 x, fx32 y, fx32 *outX, fx32 *outY);
 extern "C" void func_0208e9b8(u8 *obj, int i, BOOL value);
 extern "C" void func_02087500(void *chars, int unit, int id, int a, u16 value, int b, u8 c);
-extern "C" void func_020877e0(void);     // (for the asm functions)
+extern "C" void func_020877e0(void *chars, int index, int a);
 extern "C" void func_020878ac(void *chars, int id, u16 value, int a, u8 b);
 extern "C" void func_020879e4(void *chars, int a);
 extern "C" void func_02086164(void *logic, int handle, int a);
-extern "C" void func_0208620c(void);     // (for the asm functions)
+extern "C" void func_0208620c(void *logic, int handle, int a);
 extern "C" void *func_020864f4(void *logic);
 extern "C" VecFx32 func_020864fc(void *logic, int index);
-extern "C" void func_02087464(void);     // (for the asm functions)
+extern "C" int func_02087464(void *chars, int id, int a);
 extern "C" int func_02085228(void *list, int handle);
 extern "C" int func_020859c0(void *logic, int id, int a, u16 value, u8 b); // (puts a unit on the map: a handle, or -1)
-extern "C" void func_02085b4c(void);     // (for the asm functions)
+extern "C" void func_02085b4c(void *logic, int handle);
 extern "C" u8 *func_02085ba4(void *logic, int handle);
-extern "C" void func_02085bb4(void);     // (for the asm functions)
-extern "C" void func_02085be8(void);     // (for the asm functions)
+extern "C" u8 *func_02085bb4(void *logic, int index);
+extern "C" u8 *func_02085be8(void *logic);
 extern "C" int func_02085bfc(void *logic, int handle);
-extern "C" void func_02085d88(void);     // (for the asm functions)
+extern "C" int func_02085d88(void *logic, int id, int a);
 extern "C" BOOL func_02085e30(void *logic, int handle, u16 angle);
 extern "C" VecFx32 func_02085ec0(void *logic, int handle, fx32 x, fx32 y, fx32 z, BOOL a, BOOL b, BOOL c);
 extern "C" int func_02083e34(MatchPlayer *player);
@@ -79,7 +79,7 @@ extern "C" void func_020841d8(MatchPoint *point);
 extern "C" BOOL func_02084788(MatchPoint *point);
 extern "C" BOOL func_020847ec(int value);
 extern "C" BOOL func_02084870(MatchPlayer *player);
-extern "C" void func_02084cf0(void);     // (for the asm functions)
+extern "C" VecFx32 *func_02084cf0(u8 *unit);
 extern "C" void func_02084e08(u8 *unit, int a);
 extern "C" void func_02081f7c(MatchEngine *engine, int index, int a);
 extern "C" int func_02082150(MatchEngine *engine, int id, int a);
@@ -587,6 +587,13 @@ extern "C" int func_01ffe22c(MatchEngine *engine);
 extern "C" int func_01ffe3e4(MatchEngine *engine);
 extern "C" char data_020a722c[];
 #include "game/SceneManager.hpp"
+
+// (the list of a 2D map's places: func_020864f4)
+struct UnkList_020864f4 {
+    u8 unk_0[0x10];
+    int count;
+};
+
 // the different ids of what the player can choose in mode/kind (the ones func_0207436c tries,
 // two of func_0207455c, func_02074584, func_020745ac or func_020745d4 first, none of those in
 // mode 2): their count, in ids (8)
@@ -697,7 +704,6 @@ static inline BOOL UnkEntry_020739cc_HasFlag(u8 *entry, u8 flag)
 }
 
 extern SceneStartInfo data_020c4ab4;
-extern "C" void _Z22EntryPool_CompactFrontv(void);
 extern "C" void _ZN10MatchRules13func_0206f014Ev(void);
 extern "C" void func_01ffbc80(MatchEngine *self, MatchPlayer *player);
 extern "C" void func_01ffbcc8(MatchEngine *self, MatchPlayer *player);
@@ -12629,147 +12635,69 @@ BOOL MatchEngine::func_0207c178(int a, int index)
     return TRUE;
 }
 
-asm void MatchEngine::func_0207c1b0()
+// (takes a player off team 0 (its entry to a free slot of the pool) and, when it was one of the
+// four func_0207bdf8 lists, off the 2D map too; FALSE when there is no such player or no free slot)
+#pragma push
+#pragma opt_rotateloops off
+#pragma opt_dead_assignments off
+#pragma opt_lifetimes off
+#pragma opt_common_subs off
+BOOL MatchEngine::func_0207c1b0(u16 id)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0x50
-    mov r10, r1
-    mov r5, #0
-    mov r6, r0
-    mov r0, r10
-    mov r1, r5
-    bl func_ov015_02130b14
-    movs r4, r0
-    addeq sp, sp, #0x50
-    moveq r0, r5
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    ldrh r2, [r4, #0xba]
-    ldr r1, =0xdfff
-    mov r0, r6
-    and r2, r2, r1
-    strh r2, [r4, #0xba]
-    ldrh r3, [r4, #0xba]
-    sub r2, r1, #0x2000
-    mov r1, r5
-    and r3, r3, r2
-    mov r2, r10
-    strh r3, [r4, #0xba]
-    bl _ZN11MatchEngine13func_0207bdf8Eii
-    mov r7, r0
-    mov r0, r6
-    mov r1, r5
-    mov r2, r10
-    mov r3, #1
-    bl _ZN11MatchEngine13func_0207bee8Eiii
-    mov r0, r4
-    bl func_02081304
-    str r0, [sp]
-    mov r0, r6
-    mov r1, r10
-    mov r2, r5
-    mov r3, r5
-    bl _ZN11MatchEngine13func_0207c65cEmiii
-    mov r0, r6
-    mov r1, r5
-    bl func_01ffe354
-    movs r2, r0
-    addmi sp, sp, #0x50
-    movmi r0, r5
-    ldmmiia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    ldr r5, =gEntryPool
-    ldrsh r1, [r4, #0xf4]
-    mov r0, r5
-    bl _ZN9EntryPool4MoveEii
-    mov r0, r5
-    bl _Z22EntryPool_CompactFrontv
-    cmp r7, #0
-    bne @L_0207c3b8
-    ldr r0, =data_020e88a0
-    mov r1, r10
-    bl _ZN11MatchEngine13func_0206f70cEt
-    cmp r0, #0
-    movne r10, r0
-    ldr r4, =g2DAdventureLogic
-    mov r9, #0
-    ldr r0, [r4]
-    mov r1, r10
-    mov r2, r9
-    bl func_02085d88
-    str r0, [sp, #4]
-    ldr r0, [r4]
-    bl func_020864f4
-    ldr r1, [sp, #4]
-    mov r8, r0
-    bl func_02085228
-    add r6, sp, #0x14
-    add r5, sp, #8
-    mov r11, #0xc
-    b @L_0207c320
-@L_0207c2d8:
-    ldr r0, [r4]
-    mov r1, r9
-    bl func_02085bb4
-    movs r7, r0
-    beq @L_0207c31c
-    bl func_02084cf0
-    mul r2, r9, r11
-    ldr r3, [r0]
-    ldr r1, [r0, #4]
-    ldrh r12, [r7, #0x6a]
-    mov r7, r9, lsl #1
-    str r3, [r6, r2]
-    add r2, r6, r2
-    ldr r0, [r0, #8]
-    str r1, [r2, #4]
-    str r0, [r2, #8]
-    strh r12, [r5, r7]
-@L_0207c31c:
-    add r9, r9, #1
-@L_0207c320:
-    ldr r0, [r8, #0x10]
-    cmp r9, r0
-    blt @L_0207c2d8
-    ldr r0, =g2DAdventureLogic
-    ldr r0, [r0]
-    bl func_02085be8
-    movs r4, r0
-    beq @L_0207c364
-    bl func_02084cf0
-    ldrh r1, [r4, #0x6a]
-    ldr r3, [r0]
-    ldr r2, [r0, #4]
-    ldr r0, [r0, #8]
-    str r3, [sp, #0x44]
-    str r2, [sp, #0x48]
-    str r0, [sp, #0x4c]
-    strh r1, [sp, #0x10]
-@L_0207c364:
-    ldr r4, =g2DAdventureLogic
-    mov r5, #1
-    ldr r0, [r4]
-    ldr r1, [sp, #4]
-    mov r2, r5
-    bl func_0208620c
-    ldr r0, [r4]
-    ldr r1, [sp, #4]
-    bl func_02085b4c
-    ldr r4, =g2DGChar
-    mov r1, r10
-    ldr r0, [r4]
-    mov r2, #0
-    bl func_02087464
-    mov r1, r0
-    ldr r0, [r4]
-    mov r2, r5
-    bl func_020877e0
-    ldr r0, [r4]
-    mov r1, r5
-    bl func_020879e4
-@L_0207c3b8:
-    mov r0, #1
-    add sp, sp, #0x50
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    MatchPlayer *player;
+    int n;
+    int slot;
+    u16 other;
+    int handle;
+    UnkList_020864f4 *list;
+    int i;
+    u8 *unit;
+    VecFx32 positions[5];
+    u16 ids[5];
+
+    player = func_ov015_02130b14(id, 0);
+    if (player == NULL) {
+        return FALSE;
+    }
+    player->unk_ba &= ~0x2000;
+    player->unk_ba &= ~0x4000;
+    n = func_0207bdf8(0, id);
+    func_0207bee8(0, id, 1);
+    func_0207c65c(id, 0, 0, func_02081304(player));
+    slot = func_01ffe354(this, 0);
+    if (slot < 0) {
+        return FALSE;
+    }
+    gEntryPool.Move(player->unk_f4, slot);
+    gEntryPool.CompactFront();
+    if (n == 0) {
+        other = data_020e88a0.func_0206f70c(id);
+        if (other != 0) {
+            id = other;
+        }
+        handle = func_02085d88(g2DAdventureLogic, id, 0);
+        list = (UnkList_020864f4 *)func_020864f4(g2DAdventureLogic);
+        func_02085228(list, handle);
+        for (i = 0; i < list->count; i++) {
+            unit = func_02085bb4(g2DAdventureLogic, i);
+            if (unit != NULL) {
+                positions[i] = *func_02084cf0(unit);
+                ids[i] = *(u16 *)(unit + 0x6a);
+            }
+        }
+        unit = func_02085be8(g2DAdventureLogic);
+        if (unit != NULL) {
+            positions[4] = *func_02084cf0(unit);
+            ids[4] = *(u16 *)(unit + 0x6a);
+        }
+        func_0208620c(g2DAdventureLogic, handle, 1);
+        func_02085b4c(g2DAdventureLogic, handle);
+        func_020877e0(g2DGChar, func_02087464(g2DGChar, id, 0), 1);
+        func_020879e4(g2DGChar, 1);
+    }
+    return TRUE;
 }
+#pragma pop
 
 void MatchEngine::func_0207c3d8(int team)
 {
