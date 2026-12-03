@@ -61,7 +61,6 @@ extern "C" void func_ov087_02182280(MatchEngine *engine, MatchPlayer *player);
 extern "C" void *g3DFieldSprite;
 extern "C" MatchArea data_020c4de0;
 extern "C" MatchPoint data_020c4f3c[];     // (per side)
-extern "C" char data_020c4f40[];     // (for the asm functions: data_020c4f3c[0].y)
 extern "C" UnkRecord_020c6cac data_020c6cac[];
 #include "nitro/mi.h"
 extern "C" void _ZN15DistanceTable3214ApproxDistanceEll(void);
@@ -1519,14 +1518,17 @@ extern "C" s32 func_ov087_02181ef4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3)
 // (the x of the kick-off of the rules' mode (rules.unk_0[2].unk_1) for the team: 1 from
 // func_ov087_02176390, 2 the middle, 3 the place of number 1, 4 and 5 the place nearest the
 // line (func_01ffecec), 6 per side data_020c4f3c; else unk_d4)
-// (nonmatching: case blocks and loop registers differ)
-#ifdef NONMATCHING
+#pragma push
+#pragma opt_propagation off
+#pragma opt_rotateloops off
+#pragma opt_lifetimes off
 extern "C" fx32 func_ov087_02181f20(MatchEngine *engine, int team)
 {
     UnkRecord_020c6cac *best = NULL;
+    BOOL first = FALSE;
     UnkRecord_020c6cac *place;
-    int side;
     int i;
+    int side;
 
     switch (engine->rules.unk_0[2].unk_1) {
     case 4:
@@ -1551,124 +1553,26 @@ extern "C" fx32 func_ov087_02181f20(MatchEngine *engine, int team)
         }
         break;
     case 3:
-        place = func_ov087_021816c0(engine, team, 1);
-        if (place != NULL && UnkRecord_020c6cac_IsUsed(place)) {
-            return place->x;
+        best = func_ov087_021816c0(engine, team, 1);
+        if (best != NULL && UnkRecord_020c6cac_IsUsed(best)) {
+            return best->x;
         }
         break;
     case 2:
         return func_ov087_0218208c();
-    case 1:
-        return func_ov087_02176390(engine, engine->func_0206b4a8(team), team == 0);
+    case 1: {
+        int s = engine->func_0206b4a8(team);
+        if (team == 0) {
+            first = TRUE;
+        }
+        return func_ov087_02176390(engine, s, first);
+    }
     case 6:
         return data_020c4f3c[engine->func_0206b4a8(func_02083e44(team))].x;
     }
     return data_020c4de0.unk_d4;
 }
-#else
-extern "C" asm fx32 func_ov087_02181f20(MatchEngine *engine, int team)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r5, r0
-    ldrb r2, [r5, #0x231]
-    mov r6, #0
-    mov r4, r1
-    mov r7, r6
-    cmp r2, #6
-    addls pc, pc, r2, lsl #2
-    b @L_02182078
-    b @L_02182078
-    b @L_02182038
-    b @L_02182030
-    b @L_02182000
-    b @L_02181f60
-    b @L_02181f60
-    b @L_02182058
-@L_02181f60:
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    ldrb r1, [r5, #0x231]
-    mov r10, r0
-    cmp r1, #4
-    bne @L_02181f7c
-    bl func_02083e24
-    mov r10, r0
-@L_02181f7c:
-    mov r9, #1
-    mov r11, #0
-    mov r6, r9
-    b @L_02181fe8
-@L_02181f8c:
-    mov r0, r5
-    mov r1, r4
-    mov r2, r9
-    bl func_ov087_021816c0
-    movs r8, r0
-    beq @L_02181fe4
-    ldrb r0, [r8]
-    cmp r0, #0
-    movne r0, r6
-    moveq r0, r11
-    cmp r0, #0
-    beq @L_02181fe4
-    cmp r7, #0
-    moveq r7, r8
-    beq @L_02181fe4
-    ldr r1, [r8, #0xc]
-    ldr r2, [r7, #0xc]
-    mov r0, r5
-    mov r3, r10
-    bl func_01ffecec
-    cmp r0, #0
-    movne r7, r8
-@L_02181fe4:
-    add r9, r9, #1
-@L_02181fe8:
-    cmp r9, #0xb
-    ble @L_02181f8c
-    cmp r7, #0
-    beq @L_02182078
-    ldr r0, [r7, #8]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02182000:
-    mov r4, #1
-    mov r2, r4
-    bl func_ov087_021816c0
-    movs r7, r0
-    beq @L_02182078
-    ldrb r0, [r7]
-    cmp r0, #0
-    moveq r4, r6
-    cmp r4, #0
-    beq @L_02182078
-    ldr r0, [r7, #8]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02182030:
-    bl func_ov087_0218208c
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02182038:
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    cmp r4, #0
-    moveq r6, #1
-    mov r1, r0
-    mov r0, r5
-    mov r2, r6
-    bl func_ov087_02176390
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02182058:
-    mov r0, r4
-    bl func_02083e44
-    mov r1, r0
-    mov r0, r5
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    ldr r1, =data_020c4f3c
-    ldr r0, [r1, r0, lsl #3]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02182078:
-    ldr r0, =data_020c4de0
-    ldr r0, [r0, #0xd4]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
+#pragma pop
 
 // (the middle of the field across)
 extern "C" fx32 func_ov087_0218208c(void)
@@ -1683,14 +1587,16 @@ extern "C" fx32 func_ov087_021820a8(void)
 }
 
 // (the y of the same kick-off (func_ov087_02181f20); else the halfway line)
-// (nonmatching: case blocks and loop registers differ)
-#ifdef NONMATCHING
+#pragma push
+#pragma opt_propagation off
+#pragma opt_rotateloops off
+#pragma opt_lifetimes off
 extern "C" fx32 func_ov087_021820c4(MatchEngine *engine, int team)
 {
     UnkRecord_020c6cac *best = NULL;
     UnkRecord_020c6cac *place;
-    int side;
     int i;
+    int side;
 
     switch (engine->rules.unk_0[2].unk_1) {
     case 4:
@@ -1715,9 +1621,9 @@ extern "C" fx32 func_ov087_021820c4(MatchEngine *engine, int team)
         }
         break;
     case 3:
-        place = func_ov087_021816c0(engine, team, 1);
-        if (UnkRecord_020c6cac_IsUsed(place)) {
-            return place->y;
+        best = func_ov087_021816c0(engine, team, 1);
+        if (UnkRecord_020c6cac_IsUsed(best)) {
+            return best->y;
         }
         break;
     case 2:
@@ -1729,106 +1635,7 @@ extern "C" fx32 func_ov087_021820c4(MatchEngine *engine, int team)
     }
     return data_020c4de0.unk_d8;
 }
-#else
-extern "C" asm fx32 func_ov087_021820c4(MatchEngine *engine, int team)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r5, r0
-    ldrb r2, [r5, #0x231]
-    mov r6, #0
-    mov r4, r1
-    mov r7, r6
-    cmp r2, #6
-    addls pc, pc, r2, lsl #2
-    b @L_0218220c
-    b @L_0218220c
-    b @L_021821d8
-    b @L_021821d0
-    b @L_021821a4
-    b @L_02182104
-    b @L_02182104
-    b @L_021821ec
-@L_02182104:
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    ldrb r1, [r5, #0x231]
-    mov r10, r0
-    cmp r1, #4
-    bne @L_02182120
-    bl func_02083e24
-    mov r10, r0
-@L_02182120:
-    mov r9, #1
-    mov r11, #0
-    mov r6, r9
-    b @L_0218218c
-@L_02182130:
-    mov r0, r5
-    mov r1, r4
-    mov r2, r9
-    bl func_ov087_021816c0
-    movs r8, r0
-    beq @L_02182188
-    ldrb r0, [r8]
-    cmp r0, #0
-    movne r0, r6
-    moveq r0, r11
-    cmp r0, #0
-    beq @L_02182188
-    cmp r7, #0
-    moveq r7, r8
-    beq @L_02182188
-    ldr r1, [r8, #0xc]
-    ldr r2, [r7, #0xc]
-    mov r0, r5
-    mov r3, r10
-    bl func_01ffecec
-    cmp r0, #0
-    movne r7, r8
-@L_02182188:
-    add r9, r9, #1
-@L_0218218c:
-    cmp r9, #0xb
-    ble @L_02182130
-    cmp r7, #0
-    beq @L_0218220c
-    ldr r0, [r7, #0xc]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021821a4:
-    mov r4, #1
-    mov r2, r4
-    bl func_ov087_021816c0
-    mov r7, r0
-    ldrb r0, [r7]
-    cmp r0, #0
-    moveq r4, r6
-    cmp r4, #0
-    beq @L_0218220c
-    ldr r0, [r7, #0xc]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021821d0:
-    bl func_ov087_021820a8
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021821d8:
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    mov r1, r0
-    mov r0, r5
-    bl func_ov087_021763b4
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021821ec:
-    mov r0, r4
-    bl func_02083e44
-    mov r1, r0
-    mov r0, r5
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    ldr r1, =data_020c4f40
-    ldr r0, [r1, r0, lsl #3]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0218220c:
-    ldr r0, =data_020c4de0
-    ldr r0, [r0, #0xd8]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
+#pragma pop
 
 extern "C" s32 func_ov087_02182220(u8 *arg0)
 {
