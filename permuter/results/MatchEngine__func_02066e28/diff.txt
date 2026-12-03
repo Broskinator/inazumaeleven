@@ -1,0 +1,23 @@
+--- before
++++ after
+@@ -3140,7 +3140,6 @@
+   fx32 line;
+   fx32 last;
+   fx32 second;
+-  int i;
+   MatchPlayer *player;
+   team = this->func_0206b47c(side);
+   if ((!refresh) && (this->unk_117e4[side] != ((s32) 0x80000000)))
+@@ -3167,9 +3166,9 @@
+   }
+   last = 0x80000000;
+   second = 0x80000000;
+-  for (i = 0; i < 11; i++)
+-  {
+-    player = this->func_02079e90(team, i);
++  for (refresh = 0; refresh < 11; refresh++)
++  {
++    player = this->func_02079e90(team, refresh);
+     if ((player == 0) || (player->body == 0))
+     {
+       continue;

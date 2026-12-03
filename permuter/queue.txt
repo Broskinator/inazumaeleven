@@ -47,7 +47,7 @@ MatchEngine::func_02079f98 src/match/MatchEngine_2.cpp cmp r0,r1 swapped in the 
 MatchEngine::func_0207dc10 src/match/MatchEngine_2.cpp stat gains (unk_c1) scheduled with other registers; learned[j] != move compare operands swapped
 MatchEngine::func_0206b628 src/match/MatchEngine.cpp holder->body loaded once where the ROM loads it twice; loop entered without its test; edge registers in the switch
 MatchEngine::func_020795b4 src/match/MatchEngine_2.cpp registers rotated in both loops (ma and b, the table base, -1 and &index); loop 2 loads the table value after the flag stores
-func_0206168c src/match/MatchBallPhysics.cpp 5 words: dir reloaded from its stack slot for *outDir; dir load scheduled before y1 + front
+MatchBallPhysics::func_0206168c src/match/MatchBallPhysics.cpp 5 words: dir reloaded from its stack slot for *outDir; dir load scheduled before y1 + front
 MatchEngine::func_02065178 src/match/MatchEngine.cpp state and -1 registers swapped, player->body read again before the kind test's branch (opt_common_subs off)
 MatchEngine::func_0207dec0 src/match/MatchEngine_2.cpp cap and base registers swapped; trained stats loaded after the calls (the ROM loads them before, into r10)
 MatchEngine::func_02073a9c src/match/MatchEngine_2.cpp 13 words: in the last loop other and the free-slot index m have r6/r7 swapped; one compare's operands reversed
