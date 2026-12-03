@@ -11316,7 +11316,7 @@ BOOL MatchEngine::func_0206db10(SaveBody *dst)
     }
     MI_CpuCopy8(unk_17c, &dst->unk_3D4C[0], 0x40);
     MI_CpuCopy8(unk_34c, &dst->unk_3D4C[0x40], 0x20);
-    MI_CpuCopy8(unk_38c, &dst->unk_3D4C[0x60], 0x20);
+    MI_CpuCopy8(unk_34c[2], &dst->unk_3D4C[0x60], 0x20);
     MI_CpuCopy8(unk_3ac, &dst->unk_3D4C[0x80], 0x10);
     MI_CpuCopy8(data_020cb288, &dst->block12, 0x690);
     MI_CpuFill8(dst->unk_118C, 0, 0x2BC0);
@@ -11335,7 +11335,7 @@ BOOL MatchEngine::func_0206db10(SaveBody *dst)
 }
 #pragma pop
 
-// copies the first team's data (unk_17c[0], unk_38c) and its players (0x70 bytes each from
+// copies the first team's data (unk_17c[0], unk_34c[2]) and its players (0x70 bytes each from
 // offset 0x60, in order) into out
 BOOL MatchEngine::func_0206dc34(u8 *out)
 {
@@ -11348,7 +11348,7 @@ BOOL MatchEngine::func_0206dc34(u8 *out)
         return FALSE;
     }
     MI_CpuCopy8(unk_17c[0], out + 0x7D4, 0x40);
-    MI_CpuCopy8(unk_38c, out + 0x814, 0x20);
+    MI_CpuCopy8(unk_34c[2], out + 0x814, 0x20);
     n = 0;
     for (i = 0; i < 16; i++) {
         player = func_ov015_02130b14(func_02080328(out + 0x814, i), 0);
@@ -11378,7 +11378,7 @@ BOOL MatchEngine::func_0206dcdc(SaveBody *src)
         *(u16 *)&unk_17c[0][0x3E] = *(u16 *)&unk_17c[0][0x22];
     }
     MI_CpuCopy8(&src->unk_3D4C[0x40], unk_34c, 0x20);
-    MI_CpuCopy8(&src->unk_3D4C[0x60], unk_38c, 0x20);
+    MI_CpuCopy8(&src->unk_3D4C[0x60], unk_34c[2], 0x20);
     MI_CpuCopy8(&src->unk_3D4C[0x80], unk_3ac, 0x10);
     for (i = 0; i < 100; i++) {
         entry = &src->unk_118C[i * 0x70];

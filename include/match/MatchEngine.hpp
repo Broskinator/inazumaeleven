@@ -874,8 +874,7 @@ public:
     u8 unk_21c[0x22C - 0x21C];
     MatchRules rules;   // 0x22C
     u8 unk_2b8[0x34C - 0x2B8];
-    u8 unk_34c[2][0x20];     // (per team)
-    u8 unk_38c[0x3AC - 0x38C];
+    u8 unk_34c[3][0x20];     // (per team, and a third list: func_ov087_02181b10)
     u8 unk_3ac[2][0x10];     // (per team)
     u8 unk_3cc[0x554 - 0x3CC];
     UnkRecord_0206b3fc unk_554;
