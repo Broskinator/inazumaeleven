@@ -50,6 +50,20 @@ struct MatchTeamSave {
 };
 
 // (what func_ov015_02143664 gives)
+// A row of unitcalc.dat (0x20 bytes): how MatchEngine::func_02069394 values an action
+// (docs/ie1_recomp.md lists the rows)
+struct UnitCalcRow {
+    s16 max;            // (the value is at most this; 0: no limit)
+    s16 base;
+    u16 random;         // (a random 0..random is added)
+    u16 teamBonus;      // (added when the team's flag 1 is set)
+    s16 charge;         // (times the shot's charge)
+    s16 power;          // (times the move's power)
+    s16 stats[7];       // (times the seven stats, in id order)
+    u16 flags;
+    u8 unk_1c[4];
+};
+
 struct UnkPair_020621b4 {
     MatchPoint pos;
     s16 unk_8;
@@ -181,7 +195,7 @@ public:
     MatchEngine *func_02062268();
     MatchEngine *func_02062288();
     void func_020622b0();
-    void func_020622b4();
+    void func_020622b4(MatchPlayer *player, MatchBall *ball, BOOL flag);
     BOOL func_02062b58(fx32 *segment, MatchPlayer *player, MatchPoint *cross, int *index); // (where it crosses: func_02083afc)
     void func_02062bfc(fx32 *segment, fx32 x, fx32 y, u16 angle, fx32 from, fx32 to);
     BOOL func_02062ca4(MatchPlayer *player);
@@ -203,7 +217,7 @@ public:
     BOOL func_0206371c(MatchPlayer *player, MatchBall *ball, BOOL flag);
     void func_02063c14(MatchPlayer *player);
     u16 func_02063e4c(fx32 x, fx32 y);
-    void func_02063e6c(fx32 x, fx32 y);
+    u8 func_02063e6c(fx32 x, fx32 y);      // (the direction toward the ball as one of 8)
     void func_02063e7c(MatchPlayer *player);
     void func_02063ec8(MatchPlayer *player);
     BOOL func_02063f24(MatchPlayer *player, MatchPoint *pos, int *dir, int unused, fx32 x0, fx32 y0, fx32 x1, fx32 y1);
@@ -881,7 +895,7 @@ public:
     u8 (*unk_bb8)[0x1C];
     u8 (*unk_bbc)[0x30];
     void *unk_bc0;      // (on the heap)
-    s32 unk_bc4;
+    UnitCalcRow *unk_bc4;     // (the rows of unitcalc.dat)
     s16 *unk_bc8;
     u8 (*unk_bcc)[0x10];
     u8 (*unk_bd0)[0x68];
@@ -970,7 +984,8 @@ public:
     u8 unk_118de;
     u8 unk_118df[0x118E4 - 0x118DF];
     u8 unk_118e4[2 * 7];    // (7 per team: func_0207c7f4)
-    u8 unk_118f2[0x118F4 - 0x118F2];
+    u8 unk_118f2;
+    u8 unk_118f3;       // (cleared when a set piece starts: func_020622b4)
     u8 unk_118f4;
     u8 unk_118f5;
     u8 unk_118f6[2];
@@ -980,7 +995,9 @@ public:
     u8 unk_11902;
     u8 unk_11903;
     u8 unk_11904;       // (a gauge: 100 is full)
-    u8 unk_11905[0x11910 - 0x11905];
+    u8 unk_11905[2];    // (per team: func_020622b4)
+    u8 unk_11907[2];    // (per team: func_020622b4)
+    u8 unk_11909[0x11910 - 0x11909];
     u8 unk_11910;
     u8 unk_11911;
     u8 unk_11912;

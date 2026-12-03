@@ -64,7 +64,7 @@ extern "C" void FX_SinCosTable_(void);
 extern "C" void MI_CpuFill8(void);
 extern "C" void MTX_Identity43_(void);
 extern "C" void _ZN11FileManager4LoadEPKcPPvP8GameHeapiiiih(void);
-extern "C" void _ZN11MatchEngine13func_020622b4Ev(void);
+extern "C" void _ZN11MatchEngine13func_020622b4EP11MatchPlayerP9MatchBalli(void);
 extern "C" void _ZN11MatchEngine13func_02063550EP11MatchPlayertihi(void);
 extern "C" void _ZN11MatchEngine13func_0206707cEii(void);
 extern "C" void _ZN11MatchEngine13func_02067104ElllllP10MatchPoint(void);
@@ -3814,7 +3814,7 @@ extern "C" asm void func_ov015_0213ffc4(void)
     mov r0, r10
     mov r1, r5
     mov r3, #0
-    bl _ZN11MatchEngine13func_020622b4Ev
+    bl _ZN11MatchEngine13func_020622b4EP11MatchPlayerP9MatchBalli
     ldrsh r1, [r5, #0x94]
     mov r0, r5
     sub r1, r1, #2
@@ -3834,7 +3834,7 @@ extern "C" asm void func_ov015_0213ffc4(void)
     mov r0, r10
     mov r1, r5
     mov r2, r4
-    bl _ZN11MatchEngine13func_020622b4Ev
+    bl _ZN11MatchEngine13func_020622b4EP11MatchPlayerP9MatchBalli
     ldrb r0, [r4, #0x5a]
     cmp r0, #2
     addne sp, sp, #0xac

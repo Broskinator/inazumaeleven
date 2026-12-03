@@ -103,8 +103,8 @@ struct UnkEntry_0206e50c {
     u16 unk_1e;     // (the entry's block in the second file, in 0x20-byte units)
 };
 
-extern "C" void func_0208f294(void);     // (for the asm functions)
-extern "C" void func_0208f300(void);     // (for the asm functions)
+extern "C" void func_0208f294(u8 *obj, s32 a, u16 b, u8 c, s32 d);
+extern "C" void func_0208f300(u8 *obj, u8 a);
 extern "C" int func_02083e24(int team);
 extern "C" BOOL func_02083e54(MatchPlayer *player);
 extern "C" fx32 *func_02083e7c(int side);     // (the side's area: x0, y0, x1, y1)
@@ -391,7 +391,7 @@ extern "C" void func_01ff9490(MatchEngine *self, MatchPlayer *player, int a);
 extern "C" MatchPlayer *func_ov015_02130b14(int index, int a);
 extern "C" void func_ov087_0217d69c(MatchEngine *self, MatchPlayer *player);
 extern "C" BOOL func_02084870(MatchPlayer *player);
-extern "C" char data_020c4824[];
+extern "C" u8 *data_020c4824;
 extern "C" char data_020c4940[];
 extern "C" void _ZdlPv(void);
 extern "C" fx32 func_01fff13c(MatchEngine *self, fx32 x, fx32 y, fx32 lineX, fx32 lineY);
@@ -399,25 +399,25 @@ extern "C" s32 func_01fff184(MatchEngine *self, fx32 x, fx32 y);     // (the len
 extern "C" u16 FX_Atan2Idx(fx32 y, fx32 x);     // (the direction of (x, y))
 extern "C" void _s32_div_f(void);
 extern "C" BOOL func_020847b0(MatchPlayer *player);
-extern "C" void func_ov001_02127dcc(void);
+extern "C" void func_ov001_02127dcc(MatchEngine *self, MatchPlayer *player, MatchPoint *target, int a, int mode);
 extern "C" u8 func_ov015_02130e28(int angle);    // (the direction as one of 8)
 extern "C" BOOL func_ov015_02131854(int a, int b);
-extern "C" void func_ov015_02131948(void);
+extern "C" int func_ov015_02131948(int id);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" void func_ov015_0213a69c(void *obj, int a, int b);
 extern "C" void func_ov015_0213a75c(void *sprite, MatchPlayer *player, int a, int dir, int b);
 extern "C" void func_ov015_0213ffc4(MatchEngine *self, fx32 x, fx32 y, int a, int b, int c, int d, int flags);
 extern "C" BOOL func_ov015_02140da4(MatchEngine *self, int a);
 extern "C" BOOL func_ov015_02140df0(MatchEngine *self, int a);
-extern "C" void func_ov015_02140e24(void);
+extern "C" BOOL func_ov015_02140e24(MatchEngine *self, u8 a);
 extern "C" void func_ov015_02142de8(MatchBall *ball, int a);
 extern "C" void func_ov015_02142e24(MatchBall *ball, int a);
-extern "C" void func_ov015_021435e4(void);
-extern "C" void func_ov015_021443c0(void);
-extern "C" void func_ov015_02144420(void);
-extern "C" void func_ov015_02144458(void);
+extern "C" UnkPair_020621b4 *func_ov015_021435e4(MatchEngine *self);
+extern "C" BOOL func_ov015_021443c0(UnkPair_020621b4 *pair);
+extern "C" void func_ov015_02144420(UnkPair_020621b4 *pair, int a);
+extern "C" void func_ov015_02144458(UnkPair_020621b4 *pair, int a);
 extern "C" BOOL func_ov087_02177634(MatchEngine *self, MatchBall *ball, MatchPlayer *player, MatchPoint *out, fx32 *dist, int n);
-extern "C" void func_ov087_02177f28(void);
+extern "C" BOOL func_ov087_02177f28(MatchEngine *self, MatchPlayer *player, MatchBall *ball, MatchPoint *target);
 extern "C" void func_ov087_0217b3c8(MatchEngine *self, MatchPlayer *player, MatchBall *ball, u8 a, u8 b);
 
 MatchEngine *MatchEngine::func_020621b4()
@@ -587,7 +587,262 @@ extern "C" int func_ov015_021443f4(UnkPair_020621b4 *pair);
 extern "C" int func_ov015_0214440c(UnkPair_020621b4 *pair);
 extern "C" void func_ov087_0217e70c(MatchEngine *self);
 
-asm void MatchEngine::func_020622b4()
+// (nonmatching: 283 words: registers (pair, found and the constant 1 take other ones), the ROM keeps other->body->pos.y on the stack across func_ov015_021319b0 (opt_propagation off gives it but costs elsewhere) and shares less of the two kick blocks)
+#ifdef NONMATCHING
+// (sets data_020c4824 up for the kick, by func_0206ffe0 from the player to ball->unk_18)
+static inline void func_020622b4_Kick(MatchEngine *self, MatchPlayer *player, MatchBall *ball)
+{
+    if (!func_ov015_021443c0(func_ov015_02143664(self))) {
+        func_0208f300(data_020c4824, 1);
+        if (self->func_0206ffe0(player, player->body->pos.x, player->body->pos.y, ball->unk_18.x, ball->unk_18.y)) {
+            func_0208f294(data_020c4824, 0, 0x191F, 0x14, 1);
+            data_020c4824[0x291] = 1;
+        } else {
+            func_0208f294(data_020c4824, 0, 0x5044, 0x14, 1);
+            data_020c4824[0x291] = 0;
+        }
+    }
+}
+
+static inline BOOL func_020622b4_IsKind56(u8 *move)
+{
+    return (*move == 5 || *move == 6) ? TRUE : FALSE;
+}
+
+static inline BOOL func_020622b4_IsKind567(u8 *move)
+{
+    return (func_020622b4_IsKind56(move) || *move == 7) ? TRUE : FALSE;
+}
+
+static inline BOOL func_020622b4_IsKind5678(u8 *move)
+{
+    return (func_020622b4_IsKind567(move) || *move == 8) ? TRUE : FALSE;
+}
+
+static inline int func_020622b4_Level(void)
+{
+    if (gGameState.unk_07c[2] <= 2) {
+        return 1;
+    }
+    if (gGameState.unk_07c[2] >= 3 && gGameState.unk_07c[2] <= 5) {
+        return 2;
+    }
+    if (gGameState.unk_07c[2] >= 6 && gGameState.unk_07c[2] <= 8) {
+        return 3;
+    }
+    if (gGameState.unk_07c[2] >= 9 && gGameState.unk_07c[2] <= 11) {
+        return 4;
+    }
+    if (gGameState.unk_07c[2] >= 12 && gGameState.unk_07c[2] <= 14) {
+        return 5;
+    }
+    return -1;
+}
+
+// (starts a set piece (ball->unk_5a 0: player takes it and the nearest flagged team mate
+// (0x80) receives; 1, 2: the next phases) and sets the kicker's action: a free kick
+// (func_0206c80c) by pair->unk_11[2], otherwise a long kick, a pass or a shot by the target)
+#pragma push
+#pragma opt_rotateloops off
+#pragma opt_common_subs off
+#pragma opt_lifetimes off
+void MatchEngine::func_020622b4(MatchPlayer *player, MatchBall *ball, BOOL flag)
+{
+    MatchPlayer *found = NULL;
+    UnkPair_020621b4 *pair;
+    MatchPlayer *p;
+    int i;
+    MatchPlayer *other;
+    MatchPoint target;
+    int mode;
+    fx32 dx;
+    fx32 dy;
+    u8 *move;
+    MatchPlayer *kicker;
+    fx32 y;
+    int a;
+    u8 *rec;
+
+    switch (ball->unk_5a) {
+    case 0:
+        func_0206ad94(1, 0);
+        pair = func_ov015_021435e4(this);
+        pair->unk_e[0] = 0;
+        pair->unk_d = -1;
+        for (i = 0; i < 22; i++) {
+            p = func_02079d2c(i);
+            if (p != NULL && MatchPlayer_HasFlag(p, 0x80) && !func_ov015_021318a4(p, (int)player)) {
+                found = p;
+                pair->unk_d = p->unk_f4;
+                break;
+            }
+        }
+        pair->unk_c = player->unk_f4;
+        if (found != NULL) {
+            func_ov015_02144420(pair, func_02069344((int)player, 0, 4, 0, 1, (int)found));
+            func_ov015_02144458(pair, func_02069344((int)found, 0, 8, 0, 1, (int)player));
+            pair->unk_a = 30;
+        }
+        if ((unk_117d6[func_ov015_021319b0(player)] & 1) ? TRUE : FALSE) {
+            pair->unk_e[1] |= 8;
+        }
+        func_0206fbd0(player, NULL);
+        if (unk_11905[func_02080b90(player)] != 0) {
+            if (unk_11907[func_02080b90(player)] != 0) {
+                pair->unk_e[1] |= 0x20;
+            } else {
+                pair->unk_e[1] |= 0x10;
+            }
+        }
+        if (flag) {
+            ball->unk_5a = 1;
+            unk_118f3 = 0;
+            func_020841d8(&pair->pos);
+            if (MatchBall_HasFlag(ball, 0x80)) {
+                pair->unk_e[1] |= 1;
+            }
+            func_0206bff4(6);
+            if (!func_0206c80c(ball->unk_5c)) {
+                func_0206c004(1);
+            } else {
+                func_0206c004(13);
+            }
+            func_0206ad68(1, 1);
+            return;
+        }
+        ball->unk_5a = 2;
+        func_020705f8(0);
+        func_020622b4_Kick(this, player, ball);
+        break;
+    case 1:
+        ball->unk_5a = 2;
+        func_020622b4_Kick(this, player, ball);
+        break;
+    case 2:
+        ball->unk_5a = 0;
+        return;
+    }
+
+    pair = func_ov015_02143664(this);
+    kicker = func_ov015_02130ae8(pair->unk_d);
+    if (kicker == NULL) {
+        return;
+    }
+    if (!MatchPlayer_HasFlag(kicker, 8)) {
+        return;
+    }
+    other = func_ov015_02130ae8(pair->unk_c);
+    if (func_0206c80c(ball->unk_5c)) {
+        mode = pair->unk_11[2];
+        func_ov001_02127dcc(this, kicker, &target, func_ov015_02131948(pair->unk_d), mode);
+        if (mode == 3) {
+            func_020654cc(kicker, 0x1E, -1, NULL, NULL, 10);
+            goto end;
+        }
+        func_020654cc(kicker, 0x20, -1, &target, NULL, 0);
+        if (func_ov015_02131970(kicker) == 0) {
+            switch (mode) {
+            case 4:
+            case 5:
+                kicker->body->unk_1a = 7;
+                pair->unk_e[0] = 2;
+                break;
+            default:
+                kicker->body->unk_1a = 1;
+                pair->unk_e[0] = 3;
+                break;
+            }
+        } else {
+            switch (mode) {
+            case 1:
+            case 2:
+                kicker->body->unk_1a = 5;
+                pair->unk_e[0] = 3;
+                break;
+            default:
+                kicker->body->unk_1a = 3;
+                pair->unk_e[0] = 2;
+                break;
+            }
+        }
+        goto sprite;
+    }
+    if (func_ov015_02140e24(this, ball->unk_56)) {
+        pair->unk_e[0] = 1;
+        func_020654cc(kicker, 0x1F, -1, NULL, NULL, 0);
+        goto end;
+    }
+    if (func_02084870(kicker)) {
+        goto end;
+    }
+    if (!func_ov087_02177f28(this, kicker, &data_020c4920, &target)) {
+        goto end;
+    }
+    dx = MATH_ABS(kicker->body->pos.x - target.x);
+    dy = MATH_ABS(kicker->body->pos.y - target.y);
+    move = func_020739cc(pair->unk_a);
+    if (pair->unk_e[1] & 0x30) {
+        y = other->body->pos.y;
+        if (!func_0206fe28(func_ov015_021319b0(other), y)) {
+            func_020654cc(kicker, 0x31, -1, NULL, NULL, 0);
+            if (!func_ov015_02131970(kicker)) {
+                func_0207f38c(kicker, 0, 0);
+            } else {
+                func_0207f38c(kicker, 4, 0);
+            }
+            pair->unk_e[0] = 1;
+            goto sprite;
+        }
+    }
+    if (move == NULL || !func_020622b4_IsKind5678(move)) {
+        if (func_01fff15c(this, kicker->body, &target) > 0x10000 && dx > dy * 2) {
+            func_020654cc(kicker, 0x1D, -1, NULL, NULL, 0);
+            if (func_ov015_02131970(kicker) == 0) {
+                if (kicker->body->pos.x > target.x) {
+                    kicker->body->unk_1a = 7;
+                    pair->unk_e[0] = 2;
+                } else {
+                    kicker->body->unk_1a = 1;
+                    pair->unk_e[0] = 3;
+                }
+            } else {
+                if (kicker->body->pos.x > target.x) {
+                    kicker->body->unk_1a = 5;
+                    pair->unk_e[0] = 3;
+                } else {
+                    kicker->body->unk_1a = 3;
+                    pair->unk_e[0] = 2;
+                }
+            }
+            goto sprite;
+        }
+    }
+    func_020654cc(kicker, 0x1E, -1, NULL, NULL, 0);
+    if (!func_ov015_02131970(kicker)) {
+        func_0207f38c(kicker, 0, 0);
+    } else {
+        func_0207f38c(kicker, 4, 0);
+    }
+    pair->unk_e[0] = 1;
+sprite:
+    func_ov015_0213a75c(g3DFieldSprite, kicker, kicker->body->unk_1d, kicker->body->unk_1a, 0);
+end:
+    a = func_0206b4a8(func_02080b90(player) == 0);
+    rec = func_0206b4cc(func_ov015_021319b0(player));
+    if (func_020622b4_Level() == 5) {
+        return;
+    }
+    if (pair->unk_e[1] & 0x10) {
+        if (func_02068560(a, (int)&ball->unk_18, 200)) {
+            rec[0xb]++;
+        }
+        return;
+    }
+    rec[0xb]++;
+}
+#pragma pop
+#else
+asm void MatchEngine::func_020622b4(MatchPlayer *player, MatchBall *ball, BOOL flag)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x20
@@ -1179,6 +1434,7 @@ asm void MatchEngine::func_020622b4()
     add sp, sp, #0x20
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // does the segment cross the player's path (from the player through the points from
 // unk_84 to unk_85)? gives the index of the first point it crosses the path before
@@ -2542,9 +2798,9 @@ u16 MatchEngine::func_02063e4c(fx32 x, fx32 y)
     return FX_Atan2Idx(data_020c4920.pos.y - y, data_020c4920.pos.x - x);
 }
 
-void MatchEngine::func_02063e6c(fx32 x, fx32 y)
+u8 MatchEngine::func_02063e6c(fx32 x, fx32 y)
 {
-    func_ov015_02130e28(func_02063e4c(x, y));
+    return func_ov015_02130e28(func_02063e4c(x, y));
 }
 
 // turns a player towards the ball
