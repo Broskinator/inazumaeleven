@@ -468,16 +468,15 @@ extern "C" BOOL func_02084324(fx32 value)
     return result;
 }
 
-// (nonmatching: the two flags are zeroed in the other order (mov r4, ip / mov lr, ip); the source
-// orders that zero inY1 first merge the tests into branches, see func_020844dc)
-#ifdef NONMATCHING
 // (is (x, y) on the field?)
+#pragma push
+#pragma opt_propagation off
 extern "C" BOOL func_02084350(fx32 x, fx32 y)
 {
     fx32 *rect = data_020c4ebc;
     BOOL in, inY1, inX;
 
-    inY1 = inX = in = FALSE;
+    inX = inY1 = in = FALSE;
 
     if (x >= rect[0] && x <= rect[2]) {
         inX = TRUE;
@@ -490,37 +489,7 @@ extern "C" BOOL func_02084350(fx32 x, fx32 y)
     }
     return in;
 }
-#else
-extern "C" asm BOOL func_02084350(fx32 x, fx32 y)
-{
-    stmdb sp!, {r4, lr}
-    ldr r3, =data_020c4ebc
-    mov r12, #0
-    ldr r2, [r3]
-    mov lr, r12
-    mov r4, r12
-    cmp r0, r2
-    blt @L_0208437c
-    ldr r2, [r3, #8]
-    cmp r0, r2
-    movle r4, #1
-@L_0208437c:
-    cmp r4, #0
-    beq @L_02084390
-    ldr r0, [r3, #4]
-    cmp r1, r0
-    movge lr, #1
-@L_02084390:
-    cmp lr, #0
-    beq @L_020843a4
-    ldr r0, [r3, #0xc]
-    cmp r1, r0
-    movle r12, #1
-@L_020843a4:
-    mov r0, r12
-    ldmia sp!, {r4, pc}
-}
-#endif
+#pragma pop
 
 // (brings (x, y) back onto the field; FALSE when it was outside)
 // (nonmatching: y, the rectangle and the flag get other registers (r6/r4/r5 for r4/r5/r6), and the ROM loads *x before rect[0])
@@ -606,14 +575,15 @@ extern "C" BOOL func_02084470(s32 *arg0, s32 *arg1)
     return c ? TRUE : FALSE;
 }
 
-// (nonmatching: the flags are zeroed in the other order (mov r6, r4 / mov r5, r4); every source order that zeroes inY1 before inX merges the tests into branches)
-#ifdef NONMATCHING
+// (is (x, y) on the field, widened by the margins?)
+#pragma push
+#pragma opt_propagation off
 extern "C" BOOL func_020844dc(fx32 x, fx32 y, fx32 marginX, fx32 marginY)
 {
     fx32 *rect = data_020c4ebc;
     BOOL in, inY1, inX;
 
-    inY1 = inX = in = FALSE;
+    inX = inY1 = in = FALSE;
 
     if (x >= rect[0] - marginX && x <= rect[2] + marginX) {
         inX = TRUE;
@@ -626,41 +596,7 @@ extern "C" BOOL func_020844dc(fx32 x, fx32 y, fx32 marginX, fx32 marginY)
     }
     return in;
 }
-#else
-extern "C" asm BOOL func_020844dc(fx32 x, fx32 y, fx32 marginX, fx32 marginY)
-{
-    stmdb sp!, {r4, r5, r6, lr}
-    ldr lr, =data_020c4ebc
-    mov r4, #0
-    ldr r12, [lr]
-    mov r5, r4
-    sub r12, r12, r2
-    mov r6, r4
-    cmp r0, r12
-    blt @L_02084510
-    ldr r12, [lr, #8]
-    add r2, r12, r2
-    cmp r0, r2
-    movle r6, #1
-@L_02084510:
-    cmp r6, #0
-    beq @L_02084528
-    ldr r0, [lr, #4]
-    sub r0, r0, r3
-    cmp r1, r0
-    movge r5, #1
-@L_02084528:
-    cmp r5, #0
-    beq @L_02084540
-    ldr r0, [lr, #0xc]
-    add r0, r0, r3
-    cmp r1, r0
-    movle r4, #1
-@L_02084540:
-    mov r0, r4
-    ldmia sp!, {r4, r5, r6, pc}
-}
-#endif
+#pragma pop
 
 extern "C" s32 func_0208454c(u8 *arg0, s32 arg1, s32 arg2)
 {
