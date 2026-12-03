@@ -9,6 +9,7 @@
 #include "match/MatchPlayerList.hpp"
 
 struct SaveBody;
+class DistanceTable32;
 
 // A team as MatchEngine::unk_17c keeps it
 struct MatchTeamRecord {
@@ -124,7 +125,8 @@ struct MatchState {
     s8 unk_2;           // (the current record of MatchEngine::unk_116a4)
     s8 unk_3;
     u8 flags;
-    u8 unk_5[2];
+    u8 unk_5;           // (the kind of the message shown, 0: none; < 0x20: func_ov087_0217e764)
+    s8 unk_6;           // (the message, -1: none; < 0x84)
     s8 unk_7;
 };
 
@@ -161,6 +163,13 @@ struct UnkSpot_020671e4 {
     fx32 unk_c;
     s16 unk_10;
     s16 unk_12;
+};
+
+// A message kind's record (0x20 of them at MatchEngine::unk_bf8: func_ov087_0217e818)
+struct UnkRecord_0217e818 {
+    u8 unk_0[0xC];      // (what func_ov015_0213649c draws)
+    u16 unk_c;
+    u8 unk_e[2];
 };
 
 // A player's data kept by MatchEngine::func_0207a5c0 (unk_bf0)
@@ -908,7 +917,8 @@ public:
     s16 *unk_bec;       // (sorted ids, data_020c4828 of them; see func_0207a534)
     MatchPlayerCache *unk_bf0;      // (64 of them: func_0207a5c0)
     MatchAction *unk_bf4;     // (per player, indexed by MatchPlayer::unk_f4)
-    s32 unk_bf8[2];
+    UnkRecord_0217e818 *unk_bf8;    // (0x20 of them, per message kind)
+    u8 (*unk_bfc)[8];       // (rows of message ids: func_ov087_0217e720 picks one at random)
     void *unk_c00;      // (on the heap)
     void *unk_c04;      // (on the heap)
     s32 unk_c08[2];
@@ -930,7 +940,8 @@ public:
     u8 unk_11794[4];
     u8 unk_11798[0x117A4 - 0x11798];
     u8 unk_117a4[2][11];     // (per team and position)
-    u8 unk_117ba[0x117C0 - 0x117BA];
+    u8 unk_117ba[2];
+    DistanceTable32 *unk_117bc;
     u8 unk_117c0[4];     // (the start of what func_0209e020 and func_0209e220 read)
     s32 unk_117c4[2];    // (per team)
     u8 unk_117cc[4];
@@ -952,7 +963,8 @@ public:
     u16 unk_11842;      // (the number of unk_bd4's entries)
     u8 unk_11844[0x11848 - 0x11844];
     u16 unk_11848[2];   // (per team)
-    u8 unk_1184c[0x11884 - 0x1184C];
+    u8 unk_1184c[0x11882 - 0x1184C];
+    s16 unk_11882;      // (frames left for the message unk_b84.unk_5: func_ov087_0217e764)
     u16 unk_11884;      // (a unit id, & 0xFFF: func_0207f7cc kind 0x87)
     u8 unk_11886[0x1188C - 0x11886];
     u8 unk_1188c[2];
@@ -964,7 +976,8 @@ public:
     u8 unk_11899;
     u8 unk_1189a;
     u8 unk_1189b;
-    u8 unk_1189c[0x118A7 - 0x1189C];
+    u8 unk_1189c[0x118A6 - 0x1189C];
+    u8 unk_118a6;       // (counts frames up to 30: func_ov087_0217e5cc)
     s8 unk_118a7;
     s8 unk_118a8;
     s8 unk_118a9;       // (a player, see func_02065a90)
@@ -977,7 +990,8 @@ public:
     u8 unk_118bb[0x118BE - 0x118BB];
     u8 unk_118be[2][6];
     u8 unk_118ca[2][6];     // (per team)
-    u8 unk_118d6[0x118DB - 0x118D6];
+    u8 unk_118d6[0x118D9 - 0x118D6];
+    u8 unk_118d9[2];    // (per team: func_ov087_0217e540 wants 3 or more)
     u8 unk_118db;
     u8 unk_118dc;
     u8 unk_118dd;
@@ -1010,6 +1024,7 @@ public:
     fx32 unk_11924;
     s32 unk_11928;      // (the range of func_0206a078's value)
     s32 unk_1192c;
+    s32 unk_11930;      // (a player index: func_ov087_0217f170)
 };
 
 extern MatchEngine data_020e88a0;

@@ -445,8 +445,8 @@ MatchEngine *MatchEngine::func_020621b4()
     unk_bec = NULL;
     unk_bf0 = 0;
     unk_bf4 = NULL;
-    unk_bf8[0] = 0;
-    unk_bf8[1] = 0;
+    unk_bf8 = NULL;
+    unk_bfc = NULL;
     unk_c00 = NULL;
     unk_c04 = NULL;
     unk_c28 = 0;

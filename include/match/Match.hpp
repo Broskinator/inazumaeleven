@@ -148,7 +148,7 @@ struct MatchPlayer {
     MatchPlayerState *state;    // 0xEC
     u16 unk_f0;                 // flags
     u8 unk_f2[2];
-    s16 unk_f4;                 // the team
+    s16 unk_f4;                 // its index (func_ov015_02130ae8), 0..0x83
     u8 unk_f6[2];
     u32 unk_f8;                 // flags (the talents)
 };

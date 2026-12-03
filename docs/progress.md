@@ -11,13 +11,13 @@ This file is written by `python tools/cprogress.py`.
 
 | Area | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Game code** | 1,948,264 | 571,056 | 29.31% | 9,634 | 6,065 | 62.95% | 3,569 |
-| Game, main program | 369,260 | 182,536 | 49.43% | 2,601 | 2,006 | 77.12% | 595 |
+| **Game code** | 1,948,264 | 571,544 | 29.34% | 9,634 | 6,068 | 62.99% | 3,566 |
+| Game, main program | 369,260 | 183,024 | 49.57% | 2,601 | 2,009 | 77.24% | 592 |
 | Game, overlays | 1,579,004 | 388,520 | 24.61% | 7,033 | 4,059 | 57.71% | 2,974 |
 | Libraries (SDK, runtime) | 306,978 | 0 | 0.00% | 1,960 | 0 | 0.00% | 1,960 |
 | Libraries in overlays (Wi-Fi, download play) | 317,846 | 96,404 | 30.33% | 2,169 | 1,281 | 59.06% | 888 |
 | Not in a source file yet | 20,936 | 0 | 0.00% | 239 | 0 | 0.00% | 239 |
-| **Everything** | 2,594,024 | 667,460 | 25.73% | 14,002 | 7,346 | 52.46% | 6,656 |
+| **Everything** | 2,594,024 | 667,948 | 25.75% | 14,002 | 7,349 | 52.49% | 6,653 |
 
 The game code is the target of the decompilation. The libraries are Nintendo's SDK, NitroSystem
 and the Metrowerks runtime: much of them is assembly in the original as well. Overlays 14, 16 and
@@ -32,12 +32,12 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 
 | Part | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Match engine, all** | 376,800 | 130,140 | 34.54% | 1,742 | 1,251 | 71.81% | 491 |
+| **Match engine, all** | 376,800 | 130,628 | 34.67% | 1,742 | 1,254 | 71.99% | 488 |
 | `src/match/MatchBallPhysics.cpp` | 3,356 | 2,084 | 62.10% | 33 | 30 | 90.91% | 3 |
-| `src/match/MatchEngine.cpp` | 52,352 | 32,660 | 62.39% | 294 | 255 | 86.73% | 39 |
+| `src/match/MatchEngine.cpp` | 52,352 | 32,940 | 62.92% | 294 | 256 | 87.07% | 38 |
 | `src/match/MatchEngine_2.cpp` | 70,264 | 46,716 | 66.49% | 391 | 342 | 87.47% | 49 |
 | `src/match/MatchEngine_3.cpp` | 772 | 356 | 46.11% | 6 | 5 | 83.33% | 1 |
-| `src/match/MatchGeometry.cpp` | 5,368 | 4,660 | 86.81% | 70 | 66 | 94.29% | 4 |
+| `src/match/MatchGeometry.cpp` | 5,368 | 4,868 | 90.69% | 70 | 68 | 97.14% | 2 |
 | `src/match/MatchPlayerList.cpp` | 1,212 | 372 | 30.69% | 21 | 17 | 80.95% | 4 |
 | `src/match/MatchRules.cpp` | 500 | 500 | 100.00% | 21 | 21 | 100.00% | 0 |
 | `src/match/MatchUtil.cpp` | 5,280 | 5,280 | 100.00% | 99 | 99 | 100.00% | 0 |
@@ -49,7 +49,7 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 
 | Module | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| main program | 369,260 | 182,536 | 49.43% | 2,601 | 2,006 | 77.12% | 595 |
+| main program | 369,260 | 183,024 | 49.57% | 2,601 | 2,009 | 77.24% | 592 |
 | ov000 | 108,664 | 19,904 | 18.32% | 408 | 239 | 58.58% | 169 |
 | ov001 | 178,724 | 30,288 | 16.95% | 628 | 343 | 54.62% | 285 |
 | ov002 | 2,972 | 1,176 | 39.57% | 23 | 16 | 69.57% | 7 |
