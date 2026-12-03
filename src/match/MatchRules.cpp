@@ -101,7 +101,7 @@ u8 MatchRules::func_0206efb0(int i)
 
 s8 MatchRules::func_0206efb8(int i)
 {
-    return unk_0[i].unk_1;
+    return (s8)unk_0[i].unk_1;
 }
 
 void MatchRules::func_0206efc4()

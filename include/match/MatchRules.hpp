@@ -29,7 +29,7 @@ public:
     BOOL func_0206f014();
     struct {
         u8 unk_0;
-        s8 unk_1;
+        u8 unk_1;       // (read as s8 by func_0206efb8; unk_0[2].unk_1 is the mode of func_ov087_02181f20)
     } unk_0[3];
     u16 flags;          // 0x06
     u8 unk_8[4];
