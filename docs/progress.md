@@ -11,13 +11,13 @@ This file is written by `python tools/cprogress.py`.
 
 | Area | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Game code** | 1,948,264 | 565,084 | 29.00% | 9,634 | 6,056 | 62.86% | 3,578 |
-| Game, main program | 369,260 | 176,564 | 47.82% | 2,601 | 1,997 | 76.78% | 604 |
+| **Game code** | 1,948,264 | 571,056 | 29.31% | 9,634 | 6,065 | 62.95% | 3,569 |
+| Game, main program | 369,260 | 182,536 | 49.43% | 2,601 | 2,006 | 77.12% | 595 |
 | Game, overlays | 1,579,004 | 388,520 | 24.61% | 7,033 | 4,059 | 57.71% | 2,974 |
 | Libraries (SDK, runtime) | 306,978 | 0 | 0.00% | 1,960 | 0 | 0.00% | 1,960 |
 | Libraries in overlays (Wi-Fi, download play) | 317,846 | 96,404 | 30.33% | 2,169 | 1,281 | 59.06% | 888 |
 | Not in a source file yet | 20,936 | 0 | 0.00% | 239 | 0 | 0.00% | 239 |
-| **Everything** | 2,594,024 | 661,488 | 25.50% | 14,002 | 7,337 | 52.40% | 6,665 |
+| **Everything** | 2,594,024 | 667,460 | 25.73% | 14,002 | 7,346 | 52.46% | 6,656 |
 
 The game code is the target of the decompilation. The libraries are Nintendo's SDK, NitroSystem
 and the Metrowerks runtime: much of them is assembly in the original as well. Overlays 14, 16 and
@@ -32,15 +32,15 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 
 | Part | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Match engine, all** | 376,800 | 124,168 | 32.95% | 1,742 | 1,242 | 71.30% | 500 |
+| **Match engine, all** | 376,800 | 130,140 | 34.54% | 1,742 | 1,251 | 71.81% | 491 |
 | `src/match/MatchBallPhysics.cpp` | 3,356 | 2,084 | 62.10% | 33 | 30 | 90.91% | 3 |
-| `src/match/MatchEngine.cpp` | 52,352 | 28,992 | 55.38% | 294 | 252 | 85.71% | 42 |
-| `src/match/MatchEngine_2.cpp` | 70,264 | 44,612 | 63.49% | 391 | 337 | 86.19% | 54 |
+| `src/match/MatchEngine.cpp` | 52,352 | 32,660 | 62.39% | 294 | 255 | 86.73% | 39 |
+| `src/match/MatchEngine_2.cpp` | 70,264 | 46,716 | 66.49% | 391 | 342 | 87.47% | 49 |
 | `src/match/MatchEngine_3.cpp` | 772 | 356 | 46.11% | 6 | 5 | 83.33% | 1 |
 | `src/match/MatchGeometry.cpp` | 5,368 | 4,660 | 86.81% | 70 | 66 | 94.29% | 4 |
 | `src/match/MatchPlayerList.cpp` | 1,212 | 372 | 30.69% | 21 | 17 | 80.95% | 4 |
 | `src/match/MatchRules.cpp` | 500 | 500 | 100.00% | 21 | 21 | 100.00% | 0 |
-| `src/match/MatchUtil.cpp` | 5,280 | 5,080 | 96.21% | 99 | 98 | 98.99% | 1 |
+| `src/match/MatchUtil.cpp` | 5,280 | 5,280 | 100.00% | 99 | 99 | 100.00% | 0 |
 | `src/match/UnkClass_0208351c.cpp` | 1,504 | 1,160 | 77.13% | 12 | 11 | 91.67% | 1 |
 | ov001 (match scene) | 178,724 | 30,288 | 16.95% | 628 | 343 | 54.62% | 285 |
 | ov087 (match logic) | 57,468 | 6,064 | 10.55% | 167 | 62 | 37.13% | 105 |
@@ -49,7 +49,7 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 
 | Module | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| main program | 369,260 | 176,564 | 47.82% | 2,601 | 1,997 | 76.78% | 604 |
+| main program | 369,260 | 182,536 | 49.43% | 2,601 | 2,006 | 77.12% | 595 |
 | ov000 | 108,664 | 19,904 | 18.32% | 408 | 239 | 58.58% | 169 |
 | ov001 | 178,724 | 30,288 | 16.95% | 628 | 343 | 54.62% | 285 |
 | ov002 | 2,972 | 1,176 | 39.57% | 23 | 16 | 69.57% | 7 |
@@ -343,3 +343,28 @@ The match engine again, the functions with no attempt first (`tools/untried.py`)
   attempt was compiled again with these pragmas (a sweep script); the four above matched.
 - Blockers: func_0207597c, func_0207cbd8 and part of func_0206371c keep a counter nothing reads,
   constant copies and a signed `u8` compare, which none of the pragmas give.
+
+### 2026-12-03
+
+- Matched: MatchEngine::func_02069394 (the value of an action, from unitcalc.dat),
+  func_0207c1b0 (a player off team 0 and the 2D map), func_0207c8e0 (team numbers and the
+  captain), func_02078aac, func_02078844, func_02079dd8, func_0206a590, func_0206a648 and
+  func_020810ec (MatchUtil, now all C), func_02084350 and func_020844dc (MatchGeometry); func_02068f90's attempt had come to match
+  (found by the permuter run).
+  EntryPool_CompactFront is the member
+  EntryPool::CompactFront (every caller passes gEntryPool).
+- Under NONMATCHING: func_020622b4 (a set piece's start, 283 words), func_020646d4 (a step
+  toward the target, 360 words). Closer: func_02064500 (101 to 4 words), func_02066e28 (58 to
+  8), func_02067aec (56 to 27); the first two queued for the permuter.
+- make progress 98.950% (asm counted); C/C++: match engine 1,251 / 1,742 functions (34.54% of
+  its bytes), game code 29.31%; src/match has 101 asm functions left; outside the UnkDeque
+  members only func_0206d6b4 (a deque user) was never attempted.
+- Findings in docs/matching.md: `#pragma opt_dead_assignments off` keeps stores to a local
+  array nothing reads (at a variable index); level 4 with `opt_rotateloops off` instead of
+  level 2 shares identical branch tails and matched five attempts; a shared tail written in
+  both branches is merged; a count test as a `break` at the top of a loop; a counter per loop;
+  `u8 used[16] = {0}`. tools/pragsweep.py tries the dead-assignment sets and, with the sets
+  named 4..., takes an attempt's own level 2 out.
+- Blockers: func_0207597c still needs level 2's `mov r0, r0` copy with level 4's merged calls;
+  func_020663b0 and func_0206b628 reload the ball address / holder body after calls that no
+  pragma gives; func_0206cec0 sets its `||` results to 1 first.

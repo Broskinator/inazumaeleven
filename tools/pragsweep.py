@@ -2,7 +2,9 @@
 """Compiles every NONMATCHING attempt of the given files again with optimizer pragmas around it
 (opt_common_subs, opt_propagation, opt_lifetimes, opt_rotateloops, opt_dead_assignments off,
 level 2) and prints, per attempt, the words that differ with each set; '<==' marks the ones a
-set improves. J=N runs N compiles at once (default 4).
+set improves. The sets named 4... also take out an attempt's own '#pragma optimization_level 2'
+(level 4 with opt_rotateloops off often does what level 2 was there for, and more).
+J=N runs N compiles at once (default 4).
 
     python tools/pragsweep.py src/match/MatchEngine.cpp src/save/SaveManager.cpp
 """
@@ -25,6 +27,10 @@ VARS = {
     'PLC': ['opt_propagation off', 'opt_lifetimes off', 'opt_common_subs off'],
     'PR': ['opt_propagation off', 'opt_rotateloops off'],
     'PC': ['opt_propagation off', 'opt_common_subs off'],
+    '4': ['!level2'],
+    '4R': ['!level2', 'opt_rotateloops off'],
+    '4RC': ['!level2', 'opt_rotateloops off', 'opt_common_subs off'],
+    '4RD': ['!level2', 'opt_rotateloops off', 'opt_dead_assignments off'],
 }
 def run(path):
     env = dict(os.environ, EXTRA_CFLAGS='-DNONMATCHING')
@@ -37,10 +43,13 @@ def run(path):
     return res
 def variant(src, prags, tag):
     t = open(src, encoding='utf-8').read()
-    pre = '#pragma push\n' + ''.join('#pragma %s\n' % p for p in prags)
+    pre = '#pragma push\n' + ''.join('#pragma %s\n' % p for p in prags if p != '!level2')
     out, pos = [], 0
     for m in re.finditer(r'#ifdef NONMATCHING\n(.*?)#else\n', t, re.S):
-        out.append(t[pos:m.start()]); out.append('#ifdef NONMATCHING\n' + pre + m.group(1) + '#pragma pop\n#else\n'); pos = m.end()
+        body = m.group(1)
+        if '!level2' in prags:
+            body = body.replace('#pragma optimization_level 2\n', '')
+        out.append(t[pos:m.start()]); out.append('#ifdef NONMATCHING\n' + pre + body + '#pragma pop\n#else\n'); pos = m.end()
     out.append(t[pos:])
     base = os.path.splitext(os.path.basename(src))
     os.makedirs('build/tmp', exist_ok=True)

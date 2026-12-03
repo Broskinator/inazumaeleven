@@ -148,52 +148,58 @@ the includes.
 ## Current priorities
 
 1. **Match engine** (`src/match/`, ov087, ov001; [docs/match_engine.md](docs/match_engine.md)):
-   110 functions still asm in `src/match` (`make todo ARGS="--file src/match"`); outside the
-   UnkDeque members only three big ones were never attempted (`python tools/untried.py -n 300
-   --file src/match`): `func_020622b4` (a set piece's start, 59 calls), `func_020646d4`,
-   `func_02069394`; `func_0207c1b0` drives the 2D adventure logic like `func_0207bb9c`, whose
-   callees are typed in MatchEngine_2.cpp. Field meanings and function roles checked in play are
-   in [docs/ie1_recomp.md](docs/ie1_recomp.md): use them when typing.
-   **Optimizer pragmas** (push/pop around the function, docs/matching.md): a loop that jumps to
-   its test first: `#pragma opt_rotateloops off` at level 4 (calls stay merged), or
-   `optimization_level 2`; a value the ROM computes again: `opt_common_subs off`; a load the ROM
-   does before a call that does not need it (`ldr rX, [body, #4]` then `bl`): a local assigned
-   before the call with `opt_propagation off` (func_02066768); one register kept by a variable
-   through all its uses: `opt_lifetimes off` (func_0207f7cc). `python tools/pragsweep.py FILE`
-   recompiles every NONMATCHING attempt of a file with these sets. When only registers or spill
-   slots differ, try the order and type of the locals and a separate variable per phase.
+   101 functions still asm in `src/match` (`make todo ARGS="--file src/match"`); outside the
+   UnkDeque members every one has an attempt except `func_0206d6b4` (a deque user). Biggest
+   attempts left: `func_020646d4` (360 words), `func_020622b4` (283), `func_0207cbd8`,
+   `func_0207597c`, `func_0206ffe0`, `func_0207b28c`. Field meanings and function roles
+   checked in play are in [docs/ie1_recomp.md](docs/ie1_recomp.md): use them when typing.
+   **Optimizer pragmas** (push/pop around the function, docs/matching.md): **try level 4 with
+   `#pragma opt_rotateloops off` before `optimization_level 2`**: it keeps loops entered
+   through their test and still shares identical branch tails (five attempts matched that
+   way); a value the ROM computes again: `opt_common_subs off`; a load the ROM does before a
+   call that does not need it: a local assigned before the call with `opt_propagation off`
+   (func_02066768); one register kept by a variable through all its uses: `opt_lifetimes off`
+   (func_0207f7cc, func_02069394); stores to a local array nothing reads:
+   `opt_dead_assignments off` (func_0207c1b0); flags zeroed as copies of one register: a chain `a = b = c = 0` with
+   `opt_propagation off` (func_02084350). `python tools/pragsweep.py FILE` recompiles
+   every NONMATCHING attempt of a file with these sets (the `4...` sets take an attempt's own
+   level 2 out). When only registers or spill slots differ, try the order and type of the
+   locals, a separate variable per loop or phase, `out[n] = x; n++;` for `out[n++] = x`, and
+   code shared by two branches written in both (level 4 merges it).
    Skip for now the `UnkDeque_0207076c` members and users (`func_0206d6b4`: they want the deque
-   template modelled; the iterator's `this` is {cur, begin, start, end}). `func_020810ec`
-   (MatchUtil) needs the engine typed there instead of `char data_020e88a0[]`. Before retyping a
+   template modelled; the iterator's `this` is {cur, begin, start, end}). Before retyping a
    callee, check that its C callers still match (a `u32` parameter where `int` was changed
    `func_02078bc0`). A member whose `this` is something else becomes static and takes it
-   (func_0207f3cc, func_0207f3e0). IE3 names: `CLogicThink`, `CUnitMan`, `CCalcMap` (the
-   `match` rows of `docs/ie3_mapping.csv`).
-2. **Permuter queue**: 67 entries in `permuter/queue.txt`; batches 1-6 covered the first 35.
-   The ones from line 36 (`func_0206b5a0`) on have never run (func_02075428, 2 words, and
-   func_020640b4/func_020674f8, 4 words, got 10 minutes each without improvement; newest:
-   func_0206371c, 43 words, and func_02077f20, 2 words with `opt_common_subs off`):
-   `tools/permuter_batch.sh` with `PERM_QUEUE=` a file holding just them. Results reached only
-   through fake code (an uninitialised variable, a self-assignment, a 64-bit index, `if (1)`,
-   an `asm` statement that switches the optimizer off) don't count; look for the natural form
-   they point at (func_0207e738 matched that way).
-3. **Bigger non-matching attempts** (9-273 words): `SceneManager` (6), `SaveManager` (3),
+   (func_0207f3cc, func_0207f3e0); a free function whose callers all pass an object in r0 is
+   a member of it (EntryPool::CompactFront). IE3 names: `CLogicThink`, `CUnitMan`, `CCalcMap`
+   (the `match` rows of `docs/ie3_mapping.csv`).
+2. **Permuter queue**: 64 entries in `permuter/queue.txt`; batches 1-6 covered the first 35.
+   On 2026-12-03 eight near misses got 10 minutes each (func_0206a3b8, func_02068f90,
+   func_02063550, func_02079f98, func_0206168c, func_02077f20, func_02064500 (4 words),
+   func_02066e28 (8 words); results in `permuter/results/`). The rest from line 36 on have
+   never run: `tools/permuter_batch.sh` with `PERM_QUEUE=` a file holding just them. Results
+   reached only through fake code (an uninitialised variable, a self-assignment, a 64-bit
+   index, `if (1)`, an `asm` statement that switches the optimizer off, `volatile`) don't
+   count; look for the natural form they point at (func_0207e738 matched that way).
+3. **Bigger non-matching attempts** (9-360 words): `SceneManager` (6), `SaveManager` (3),
    `System::func_020401bc`, `Wireless` (3), `MatchBallPhysics::func_02061ab8`, MatchEngine
-   (func_0207597c (236), func_0207cbd8 (265), func_0206ffe0 (232), func_0207b28c (213),
-   func_0207bb9c (118), func_020793bc (94), func_0206371c (43), func_0207f7cc (39),
-   func_02065dec (29), func_02067aec (57), func_02066e28 (56), func_02084350,
-   func_0206a590/0206a648 (45), func_0206cec0 (25), func_0206b89c (16), func_0207e810 and
-   func_0207e884 (9) and older).
-4. Known blockers: `FileManager::LoadAsync` (r9/r11 swap, queued); identical blocks of two
-   branches the ROM shares (func_02066e28); a counter nothing reads kept on the stack, constant
-   copies and a signed `u8` compare that no pragma gives (func_0207597c, func_0207cbd8,
-   func_0206371c: they look built with the IR optimizer off); two loads merged into an `ldm` (func_0206a3b8); an immediate
-   `return 0` after an index check (func_0206e50c/0206e5e4); dead stack stores the ROM keeps
-   (func_02068434); a returned struct copied word by word into a second slot (func_0207bb9c)
-   and a u16 swap through a kept stack temporary (func_020793bc); `team == 0 || team == 1`
-   turned into an unsigned range check at O2 (func_0207b28c); a local struct the rebuild
-   splits into registers where the ROM keeps it in memory (func_0206ffe0), docs/matching.md; 19 IE3
-   names not applied (name clashes, see ie3_mapping.md); ov088
-   (Mobiclip) still counted as game code.
+   (func_020646d4 (360), func_020622b4 (283), func_0207cbd8 (252), func_0207597c (235),
+   func_0206ffe0 (226), func_0207b28c (209), func_0207bb9c (112), func_020793bc (91),
+   func_0206371c (43), func_0207f7cc (39), func_02065dec (29), func_02067aec (27),
+   func_0206cec0 (25), func_0206b89c (16), func_0207e810 and func_0207e884 (9),
+   func_02066e28 (8), func_02064500 (4) and older).
+4. Known blockers: `FileManager::LoadAsync` (r9/r11 swap, queued); a counter nothing reads
+   kept on the stack, constant copies (`mov r0, r0`) and a signed `u8` compare that no pragma
+   gives together with level 4's merged calls (func_0207597c, func_0207cbd8, func_0206371c:
+   they look built with the IR optimizer off); two loads merged into an `ldm`
+   (func_0206a3b8); an immediate `return 0` after an index check (func_0206e50c/0206e5e4);
+   dead stores to a local array at constant indices (func_02068434: MWCC scalarises it, even
+   with `opt_dead_assignments off`); a returned struct copied word by word into a second slot
+   (func_0207bb9c) and a u16 swap through a kept stack temporary (func_020793bc); `team == 0 ||
+   team == 1` turned into an unsigned range check at O2 (func_0207b28c); a local struct the
+   rebuild splits into registers where the ROM keeps it in memory (func_0206ffe0); the ball's
+   address / holder->body reloaded after calls (func_020663b0, func_0206b628); `||` results
+   set to 1 first (func_0206cec0); docs/matching.md; 19 IE3 names not applied (name clashes,
+   see ie3_mapping.md); ov088 (Mobiclip) still counted as game code.
 
 At the end of every session, update the 'Current priorities' section in CLAUDE.md and append a short dated entry to docs/progress.md (what was matched, progress % from make progress, new findings, blockers). Commit both.

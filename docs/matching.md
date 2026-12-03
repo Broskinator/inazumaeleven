@@ -130,7 +130,8 @@ The compiler is Metrowerks CodeWarrior for DSi (`mwccarm` 1.x), C++.
   something to claim a match with. `-opt noprop` and the other `-opt` switches change nothing
   (kept for compatibility); use the pragmas.
 - **A zeroed local array.** `u16 ids[16] = {0};` gives the ROM's `strh` x4 / `add r2, #8` /
-  `subs` / `bne` loop at level 4; at level 2 the stores use post-increment.
+  `subs` / `bne` loop at level 4; at level 2 the stores use post-increment. The same with `u8`
+  (`strb` x4 / `add r1, #4`, `func_0207c8e0`); a `for` loop clearing the array does not give it.
 - **Switch tables up to a high label.** When the ROM's jump table runs further than the last
   case that does something (`cmp r1, #0x1e` with entries 17-30 all on the default), the
   original listed those labels before `default:`; without them MWCC splits the range
@@ -142,12 +143,34 @@ The compiler is Metrowerks CodeWarrior for DSi (`mwccarm` 1.x), C++.
   epilogue was a `break` before a shared `return` (`func_0206ba84`).
 - **Struct arguments.** A function taking a `MatchPoint` by value gets it in two registers
   (`ldmia rN, {r2, r3}`): `*(MatchPoint *)&player->body->pos` (`func_02065a90`).
-- **Not solved yet.** Stores to a local array that is never read, which the original keeps
-  and MWCC drops unless the array is `volatile` (`func_02068434`); two adjacent loads that
-  MWCC merges into an `ldm` where the original has two `ldr` in the other order
-  (`func_0206a3b8`); identical blocks of two branches that the ROM shares and the rebuild
-  does not, at any level (`func_02066e28`); a field read again for a second test where the
-  rebuild keeps it (`MatchBallPhysics::func_02061bc0`: only `opt_common_subs off` gives it).
+- **Stores that nothing reads.** A local array written at a variable index and never read
+  (`func_0207c1b0` saves the units' positions and ids before taking one off the map) keeps its
+  stores only with `#pragma opt_dead_assignments off`. At constant indices MWCC turns the
+  array into scalars and drops the stores whatever the pragmas (`func_02068434`).
+- **Level 4 with `opt_rotateloops off` instead of level 2.** Many attempts were put at
+  `optimization_level 2` only so that their loops jump to the test first. At level 4 with
+  `#pragma opt_rotateloops off` the loops keep that jump and the compiler also shares
+  identical tails of two branches (the ROM's `bne next; b L` into the other branch's code)
+  and picks registers as the ROM does: `func_02078844`, `func_02079dd8` and `func_02078aac`
+  matched that way, `func_0206a590`/`func_0206a648` at plain level 4, `func_02066e28` went
+  from 58 to 8 words and `func_02067aec` from 56 to 27. `tools/pragsweep.py` adds its sets
+  around an attempt's own pragmas, so an `optimization_level 2` inside wins: take it out by
+  hand when trying.
+- **Writing a shared tail twice.** When the ROM jumps from one branch into the same code at
+  the end of the other, write that code in both branches; level 4 merges them
+  (`func_0207c8e0`: `func_0207c720(player); found = TRUE;` under each of two tests).
+- **A count test at the top of a loop.** `for (i = 0; i < 16; i++) { if (n >= max) break;
+  ... }` is the ROM's shape where `i < 16 && n < max` tests both at the bottom
+  (`func_02078aac`); there `out[n] = id; n++;` gave the registers that `out[n++] = id` did not.
+- **A counter for each loop.** Separate variables for the loops of a function (`i` for the
+  first, `j` and `k` for a nested sort) give the ROM's registers where one `i` reused does not
+  (`func_02079dd8`).
+- **A member that ignores `this`.** A function whose callers all pass `gEntryPool` in `r0` but
+  whose body uses `gEntryPool` directly is a member called on it (`EntryPool::CompactFront`).
+- **Not solved yet.** Two adjacent loads that MWCC merges into an `ldm` where the original has
+  two `ldr` in the other order (`func_0206a3b8`); a field read again for a second test where
+  the rebuild keeps it (`MatchBallPhysics::func_02061bc0`: only `opt_common_subs off` gives
+  it).
 - **u8 against u8.** `a >= b` on two `u8` gives an unsigned branch (`blo`); the original's
   `blt` came from `(int)a >= (int)b` (`MatchEngine::func_0207e334`).
 - **Stores under a test already made.** Stores right after `if (p == NULL) return ...;` that
@@ -187,7 +210,9 @@ set them). `tools/permdecl.py` tries every order of a function's declarations.
   caller that sets only `r2` for a parameter shows that it is 32-bit, even if
   another caller computes 64 bits for it.
 - **Chained assignments.** `a = b = x` sets `b` first: the `mov`s of the original
-  tell which of the two is assigned first (`ConfigFile::Load`).
+  tell which of the two is assigned first (`ConfigFile::Load`). Flags zeroed as copies of one
+  register (`mov ip, #0; mov lr, ip; mov r4, ip`) are such a chain kept by `#pragma
+  opt_propagation off`: `inX = inY1 = in = FALSE;` (`func_02084350`, `func_020844dc`).
 - **Clamps.** `if (n >= 8) n = 8;` gives `movge`, `if (n > 8)` gives `movgt`
   (`ConfigFile::GetInt`).
 - **A constant the compiler reuses from a register.** When the original has

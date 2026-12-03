@@ -7816,8 +7816,6 @@ fx32 MatchEngine::func_02068f68(fx32 value)
     return FX_Mul(value, 0x266);
 }
 
-// (nonmatching: r0/r1 swapped in the ball-holder test)
-#ifdef NONMATCHING
 int MatchEngine::func_02068f90(MatchPlayer *player)
 {
     MatchPlayerInfo *info;
@@ -7864,84 +7862,6 @@ clamp:
     }
     return value;
 }
-#else
-asm int MatchEngine::func_02068f90(MatchPlayer *player)
-{
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
-    mov r10, r0
-    mov r9, r1
-    bl _ZN11MatchEngine13func_020787e8EP11MatchPlayer
-    mov r8, #0
-    mov r4, r0
-    mov r0, r10
-    mov r1, r9
-    mov r2, r8
-    bl _ZN11MatchEngine13func_0206a100EP11MatchPlayeri
-    mov r5, r0
-    mov r0, r10
-    mov r1, r5
-    bl _ZN11MatchEngine13func_02068ed4Ei
-    ldr r1, [r9, #0xec]
-    mov r6, r0
-    ldr r7, [r1, #0x10]
-    cmp r7, r5
-    bge @L_02069088
-    mov r0, r10
-    mov r1, r4
-    bl _ZN11MatchEngine13func_0206811cEPt
-    cmp r0, #0
-    bne @L_02069008
-    ldr r0, [r9, #0xe8]
-    ldrh r0, [r0, #0x16]
-    tst r0, #0x20
-    movne r8, #1
-    cmp r8, #0
-    beq @L_0206905c
-@L_02069008:
-    mov r0, r10
-    mov r1, r9
-    mov r2, #0x4000
-    bl _ZN11MatchEngine13func_02068edcEP11MatchPlayeri
-    cmp r0, #0
-    beq @L_0206905c
-    ldr r8, =data_020c4920
-    ldr r0, [r8, #0x4c]
-    cmp r0, #0
-    blt @L_0206905c
-    ldrsh r1, [r9, #0xf4]
-    cmp r0, r1
-    beq @L_0206905c
-    bl func_ov015_02131854
-    cmp r0, #0
-    ldrne r0, [r8, #0x48]
-    cmpne r0, #0
-    bge @L_0206905c
-    cmp r7, r5
-    movne r7, r5
-    b @L_02069088
-@L_0206905c:
-    ldrh r0, [r4, #0x12]
-    tst r0, #0x200
-    movne r7, r5
-    bne @L_02069088
-    tst r0, #0x100
-    movne r7, r5
-    bne @L_02069088
-    mov r0, r10
-    mov r1, r5
-    bl _ZN11MatchEngine13func_02068f68El
-    add r7, r7, r0
-@L_02069088:
-    cmp r7, r5
-    movgt r7, r5
-    bgt @L_0206909c
-    cmp r7, r6
-    movlt r7, r6
-@L_0206909c:
-    mov r0, r7
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-}
-#endif
 
 BOOL MatchEngine::func_020690a8(int a, int b)
 {
