@@ -959,7 +959,7 @@ public:
     u16 unk_117fc;
     u16 unk_117fe;
     s16 unk_11800;      // (what func_020663b0 gives the players' state->unk_22)
-    u8 unk_11802[0x11842 - 0x11802];
+    u16 unk_11802[2 * 16];  // (per team, the unit ids by number 1 to 16: func_ov087_02181c08)
     u16 unk_11842;      // (the number of unk_bd4's entries)
     u8 unk_11844[0x11848 - 0x11844];
     u16 unk_11848[2];   // (per team)
