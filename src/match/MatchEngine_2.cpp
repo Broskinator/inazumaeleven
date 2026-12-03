@@ -12867,24 +12867,18 @@ void MatchEngine::func_0207c7f4(MatchPlayer *player)
 
 // gives the team's players with flag 2 free numbers from 1 to 16 (unk_b8[0]), then makes the
 // one with the team's id (or the flagged 0x80 one, or the first with flag 2) captain
-// (nonmatching: 170 words: the ROM clears used[] four bytes a pass, a count-down loop no form of
-// the clear here gives; written out four at a time 53 words, the rest the registers of the loops)
-#ifdef NONMATCHING
 void MatchEngine::func_0207c8e0(int team)
 {
+    MatchPlayer *player;
     u8 *info = GetTeamInfo(team);
     MatchPlayer *captain = NULL;
-    BOOL found = FALSE;
-    u8 used[16];
     int i;
     int j;
-    MatchPlayer *player;
     int number;
+    BOOL found = FALSE;
+    u8 used[16] = {0};
     u16 id;
 
-    for (i = 0; i < 16; i++) {
-        used[i] = 0;
-    }
     MI_CpuFill8(used, 0, sizeof(used));
     for (i = 0; i < 0x84; i++) {
         player = func_ov015_02130ae8(i);
@@ -12926,16 +12920,16 @@ void MatchEngine::func_0207c8e0(int team)
             captain = player;
         }
         if (rules.func_0206f014()) {
-            if (id == 0 || id != (u16)(player->unk_42 & 0xFFF)) {
-                continue;
+            if (id != 0 && id == (u16)(player->unk_42 & 0xFFF)) {
+                func_0207c720(player);
+                found = TRUE;
             }
         } else {
-            if (id == 0 || id != (u16)(player->unk_42 & 0xFFF) || !MatchPlayer_HasFlag(player, 2)) {
-                continue;
+            if (id != 0 && id == (u16)(player->unk_42 & 0xFFF) && MatchPlayer_HasFlag(player, 2)) {
+                func_0207c720(player);
+                found = TRUE;
             }
         }
-        func_0207c720(player);
-        found = TRUE;
     }
     if (found) {
         return;
@@ -12952,216 +12946,6 @@ void MatchEngine::func_0207c8e0(int team)
         }
     }
 }
-#else
-asm void MatchEngine::func_0207c8e0(int team)
-{
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0x14
-    mov r10, r0
-    mov r9, r1
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    mov r5, #0
-    str r0, [sp]
-    add r1, sp, #4
-    mov r8, r5
-    mov r0, #4
-@L_0207c908:
-    strb r5, [r1]
-    strb r5, [r1, #1]
-    strb r5, [r1, #2]
-    strb r5, [r1, #3]
-    add r1, r1, #4
-    subs r0, r0, #1
-    bne @L_0207c908
-    mov r6, #0
-    add r0, sp, #4
-    mov r1, r6
-    mov r2, #0x10
-    bl MI_CpuFill8
-    mov r11, r6
-@L_0207c93c:
-    mov r0, r6
-    bl func_ov015_02130ae8
-    movs r4, r0
-    beq @L_0207c9ec
-    ldrh r0, [r4, #0xf0]
-    tst r0, #1
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_0207c9ec
-    mov r0, r4
-    bl func_02080b90
-    cmp r9, r0
-    bne @L_0207c9ec
-    ldrh r0, [r4, #0xf0]
-    ldrb r7, [r4, #0xb8]
-    tst r0, #2
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    bne @L_0207c9a4
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206dedcEv
-    cmp r0, #0
-    streqb r11, [r4, #0xb8]
-    b @L_0207c9d4
-@L_0207c9a4:
-    cmp r7, #0
-    ble @L_0207c9d4
-    cmp r7, #0x10
-    bgt @L_0207c9d4
-    add r0, sp, #4
-    add r1, r0, r7
-    ldrb r0, [r1, #-1]
-    cmp r0, #0
-    moveq r0, #1
-    streqb r0, [r1, #-1]
-    movne r0, #0
-    strneb r0, [r4, #0xb8]
-@L_0207c9d4:
-    cmp r7, #0
-    blt @L_0207c9e4
-    cmp r7, #0x10
-    ble @L_0207c9ec
-@L_0207c9e4:
-    mov r0, #0
-    strb r0, [r4, #0xb8]
-@L_0207c9ec:
-    add r6, r6, #1
-    cmp r6, #0x84
-    blt @L_0207c93c
-    ldr r0, [sp]
-    mov r11, #1
-    ldrh r1, [r0, #0x2e]
-    ldr r0, =0xfff
-    mov r6, #0
-    and r0, r1, r0
-    mov r0, r0, lsl #0x10
-    mov r4, r0, lsr #0x10
-@L_0207ca18:
-    mov r0, r6
-    bl func_ov015_02130ae8
-    movs r7, r0
-    beq @L_0207cb40
-    ldrh r0, [r7, #0xf0]
-    tst r0, #1
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_0207cb40
-    mov r0, r7
-    bl func_02080b90
-    cmp r9, r0
-    bne @L_0207cb40
-    ldrh r0, [r7, #0xf0]
-    tst r0, #2
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_0207caac
-    ldrb r0, [r7, #0xb8]
-    cmp r0, #0
-    beq @L_0207ca7c
-    cmp r0, #0x10
-    bls @L_0207caac
-@L_0207ca7c:
-    mov r2, #0
-    add r1, sp, #4
-@L_0207ca84:
-    ldrb r0, [r1, r2]
-    cmp r0, #0
-    addeq r0, r2, #1
-    streqb r0, [r7, #0xb8]
-    moveq r0, #1
-    streqb r0, [r1, r2]
-    beq @L_0207caac
-    add r2, r2, #1
-    cmp r2, #0x10
-    blt @L_0207ca84
-@L_0207caac:
-    ldrh r0, [r7, #0xf0]
-    tst r0, #0x80
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    add r0, r10, #0x22c
-    movne r5, r7
-    bl _ZN10MatchRules13func_0206f014Ev
-    cmp r0, #0
-    beq @L_0207caf8
-    cmp r4, #0
-    beq @L_0207cb40
-    ldrh r1, [r7, #0x42]
-    ldr r0, =0xfff
-    and r0, r1, r0
-    mov r0, r0, lsl #0x10
-    cmp r4, r0, lsr #16
-    bne @L_0207cb40
-    b @L_0207cb30
-@L_0207caf8:
-    cmp r4, #0
-    beq @L_0207cb40
-    ldrh r1, [r7, #0x42]
-    ldr r0, =0xfff
-    and r0, r1, r0
-    mov r0, r0, lsl #0x10
-    cmp r4, r0, lsr #16
-    bne @L_0207cb40
-    ldrh r0, [r7, #0xf0]
-    tst r0, #2
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_0207cb40
-@L_0207cb30:
-    mov r0, r10
-    mov r1, r7
-    bl _ZN11MatchEngine13func_0207c720EP11MatchPlayer
-    mov r8, #1
-@L_0207cb40:
-    add r6, r6, #1
-    cmp r6, #0x84
-    blt @L_0207ca18
-    cmp r8, #0
-    addne sp, sp, #0x14
-    ldmneia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    cmp r5, #0
-    beq @L_0207cb74
-    mov r0, r10
-    mov r1, r5
-    bl _ZN11MatchEngine13func_0207c720EP11MatchPlayer
-    add sp, sp, #0x14
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0207cb74:
-    mov r4, #0
-@L_0207cb78:
-    mov r0, r4
-    bl func_ov015_02130ae8
-    movs r5, r0
-    beq @L_0207cbc0
-    bl func_02080b90
-    cmp r9, r0
-    bne @L_0207cbc0
-    ldrh r0, [r5, #0xf0]
-    tst r0, #2
-    movne r0, r11
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_0207cbc0
-    mov r0, r10
-    mov r1, r5
-    bl _ZN11MatchEngine13func_0207c720EP11MatchPlayer
-    add sp, sp, #0x14
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0207cbc0:
-    add r4, r4, #1
-    cmp r4, #0x84
-    blt @L_0207cb78
-    add sp, sp, #0x14
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
 
 // (puts the team's players in their places: with func_0206deec those that func_02078aac gives
 // with flag 0x80 and a func_020812fc, then (for the team func_ov015_021319bc does not give) up to
