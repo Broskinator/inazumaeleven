@@ -968,7 +968,9 @@ public:
     u8 unk_11886[0x1188C - 0x11886];
     u8 unk_1188c[2];
     u8 unk_1188e[2];
-    u8 unk_11890[0x11895 - 0x11890];
+    u8 unk_11890[2];
+    u8 unk_11892[2];    // (per team: the fewest players: func_ov087_02181d0c)
+    u8 unk_11894;
     u8 unk_11895;
     u8 unk_11896[2];
     u8 unk_11898;

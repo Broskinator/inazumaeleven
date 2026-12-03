@@ -32,7 +32,10 @@ public:
         s8 unk_1;
     } unk_0[3];
     u16 flags;          // 0x06
-    u8 unk_8[8];
+    u8 unk_8[4];
+    u8 unk_c[2];        // (per team: the most players, 0 for 11: func_ov087_02181cf8)
+    u8 unk_e;
+    u8 unk_f;           // (a rule that gives the win to team 0 or 1: MatchEngine::func_0206d188)
     s32 unk_10;
     u8 unk_14[0x1C - 0x14];
     u16 unk_1c[8];

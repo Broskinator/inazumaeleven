@@ -10926,7 +10926,7 @@ BOOL MatchEngine::func_0206d114(int team)
 }
 
 // (whether team has won, or will by the rule in force: rules.func_0206efb0 says which; with flag,
-// the rule set in rules.unk_8[7] first gives the win to team 0 or 1 when the other has not)
+// the rule set in rules.unk_f first gives the win to team 0 or 1 when the other has not)
 BOOL MatchEngine::func_0206d188(int team, BOOL flag)
 {
     int other = func_02083e44(team);
@@ -10935,7 +10935,7 @@ BOOL MatchEngine::func_0206d188(int team, BOOL flag)
         return func_0206d094(team);
     }
     u8 mode;
-    if (flag != 0 && (mode = rules.unk_8[7]) != 0) {
+    if (flag != 0 && (mode = rules.unk_f) != 0) {
         switch (mode) {
         case 1:
             if (team == 0 && !func_0206d188(1, flag)) {
