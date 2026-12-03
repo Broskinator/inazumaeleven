@@ -5969,14 +5969,23 @@ BOOL MatchEngine::func_02066e14(int value)
 // the line of team side's defence (unk_117e4[side], worked out again when it has none or when
 // refresh is set): the halfway line, or the ball or the second last player of the team
 // func_0206b47c(side) gives when they are further back; plus func_01ffe4b4's offset
-// (nonmatching: the ROM shares the two assignment blocks between the sides (cross-jumped), and keeps i in r4)
+// (nonmatching: 8 words: registers: the ROM keeps refresh and then i in r4 and team in r8, this
+// refresh in r5, team in r4 and i in r8; at optimization level 2 the two blocks the sides share
+// are not merged)
 #ifdef NONMATCHING
 #pragma push
-#pragma optimization_level 2
+#pragma opt_rotateloops off
 #pragma opt_common_subs off
 int MatchEngine::func_02066e28(int side, int b, BOOL refresh)
 {
-    int team = func_0206b47c(side);
+    int team;
+    fx32 line;
+    fx32 last;
+    fx32 second;
+    int i;
+    MatchPlayer *player;
+
+    team = func_0206b47c(side);
     if (!refresh && unk_117e4[side] != (s32)0x80000000) {
         return unk_117e4[side] + func_01ffe4b4(this, side, b);
     }
@@ -5984,7 +5993,7 @@ int MatchEngine::func_02066e28(int side, int b, BOOL refresh)
         unk_117e4[side] = func_02067044(side, 0);
         return unk_117e4[side] + func_01ffe4b4(this, side, b);
     }
-    fx32 line = data_020c4de0.unk_d8;
+    line = data_020c4de0.unk_d8;
     if (side == 0) {
         if (data_020c4920.pos.y > line) {
             line = data_020c4920.pos.y;
@@ -5994,10 +6003,10 @@ int MatchEngine::func_02066e28(int side, int b, BOOL refresh)
             line = data_020c4920.pos.y;
         }
     }
-    fx32 last = 0x80000000;
-    fx32 second = 0x80000000;
-    for (int i = 0; i < 11; i++) {
-        MatchPlayer *player = func_02079e90(team, i);
+    last = 0x80000000;
+    second = 0x80000000;
+    for (i = 0; i < 11; i++) {
+        player = func_02079e90(team, i);
         if (player == NULL || player->body == NULL) {
             continue;
         }

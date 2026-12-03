@@ -66,3 +66,4 @@ MatchEngine::func_02074b30 src/match/MatchEngine_2.cpp 9 words: scratch register
 MatchEngine::func_0206371c src/match/MatchEngine.cpp 43 words: player->state loaded again for the unk_1c test, unk_89 >= 8 compared signed (optimizer-off signs); one call loads its arguments in another order
 MatchEngine::func_02077f20 src/match/MatchEngine_2.cpp 2 words (opt_common_subs off): tst r2, r1 where the ROM has tst r1, r2 (the flags byte first)
 MatchEngine::func_02064500 src/match/MatchEngine.cpp 4 words (opt_common_subs off): player->state loaded before body->direction in the ROM
+MatchEngine::func_02066e28 src/match/MatchEngine.cpp 8 words (opt_rotateloops off): refresh/i in r4 and team in r8 in the ROM, here r5/r8 and r4
