@@ -9371,8 +9371,8 @@ int MatchEngine::func_02078990(int team, u16 *out, int max, BOOL bare)
 // the ids in the team's list at unk_34c whose players are there (at most max of them; in a
 // wireless match as they are, else with the team bit for team 1 unless flag), sorted by
 // func_0207f634(kind)
-// (nonmatching: 38 words: at O4 with the compound condition the ROM's tail merge of the two calls is there but the loop tests both conditions at the bottom; at O2 (the ROM's loop: n tested at the top) the calls are not merged and n/id swap r6/r7)
-#ifdef NONMATCHING
+#pragma push
+#pragma opt_rotateloops off
 int MatchEngine::func_02078aac(int team, u16 *out, int max, u8 flag, int kind)
 {
     u8 *list = unk_34c[team];
@@ -9388,7 +9388,10 @@ int MatchEngine::func_02078aac(int team, u16 *out, int max, u8 flag, int kind)
     n = 0;
     MI_CpuFill8(out, 0, max * 2);
     f = flag;
-    for (i = 0; i < 16 && n < max; i++) {
+    for (i = 0; i < 16; i++) {
+        if (n >= max) {
+            break;
+        }
         if (gGameState.unk_000[0x1B] != 0) {
             id = func_02080328(list, i);
         } else if (f == 0 && team == 1) {
@@ -9404,92 +9407,14 @@ int MatchEngine::func_02078aac(int team, u16 *out, int max, u8 flag, int kind)
             continue;
         }
         if (!func_02080cb8(player)) {
-            out[n++] = id;
+            out[n] = id;
+            n++;
         }
     }
     func_0207f634(out, n, kind, 1);
     return n;
 }
-#else
-asm int MatchEngine::func_02078aac(int team, u16 *out, int max, u8 flag, int kind)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #8
-    str r0, [sp, #4]
-    movs r9, r2
-    mov r10, r1
-    add r0, r0, #0x34c
-    add r4, r0, r10, lsl #5
-    mov r8, r3
-    addeq sp, sp, #8
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r6, #0
-    mov r0, r9
-    mov r1, r6
-    mov r2, r8, lsl #1
-    bl MI_CpuFill8
-    mov r5, r6
-    ldrb r11, [sp, #0x30]
-    b @L_02078b88
-@L_02078af8:
-    cmp r6, r8
-    bge @L_02078b90
-    ldr r0, =gGameState
-    ldrb r0, [r0, #0x1b]
-    cmp r0, #0
-    beq @L_02078b20
-    mov r0, r4
-    mov r1, r5
-    bl func_02080328
-    b @L_02078b50
-@L_02078b20:
-    cmp r11, #0
-    cmpeq r10, #1
-    mov r0, r4
-    bne @L_02078b48
-    mov r1, r5
-    bl func_02080328
-    orr r0, r0, #0x8000
-    mov r0, r0, lsl #0x10
-    mov r7, r0, lsr #0x10
-    b @L_02078b54
-@L_02078b48:
-    mov r1, r5
-    bl func_0208033c
-@L_02078b50:
-    mov r7, r0
-@L_02078b54:
-    ldr r0, =0xfff
-    tst r7, r0
-    beq @L_02078b84
-    mov r0, r7
-    bl func_ov015_02130b94
-    cmp r0, #0
-    beq @L_02078b84
-    bl func_02080cb8
-    cmp r0, #0
-    moveq r0, r6, lsl #1
-    streqh r7, [r9, r0]
-    addeq r6, r6, #1
-@L_02078b84:
-    add r5, r5, #1
-@L_02078b88:
-    cmp r5, #0x10
-    blt @L_02078af8
-@L_02078b90:
-    ldr r3, [sp, #0x34]
-    mov r4, #1
-    ldr r0, [sp, #4]
-    mov r1, r9
-    mov r2, r6
-    str r4, [sp]
-    bl _ZN11MatchEngine13func_0207f634EPtiih
-    mov r0, r6
-    add sp, sp, #8
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
+#pragma pop
 
 // (the ids of up to max of the 22 players func_02079f98 does not rule out for player and flags)
 int MatchEngine::func_02078bc0(MatchPlayer *player, void *buffer, int max, int flags, BOOL mask)
