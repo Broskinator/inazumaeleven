@@ -1,6 +1,7 @@
 #include "ov087/Unk_ov087_0217d338.hpp"
 #include "match/MatchEngine.hpp"
 #include "match/MatchBallPhysics.hpp"
+#include "nitro/math.h"
 
 extern "C" void func_ov087_0217d338(void);
 extern "C" s32 func_ov087_0217d69c(MatchEngine *arg0, MatchPlayer *arg1);
@@ -21,8 +22,8 @@ extern "C" BOOL func_ov087_0217e764(MatchEngine *engine, int player, int kind, i
 extern "C" u8 func_ov087_0217e800(MatchEngine *engine);
 extern "C" UnkRecord_0217e818 *func_ov087_0217e818(MatchEngine *engine, u32 kind, u16 *out);
 extern "C" int func_ov087_0217e844(MatchEngine *engine);
-extern "C" s32 func_ov087_0217e878(u8 *arg0, u8 *arg1);
-extern "C" void func_ov087_0217e8c4(void);
+extern "C" BOOL func_ov087_0217e878(MatchEngine *engine, MatchPlayer *player);
+extern "C" BOOL func_ov087_0217e8c4(MatchEngine *engine, MatchPlayer *player, MatchPlayer *other, fx32 x, fx32 y);
 extern "C" s32 func_ov087_0217e9e8(void *arg0, u8 *arg1, s32 arg2);
 extern "C" s32 func_ov087_0217ea64(void *arg0);
 extern "C" void func_ov087_0217eaa8(void);
@@ -59,7 +60,7 @@ extern "C" UnkSave_020cab8c data_020cab8c;
 extern "C" char data_020f98a0[];
 extern "C" char data_ov087_021822bc[];
 extern "C" char data_ov087_021822e4[];
-extern "C" char data_ov087_021823c0[];
+extern "C" fx32 data_ov087_021823c0[];   // ([5]: the reach of func_ov087_0217e8c4)
 extern "C" void DC_FlushRange(void);
 extern "C" void _ZN15DistanceTable3213func_02062178Ev(void);
 extern "C" void _ZN15DistanceTable3214DistanceToBallEP11MatchPlayer(void);
@@ -131,9 +132,9 @@ extern "C" BOOL func_01ffec70(MatchEngine *self, MatchPlayer *player, int a, Mat
 extern "C" void func_01ffecec(void);
 extern "C" void func_01ffed20(void);
 extern "C" void func_01fff15c(void);
-extern "C" void func_01fff184(void);
+extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
 extern "C" void func_01fff198(void);
-extern "C" void func_02080b38(void);
+extern "C" BOOL func_02080b38(MatchPlayer *player);
 extern "C" int func_02080b90(MatchPlayer *player);
 extern "C" void func_02083e34(void);
 extern "C" u8 func_02083e44(int a);
@@ -142,7 +143,7 @@ extern "C" void func_02083e7c(void);
 extern "C" void func_02083eac(void);
 extern "C" void func_020840b4(void);
 extern "C" void func_02084248(void);
-extern "C" void func_020842b0(void);
+extern "C" BOOL func_020842b0(u16 a, u16 b, int angle);
 extern "C" void func_02084324(void);
 extern "C" void func_02084350(void);
 extern "C" void func_020843b0(void);
@@ -157,7 +158,7 @@ extern "C" void func_ov015_02130b14(void);
 extern "C" void func_ov015_021313d4(void);
 extern "C" BOOL func_ov015_021317c8(void);
 extern "C" void func_ov015_02131854(void);
-extern "C" void func_ov015_021318a4(void);
+extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" void func_ov015_0213192c(void);
 extern "C" void func_ov015_02131948(void);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
@@ -1524,92 +1525,53 @@ extern "C" int func_ov087_0217e844(MatchEngine *engine)
     return state->unk_6;
 }
 
-extern "C" s32 func_ov087_0217e878(u8 *arg0, u8 *arg1)
+// (a roll of 30 (+15 with flag 2 of the team's unk_117f0) above the state's unk_24)
+extern "C" BOOL func_ov087_0217e878(MatchEngine *engine, MatchPlayer *player)
 {
     s32 v = ((s32 (*)(s32))Random_RandB)(0x1E);
-    s32 i = ((s32 (*)(u8 *))func_02080b90)(arg1);
-    if (*(u32 *)(arg0 + i * 4 + 0x117F0) & 2)
+    s32 i = ((s32 (*)(MatchPlayer *))func_02080b90)(player);
+    if (*(u32 *)((u8 *)engine + i * 4 + 0x117F0) & 2)
         v += 0xF;
-    return v > *(s16 *)(*(u8 **)(arg1 + 0xEC) + 0x24) ? 1 : 0;
+    return v > player->state->unk_24 ? 1 : 0;
 }
 
-extern "C" asm void func_ov087_0217e8c4(void)
+// (whether player (flag 0x40, not func_02080b38) tries for (x, y) against other: with
+// func_0206c110, func_ov015_021318a4, func_ov087_0217e878, the point within
+// data_ov087_021823c0[5], func_0207918c's direction to it within 0x6000 of 0 and a roll of
+// 100 at most func_0206c0c0(20))
+#pragma push
+#pragma opt_propagation off
+extern "C" BOOL func_ov087_0217e8c4(MatchEngine *engine, MatchPlayer *player, MatchPlayer *other, fx32 x, fx32 y)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, lr}
-    mov r5, r1
-    mov r6, r0
-    mov r0, r5
-    mov r7, r2
-    mov r4, r3
-    bl func_02080b38
-    cmp r0, #0
-    movne r0, #0
-    ldmneia sp!, {r3, r4, r5, r6, r7, pc}
-    ldrh r0, [r5, #0xf0]
-    tst r0, #0x40
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_0217e914
-    mov r0, r6
-    bl _ZN11MatchEngine13func_0206c110Ev
-    cmp r0, #0
-    bne @L_0217e91c
-@L_0217e914:
-    mov r0, #0
-    ldmia sp!, {r3, r4, r5, r6, r7, pc}
-@L_0217e91c:
-    mov r0, r5
-    mov r1, r7
-    bl func_ov015_021318a4
-    cmp r0, #0
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, pc}
-    mov r0, r6
-    mov r1, r5
-    bl func_ov087_0217e878
-    cmp r0, #0
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, pc}
-    ldr r3, [r5, #0xe8]
-    ldr r0, [sp, #0x18]
-    ldr r1, [r3, #4]
-    subs r2, r0, r1
-    ldr r0, [r3]
-    rsbmi r2, r2, #0
-    subs r1, r4, r0
-    rsbmi r1, r1, #0
-    mov r0, r6
-    bl func_01fff184
-    ldr r1, =data_ov087_021823c0
-    ldr r1, [r1, #0x14]
-    cmp r0, r1
-    movgt r0, #0
-    ldmgtia sp!, {r3, r4, r5, r6, r7, pc}
-    ldr r3, [sp, #0x18]
-    mov r0, r6
-    mov r1, r5
-    mov r2, r4
-    bl _ZN11MatchEngine13func_0207918cEP11MatchPlayerll
-    mov r5, #0
-    mov r1, r0
-    mov r0, r5
-    mov r2, #0x6000
-    bl func_020842b0
-    cmp r0, #0
-    moveq r0, r5
-    ldmeqia sp!, {r3, r4, r5, r6, r7, pc}
-    mov r0, #0x64
-    bl Random_RandB
-    mov r4, r0
-    mov r0, r6
-    mov r1, #0x14
-    bl _ZN11MatchEngine13func_0206c0c0Em
-    cmp r4, r0
-    movls r5, #1
-    mov r0, r5
-    ldmia sp!, {r3, r4, r5, r6, r7, pc}
+    BOOL result;
+    u16 dir;
+
+    if (func_02080b38(player)) {
+        return FALSE;
+    }
+    if (!MatchPlayer_HasFlag(player, 0x40) || !engine->func_0206c110()) {
+        return FALSE;
+    }
+    if (!func_ov015_021318a4(player, other)) {
+        return FALSE;
+    }
+    if (!func_ov087_0217e878(engine, player)) {
+        return FALSE;
+    }
+    if (func_01fff184(engine, MATH_ABS(x - player->body->pos.x), MATH_ABS(y - player->body->pos.y)) > data_ov087_021823c0[5]) {
+        return FALSE;
+    }
+    dir = engine->func_0207918c(player, x, y);
+    result = FALSE;
+    if (!func_020842b0(0, dir, 0x6000)) {
+        return result;
+    }
+    if (Random_RandB(100) <= engine->func_0206c0c0(20)) {
+        result = TRUE;
+    }
+    return result;
 }
+#pragma pop
 
 extern "C" s32 func_ov087_0217e9e8(void *arg0, u8 *arg1, s32 arg2)
 {

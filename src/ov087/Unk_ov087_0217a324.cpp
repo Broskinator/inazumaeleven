@@ -4,7 +4,7 @@
 #include "nitro/math.h"
 
 extern "C" void func_ov087_0217a324(void);
-extern "C" void func_ov087_0217a538(void);
+extern "C" void func_ov087_0217a538(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217a640(void);
 extern "C" s16 func_ov087_0217a7e8(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217a858(void);
@@ -126,7 +126,7 @@ extern "C" void _ZN10MatchRules13func_0206ef4cEv(void);
 extern "C" s32 func_01ff8ca4(...);
 extern "C" s32 func_01ff9490(...);
 extern "C" void func_01ff9684(void);
-extern "C" void func_01ffbc80(void);
+extern "C" void func_01ffbc80(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_01ffecec(void);
 extern "C" void func_01ffed20(void);
 extern "C" void func_01fff15c(void);
@@ -135,8 +135,8 @@ extern "C" void func_01fff1f4(void);
 extern "C" void FX_Atan2Idx(void);
 extern "C" BOOL func_02080b38(MatchPlayer *player);
 extern "C" s32 func_02080b90(...);
-extern "C" void func_0208130c(void);
-extern "C" void func_020813a8(void);
+extern "C" s32 func_0208130c(MatchPlayer *player, s32 a);
+extern "C" void func_020813a8(MatchPlayer *player, s32 value, s32 a);
 extern "C" s32 func_02083e34(...);
 extern "C" int func_02083e54(MatchPlayer *player);
 extern "C" void func_02083e64(void);
@@ -183,8 +183,8 @@ extern "C" s32 func_ov087_0217da24(...);
 extern "C" void func_ov087_0217dfbc(void);
 extern "C" void func_ov087_0217e70c(void);
 extern "C" void func_ov087_0217e720(void);
-extern "C" void func_ov087_02180788(void);
-extern "C" void func_ov087_02180ae0(void);
+extern "C" int func_ov087_02180788(MatchEngine *engine, MatchPlayer *player, int a);
+extern "C" void func_ov087_02180ae0(MatchEngine *engine);
 extern "C" void func_ov087_021816dc(void);
 extern "C" void gGameState(void);
 
@@ -335,78 +335,38 @@ extern "C" asm void func_ov087_0217a324(void)
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
 }
 
-extern "C" asm void func_ov087_0217a538(void)
+// (player leaves: unk_f2 down by 2, func_ov087_02180788, flag 0x100; when it had flag 0x80, the
+// teammate with the lowest func_0208130c takes its func_0208130c value (func_020813a8) and
+// func_01ffbc80; then func_ov087_02180ae0)
+extern "C" void func_ov087_0217a538(MatchEngine *engine, MatchPlayer *player)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r6, #0
-    mov r9, r1
-    mov r10, r0
-    mov r0, r9
-    mov r1, r6
-    mov r11, r6
-    bl func_0208130c
-    ldrh r1, [r9, #0xf0]
-    mov r7, #0
-    str r0, [sp]
-    tst r1, #0x80
-    ldrb r1, [r9, #0xf2]
-    movne r0, #1
-    moveq r0, r6
-    sub r3, r1, #2
-    cmp r0, #0
-    mov r4, #1
-    mov r0, r10
-    mov r1, r9
-    mov r2, r7
-    moveq r4, #0
-    strb r3, [r9, #0xf2]
-    bl func_ov087_02180788
-    ldrh r0, [r9, #0xf0]
-    cmp r4, #0
-    orr r0, r0, #0x100
-    strh r0, [r9, #0xf0]
-    beq @L_0217a634
-    mov r0, r9
-    bl func_ov015_021319b0
-    mov r8, r0
-@L_0217a5b8:
-    mov r0, r10
-    mov r1, r8
-    mov r2, r7
-    bl _ZN11MatchEngine13func_02079e90Eii
-    movs r5, r0
-    ldrnesh r1, [r5, #0xf4]
-    ldrnesh r0, [r9, #0xf4]
-    cmpne r1, r0
-    beq @L_0217a60c
-    cmp r6, #0
-    beq @L_0217a608
-    mov r0, r6
-    mov r1, r11
-    bl func_0208130c
-    mov r4, r0
-    mov r0, r5
-    mov r1, r11
-    bl func_0208130c
-    cmp r4, r0
-    ble @L_0217a60c
-@L_0217a608:
-    mov r6, r5
-@L_0217a60c:
-    add r7, r7, #1
-    cmp r7, #0xb
-    blt @L_0217a5b8
-    ldr r1, [sp]
-    mov r0, r6
-    mov r2, #0
-    bl func_020813a8
-    mov r0, r10
-    mov r1, r6
-    bl func_01ffbc80
-@L_0217a634:
-    mov r0, r10
-    bl func_ov087_02180ae0
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    MatchPlayer *other;
+    MatchPlayer *best = NULL;
+    s32 value;
+    BOOL had;
+    int i;
+    int team;
+
+    value = func_0208130c(player, 0);
+    had = MatchPlayer_HasFlag(player, 0x80) ? TRUE : FALSE;
+    player->unk_f2[0] -= 2;
+    func_ov087_02180788(engine, player, 0);
+    player->unk_f0 |= 0x100;
+    if (had) {
+        team = func_ov015_021319b0(player);
+        for (i = 0; i < 11; i++) {
+            other = engine->func_02079e90(team, i);
+            if (other == NULL || other->unk_f4 == player->unk_f4) {
+                continue;
+            }
+            if (best == NULL || func_0208130c(best, 0) > func_0208130c(other, 0)) {
+                best = other;
+            }
+        }
+        func_020813a8(best, value, 0);
+        func_01ffbc80(engine, best);
+    }
+    func_ov087_02180ae0(engine);
 }
 
 extern "C" asm void func_ov087_0217a640(void)

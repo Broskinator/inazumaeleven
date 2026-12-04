@@ -1179,8 +1179,6 @@ extern "C" asm void func_ov087_02174dc4(void)
 
 // (moves each player with flag 8 towards its state's point (unk_0, unk_4) at the state's speed
 // unk_14, which grows by unk_18 while it stays above 0; it stops on the point)
-// (nonmatching: 64 words: the ROM keeps the loop counter on the stack and the table index in r11, the rebuild the other way round)
-#ifdef NONMATCHING
 extern "C" void func_ov087_021750e0(MatchEngine *engine)
 {
     MatchPlayer *player;
@@ -1192,8 +1190,8 @@ extern "C" void func_ov087_021750e0(MatchEngine *engine)
     fx32 ty;
     fx32 speed;
     fx32 dist;
-    int idx;
     int i;
+    int idx;
 
     for (i = 0; i < 32; i++) {
         player = func_ov015_02130ae8(i);
@@ -1233,92 +1231,6 @@ extern "C" void func_ov087_021750e0(MatchEngine *engine)
         }
     }
 }
-#else
-extern "C" asm void func_ov087_021750e0(MatchEngine *engine)
-{
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0xc
-    str r0, [sp, #4]
-    mov r0, #0
-    str r0, [sp, #8]
-@L_021750f4:
-    ldr r0, [sp, #8]
-    bl func_ov015_02130ae8
-    movs r4, r0
-    beq @L_021751fc
-    ldrh r0, [r4, #0xf0]
-    tst r0, #8
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    ldrne r5, [r4, #0xe8]
-    cmpne r5, #0
-    ldrne r0, [r4, #0xec]
-    cmpne r0, #0
-    beq @L_021751fc
-    bl func_02084788
-    cmp r0, #0
-    bne @L_021751fc
-    ldr r0, [r4, #0xec]
-    ldmia r5, {r6, r7}
-    ldr r10, [r0, #0x14]
-    ldmia r0, {r8, r9}
-    cmp r10, #0
-    beq @L_021751fc
-    cmp r6, r8
-    bne @L_02175160
-    cmp r7, r9
-    beq @L_021751fc
-@L_02175160:
-    sub r0, r9, r7
-    sub r1, r8, r6
-    bl FX_Atan2Idx
-    mov r0, r0, asr #4
-    mov r11, r0, lsl #1
-    ldr r0, [sp, #4]
-    mov r1, r6
-    mov r2, r7
-    mov r3, r8
-    str r9, [sp]
-    bl func_01fff198
-    ldr r2, =FX_SinCosTable_
-    mov r1, r11, lsl #1
-    add r2, r2, r11, lsl #1
-    ldrsh r3, [r2, #2]
-    ldr r2, =FX_SinCosTable_
-    ldrsh r1, [r2, r1]
-    smull r3, r2, r10, r3
-    adds r3, r3, #0x800
-    adc r2, r2, #0
-    mov r3, r3, lsr #0xc
-    orr r3, r3, r2, lsl #20
-    add r2, r6, r3
-    str r2, [r5]
-    smull r2, r1, r10, r1
-    adds r2, r2, #0x800
-    adc r1, r1, #0
-    cmp r10, r0
-    mov r0, r2, lsr #0xc
-    orr r0, r0, r1, lsl #20
-    add r0, r7, r0
-    str r0, [r5, #4]
-    stmgeia r5, {r8, r9}
-    bge @L_021751fc
-    ldr r1, [r4, #0xec]
-    ldr r0, [r1, #0x18]
-    add r0, r10, r0
-    cmp r0, #0
-    strgt r0, [r1, #0x14]
-@L_021751fc:
-    ldr r0, [sp, #8]
-    add r0, r0, #1
-    str r0, [sp, #8]
-    cmp r0, #0x20
-    blt @L_021750f4
-    add sp, sp, #0xc
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-#endif
 
 extern "C" s32 func_ov087_0217521c(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4)
 {
