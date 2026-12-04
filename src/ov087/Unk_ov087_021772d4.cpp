@@ -12,7 +12,7 @@ struct UnkEntry_0217853c {
     u8 unk_c[4];
 };
 
-extern "C" void func_ov087_021772d4(void);
+extern "C" BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out);
 extern "C" void func_ov087_021773b4(void);
 extern "C" void func_ov087_021774bc(void);
 extern "C" void func_ov087_02177578(void);
@@ -32,13 +32,13 @@ extern "C" void func_ov087_02179b18(void);
 extern "C" s32 func_ov087_02179c08(s32 arg0, s32 arg1);
 extern "C" s32 func_ov087_02179c3c(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 extern "C" s32 func_ov087_02179c8c(s32 arg0, s32 arg1, s32 arg2, u8 *arg3);
-extern "C" void func_ov087_02179cf0(void);
-extern "C" void func_ov087_02179e8c(void);
+extern "C" BOOL func_ov087_02179cf0(MatchEngine *engine, fx32 *segment, fx32 *rect);
+extern "C" BOOL func_ov087_02179e8c(MatchEngine *engine, fx32 *segment, MatchPlayer *player, int kind);
 extern "C" s32 func_ov087_02179f54(s32 arg0, u8 *arg1, u8 *arg2, s32 arg3);
 extern "C" void func_ov087_0217a198(void);
 
 extern "C" char data_020c4de0[];
-extern "C" char data_020c4ebc[];
+extern "C" fx32 data_020c4ebc[4];     // (the field's rectangle: left, top, right, bottom)
 extern "C" char data_020c4eec[];
 extern "C" char data_020c4efc[];
 extern "C" void _ZN16MatchBallPhysics13func_02061a84EP9MatchBall(void);
@@ -125,7 +125,59 @@ extern "C" void func_ov087_02175678(void);
 extern "C" void func_ov087_02175b94(void);
 extern "C" char gGameState[];
 
-extern "C" asm void func_ov087_021772d4(void)
+// (just outside the field's side nearest the ball, level with it (kept within the field's
+// length or width), in out)
+// (nonmatching: 35 words: the ROM loads the ball's x and y with one ldm and keeps the rectangle's base in r0; opt_common_subs off gives its reloads)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
+extern "C" BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out)
+{
+    fx32 y = data_020c4920.pos.y;
+    fx32 x = data_020c4920.pos.x;
+    fx32 clampX;
+    fx32 clampY;
+    fx32 outX;
+    fx32 outY;
+    fx32 best;
+
+    clampX = x;
+    if (x < data_020c4ebc[0]) {
+        clampX = data_020c4ebc[0] - 1;
+    }
+    if (clampX > data_020c4ebc[2]) {
+        clampX = data_020c4ebc[2] + 1;
+    }
+    clampY = y;
+    if (y < data_020c4ebc[1]) {
+        clampY = data_020c4ebc[1] - 1;
+    }
+    if (clampY > data_020c4ebc[3]) {
+        clampY = data_020c4ebc[3] + 1;
+    }
+    outX = data_020c4ebc[0] - 1;
+    outY = clampY;
+    best = MATH_ABS(x - data_020c4ebc[0]);
+    if (best > MATH_ABS(x - data_020c4ebc[2])) {
+        best = MATH_ABS(x - data_020c4ebc[2]);
+        outX = data_020c4ebc[2] + 1;
+    }
+    if (best > MATH_ABS(y - data_020c4ebc[1])) {
+        outX = clampX;
+        best = MATH_ABS(y - data_020c4ebc[1]);
+        outY = data_020c4ebc[1] - 1;
+    }
+    if (best > MATH_ABS(y - data_020c4ebc[3])) {
+        outX = clampX;
+        outY = data_020c4ebc[3] + 1;
+    }
+    out->x = outX;
+    out->y = outY;
+    return TRUE;
+}
+#pragma pop
+#else
+extern "C" asm BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out)
 {
     stmdb sp!, {r4, r5, r6, lr}
     ldr r0, =data_020c4ebc
@@ -184,6 +236,7 @@ extern "C" asm void func_ov087_021772d4(void)
     mov r0, #1
     ldmia sp!, {r4, r5, r6, pc}
 }
+#endif
 
 extern "C" asm void func_ov087_021773b4(void)
 {
@@ -3101,7 +3154,7 @@ extern "C" s32 func_ov087_02179c8c(s32 arg0, s32 arg1, s32 arg2, u8 *arg3)
     }
 }
 
-extern "C" asm void func_ov087_02179cf0(void)
+extern "C" asm BOOL func_ov087_02179cf0(MatchEngine *engine, fx32 *segment, fx32 *rect)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, lr}
     sub sp, sp, #0x10
@@ -3212,62 +3265,30 @@ extern "C" asm void func_ov087_02179cf0(void)
     ldmia sp!, {r3, r4, r5, r6, r7, pc}
 }
 
-extern "C" asm void func_ov087_02179e8c(void)
+// (whether the segment crosses a box round the player (func_ov087_02179cf0): 0x8000 each way,
+// wider for kinds 1 (1 unit), 2 (4 units) and 3 (2 units across, 1/16 along))
+extern "C" BOOL func_ov087_02179e8c(MatchEngine *engine, fx32 *segment, MatchPlayer *player, int kind)
 {
-    stmdb sp!, {r3, lr}
-    sub sp, sp, #0x10
-    ldr r2, [r2, #0xe8]
-    cmp r3, #2
-    ldr r12, [r2]
-    sub r12, r12, #0x8000
-    str r12, [sp]
-    ldr r12, [r2, #4]
-    sub r12, r12, #0x8000
-    str r12, [sp, #4]
-    ldr r12, [r2]
-    add r12, r12, #0x8000
-    str r12, [sp, #8]
-    ldr r12, [r2, #4]
-    add r12, r12, #0x8000
-    str r12, [sp, #0xc]
-    bne @L_02179eec
-    ldr r3, [r2]
-    sub r3, r3, #0x40000
-    str r3, [sp]
-    ldr r2, [r2]
-    add r2, r2, #0x40000
-@L_02179ee4:
-    str r2, [sp, #8]
-    b @L_02179f44
-@L_02179eec:
-    cmp r3, #1
-    bne @L_02179f0c
-    ldr r3, [r2]
-    sub r3, r3, #0x10000
-    str r3, [sp]
-    ldr r2, [r2]
-    add r2, r2, #0x10000
-    b @L_02179ee4
-@L_02179f0c:
-    cmp r3, #3
-    bne @L_02179f44
-    ldr r3, [r2]
-    sub r3, r3, #0x20000
-    str r3, [sp]
-    ldr r3, [r2]
-    add r3, r3, #0x20000
-    str r3, [sp, #8]
-    ldr r3, [r2, #4]
-    sub r3, r3, #0x1000
-    str r3, [sp, #4]
-    ldr r2, [r2, #4]
-    add r2, r2, #0x1000
-    str r2, [sp, #0xc]
-@L_02179f44:
-    add r2, sp, #0
-    bl func_ov087_02179cf0
-    add sp, sp, #0x10
-    ldmia sp!, {r3, pc}
+    MatchPlayerBody *body = player->body;
+    fx32 rect[4];
+
+    rect[0] = body->pos.x - 0x8000;
+    rect[1] = body->pos.y - 0x8000;
+    rect[2] = body->pos.x + 0x8000;
+    rect[3] = body->pos.y + 0x8000;
+    if (kind == 2) {
+        rect[0] = body->pos.x - 0x40000;
+        rect[2] = body->pos.x + 0x40000;
+    } else if (kind == 1) {
+        rect[0] = body->pos.x - 0x10000;
+        rect[2] = body->pos.x + 0x10000;
+    } else if (kind == 3) {
+        rect[0] = body->pos.x - 0x20000;
+        rect[2] = body->pos.x + 0x20000;
+        rect[1] = body->pos.y - 0x1000;
+        rect[3] = body->pos.y + 0x1000;
+    }
+    return func_ov087_02179cf0(engine, segment, rect);
 }
 
 extern "C" s32 func_ov087_02179f54(s32 arg0, u8 *arg1, u8 *arg2, s32 arg3)
