@@ -25,7 +25,7 @@ extern "C" s32 func_ov087_0217bfe4(s32 arg0, s32 arg1);
 extern "C" s32 func_ov087_0217c098(s32 arg0, u8 *arg1);
 extern "C" void func_ov087_0217c108(s32 arg0, u8 *arg1);
 extern "C" void func_ov087_0217c274(s32 arg0, s32 arg1);
-extern "C" s32 func_ov087_0217c2a8(...);
+extern "C" void func_ov087_0217c2a8(MatchEngine *engine, int team, int other);
 extern "C" void func_ov087_0217c3e8(u8 *arg0);
 extern "C" s32 func_ov087_0217c488(s32 arg0);
 extern "C" void func_ov087_0217c4e0(void);
@@ -159,7 +159,7 @@ extern "C" void func_ov015_02131970(void);
 extern "C" void func_ov015_02131994(void);
 extern "C" int func_ov015_021319b0(MatchPlayer *player);
 extern "C" void func_ov015_021319bc(void);
-extern "C" void func_ov015_02131bd0(void);
+extern "C" BOOL func_ov015_02131bd0(int team);
 extern "C" void func_ov015_0213a65c(void);
 extern "C" void func_ov015_0213a75c(void);
 extern "C" s32 func_ov015_0213fde4(...);
@@ -185,7 +185,7 @@ extern "C" void func_ov087_0217e70c(void);
 extern "C" void func_ov087_0217e720(void);
 extern "C" int func_ov087_02180788(MatchEngine *engine, MatchPlayer *player, int a);
 extern "C" void func_ov087_02180ae0(MatchEngine *engine);
-extern "C" void func_ov087_021816dc(void);
+extern "C" u8 *func_ov087_021816dc(MatchEngine *engine, MatchPlayer *player);    // (a UnkRecord_020c6cac)
 extern "C" void gGameState(void);
 
 extern "C" asm void func_ov087_0217a324(void)
@@ -2175,99 +2175,56 @@ extern "C" void func_ov087_0217c108(s32 arg0, u8 *arg1)
 extern "C" void func_ov087_0217c274(s32 arg0, s32 arg1)
 {
     _ZN11MatchEngine13func_02078498Ev(arg0, arg1);
-    func_ov087_0217c2a8(arg0, 0, arg1);
-    func_ov087_0217c2a8(arg0, 1, arg1);
+    func_ov087_0217c2a8((MatchEngine *)arg0, 0, arg1);
+    func_ov087_0217c2a8((MatchEngine *)arg0, 1, arg1);
 }
 
-extern "C" asm s32 func_ov087_0217c2a8(...)
+// (func_ov087_0217d0ac for each of the team's players; with func_ov015_02131bd0(team), team not
+// other and flag 4 of the team's unk_117f0, one of its func_02078f8c players, picked at random
+// by the count of other's, also goes to its func_02078520 point (func_020784ec))
+extern "C" void func_ov087_0217c2a8(MatchEngine *engine, int team, int other)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r9, r1
-    mov r10, r0
-    mov r11, #0
-    mov r0, r9
-    mov r4, r2
-    mov r6, r11
-    bl func_ov015_02131bd0
-    cmp r0, #0
-    cmpne r9, r4
-    beq @L_0217c2e8
-    add r0, r10, r9, lsl #2
-    add r0, r0, #0x11000
-    ldr r0, [r0, #0x7f0]
-    tst r0, #4
-    movne r6, #1
-@L_0217c2e8:
-    cmp r6, #0
-    beq @L_0217c344
-    mov r5, #0
-    mov r7, r5
-@L_0217c2f8:
-    mov r0, r10
-    mov r1, r4
-    mov r2, r7
-    bl _ZN11MatchEngine13func_02079e90Eii
-    movs r1, r0
-    beq @L_0217c320
-    mov r0, r10
-    bl _ZN11MatchEngine13func_02078f8cEP11MatchPlayer
-    cmp r0, #0
-    addne r5, r5, #1
-@L_0217c320:
-    add r7, r7, #1
-    cmp r7, #0xb
-    blt @L_0217c2f8
-    cmp r5, #0
-    mov r11, #0
-    ble @L_0217c344
-    mov r0, r5
-    bl Random_RandA
-    mov r11, r0
-@L_0217c344:
-    mov r7, #0
-    mov r8, r7
-@L_0217c34c:
-    mov r0, r10
-    mov r1, r9
-    mov r2, r8
-    bl _ZN11MatchEngine13func_02079e90Eii
-    movs r5, r0
-    beq @L_0217c3d8
-    mov r0, r10
-    mov r1, r5
-    mov r2, #1
-    bl func_ov087_0217d0ac
-    cmp r6, #0
-    beq @L_0217c3d8
-    mov r0, r10
-    mov r1, r5
-    bl _ZN11MatchEngine13func_02078f8cEP11MatchPlayer
-    cmp r0, #0
-    beq @L_0217c3d8
-    cmp r11, r7
-    bne @L_0217c3d4
-    mov r0, r10
-    mov r1, r5
-    bl func_ov087_021816dc
-    mov r4, r0
-    mov r0, r5
-    bl func_02080b90
-    mov r1, r0
-    mov r2, r4
-    mov r0, r10
-    bl _ZN11MatchEngine13func_02078520EiPh
-    mov r3, r0
-    mov r1, r5
-    mov r0, r10
-    ldmia r3, {r2, r3}
-    bl _ZN11MatchEngine13func_020784ecEP11MatchPlayerll
-@L_0217c3d4:
-    add r7, r7, #1
-@L_0217c3d8:
-    add r8, r8, #1
-    cmp r8, #0xb
-    blt @L_0217c34c
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    int pick = 0;
+    BOOL active = FALSE;
+    MatchPlayer *player;
+    int count;
+    int n;
+    int i;
+
+    if (func_ov015_02131bd0(team) && team != other && (engine->unk_117f0[team] & 4)) {
+        active = TRUE;
+    }
+    if (active) {
+        count = 0;
+        for (i = 0; i < 11; i++) {
+            player = engine->func_02079e90(other, i);
+            if (player != NULL && engine->func_02078f8c(player)) {
+                count++;
+            }
+        }
+        pick = 0;
+        if (count > 0) {
+            pick = Random_RandA(count);
+        }
+    }
+    n = 0;
+    for (i = 0; i < 11; i++) {
+        player = engine->func_02079e90(team, i);
+        if (player == NULL) {
+            continue;
+        }
+        func_ov087_0217d0ac((s32)engine, (u8 *)player, 1);
+        if (!active || !engine->func_02078f8c(player)) {
+            continue;
+        }
+        if (pick == n) {
+            u8 *record = func_ov087_021816dc(engine, player);
+            MatchPoint *point = engine->func_02078520(func_02080b90(player), record);
+
+            engine->func_020784ec(player, point->x, point->y);
+        }
+        n++;
+    }
 }
 
 extern "C" void func_ov087_0217c3e8(u8 *arg0)
