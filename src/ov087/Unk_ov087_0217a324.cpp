@@ -36,7 +36,7 @@ extern "C" void func_ov087_0217c634(void);
 extern "C" void func_ov087_0217c860(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217c93c(MatchEngine *engine, MatchPlayer *a, MatchPlayer *b, BOOL c);
 extern "C" void func_ov087_0217cd20(u8 *arg0, s32 arg1, s32 arg2);
-extern "C" void func_ov087_0217cd3c(void);
+extern "C" void func_ov087_0217cd3c(MatchEngine *engine);
 extern "C" int func_ov087_0217cf1c(MatchEngine *engine, int index, fx32 x, fx32 y, int *dist, int flags, int exclude);
 extern "C" int func_ov087_0217d034(MatchEngine *engine, int index, fx32 x, fx32 y, int *out, int n, int index2);
 extern "C" void func_ov087_0217d0ac(s32 arg0, u8 *arg1, s32 arg2);
@@ -141,7 +141,7 @@ extern "C" void func_020813a8(MatchPlayer *player, s32 value, s32 a);
 extern "C" s32 func_02083e34(...);
 extern "C" int func_02083e54(MatchPlayer *player);
 extern "C" fx32 *func_02083e64(int side);
-extern "C" void func_020841c8(void);
+extern "C" u8 func_020841c8(int i);
 extern "C" s32 func_020841d8(...);
 extern "C" void func_020842b0(void);
 extern "C" void func_02084350(void);
@@ -150,7 +150,7 @@ extern "C" BOOL func_020847b0(MatchPlayer *player);
 extern "C" s32 func_02084870(...);
 extern "C" void func_ov001_021280bc(void);
 extern "C" u32 Random_RandA(u32 max);
-extern "C" void Random_RandB(void);
+extern "C" u32 Random_RandB(u32 max);
 extern "C" void func_ov015_02131704(int a);
 extern "C" BOOL func_ov015_0213178c(void);
 extern "C" BOOL func_ov015_021317c8(void);
@@ -2849,136 +2849,75 @@ extern "C" void func_ov087_0217cd20(u8 *arg0, s32 arg1, s32 arg2)
     (arg0 + arg1 * 6)[arg2 + 0x118BE] = 0;
 }
 
-extern "C" asm void func_ov087_0217cd3c(void)
+// (draws each team's unk_117f0 flags at random (in 100): 1 in 20 (40 with func_0206bfa8 7, 20
+// more when the other team is not behind by 3 but by less than 2), 2 in 20, 4 in 20 (40 when the
+// other team leads by 3: func_0206e1d4 2), 8 in 10, 0x10 or 0x20 in 20; none in some modes)
+#pragma push
+#pragma optimization_level 2
+extern "C" void func_ov087_0217cd3c(MatchEngine *engine)
 {
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
-    mov r4, r0
-    mov r7, #0x14
-    add r0, r4, #0x11000
-    mov r1, #0
-    mov r8, r7
-    str r1, [r0, #0x7f0]
-    str r1, [r0, #0x7f4]
-    mov r5, #0x64
-    bl func_ov015_0213178c
-    cmp r0, #0
-    beq @L_0217cd7c
-    ldr r0, =gGameState
-    ldrb r0, [r0, #0x1b]
-    cmp r0, #0
-    ldmeqia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_0217cd7c:
-    bl func_ov015_021317c8
-    cmp r0, #0
-    ldmneia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-    ldr r0, =gGameState
-    ldrb r0, [r0, #0x1b]
-    cmp r0, #0
-    beq @L_0217cdb8
-    mov r0, #0
-    bl func_ov015_02131bd0
-    cmp r0, #0
-    bne @L_0217cdb8
-    mov r0, #1
-    bl func_ov015_02131bd0
-    cmp r0, #0
-    ldmeqia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_0217cdb8:
-    mov r0, r4
-    bl _ZN11MatchEngine13func_0206bfa8Ev
-    cmp r0, #7
-    addeq r7, r7, #0x14
-    bl func_ov015_021319bc
-    movs r9, r0
-    moveq r10, #1
-    movne r10, #0
-    mov r0, r10
-    bl func_ov015_02131bd0
-    cmp r0, #0
-    beq @L_0217ce60
-    mov r0, r10
-    bl func_020841c8
-    mov r6, r0
-    mov r0, r9
-    bl func_020841c8
-    add r0, r0, #3
-    cmp r6, r0
-    blt @L_0217ce20
-    mov r0, r4
-    mov r1, r10
-    mov r2, #2
-    bl _ZN11MatchEngine13func_0206e1d4Eih
-    add r8, r8, #0x14
-    b @L_0217ce60
-@L_0217ce20:
-    mov r0, r10
-    bl func_020841c8
-    mov r6, r0
-    mov r0, r9
-    bl func_020841c8
-    add r1, r6, #2
-    cmp r1, r0
-    mov r0, r4
-    mov r1, r10
-    blt @L_0217ce58
-    mov r2, #1
-    bl _ZN11MatchEngine13func_0206e1d4Eih
-    add r7, r7, #0x14
-    b @L_0217ce60
-@L_0217ce58:
-    mov r2, #0
-    bl _ZN11MatchEngine13func_0206e1d4Eih
-@L_0217ce60:
-    add r0, r4, #0x7f0
-    mov r6, #0
-    add r4, r0, #0x11000
-    b @L_0217cf0c
-@L_0217ce70:
-    mov r0, r6
-    bl func_ov015_02131bd0
-    cmp r0, #0
-    beq @L_0217cf08
-    mov r0, r5
-    bl Random_RandB
-    cmp r0, r7
-    ldrlo r0, [r4, r6, lsl #2]
-    orrlo r0, r0, #1
-    strlo r0, [r4, r6, lsl #2]
-    mov r0, r5
-    bl Random_RandB
-    cmp r0, #0x14
-    ldrlo r0, [r4, r6, lsl #2]
-    orrlo r0, r0, #2
-    strlo r0, [r4, r6, lsl #2]
-    mov r0, r5
-    bl Random_RandB
-    cmp r0, r8
-    ldrlo r0, [r4, r6, lsl #2]
-    orrlo r0, r0, #4
-    strlo r0, [r4, r6, lsl #2]
-    mov r0, r5
-    bl Random_RandB
-    cmp r0, #0xa
-    ldrlo r0, [r4, r6, lsl #2]
-    orrlo r0, r0, #8
-    strlo r0, [r4, r6, lsl #2]
-    mov r0, r5
-    bl Random_RandB
-    cmp r0, #0x14
-    bhs @L_0217cf08
-    tst r0, #1
-    ldr r0, [r4, r6, lsl #2]
-    orrne r0, r0, #0x10
-    strne r0, [r4, r6, lsl #2]
-    orreq r0, r0, #0x20
-    streq r0, [r4, r6, lsl #2]
-@L_0217cf08:
-    add r6, r6, #1
-@L_0217cf0c:
-    cmp r6, #2
-    blt @L_0217ce70
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
+    u32 chance1 = 20;
+    u32 chance4 = chance1;
+    u32 range = 100;
+    int team;
+    int other;
+    int i;
+    u32 r;
+
+    engine->unk_117f0[0] = 0;
+    engine->unk_117f0[1] = 0;
+    if (func_ov015_0213178c() && gGameState.unk_000[0x1b] == 0) {
+        return;
+    }
+    if (func_ov015_021317c8()) {
+        return;
+    }
+    if (gGameState.unk_000[0x1b] != 0 && !func_ov015_02131bd0(0) && !func_ov015_02131bd0(1)) {
+        return;
+    }
+    if (engine->func_0206bfa8() == 7) {
+        chance1 += 20;
+    }
+    team = func_ov015_021319bc();
+    other = (team == 0) ? 1 : 0;
+    if (func_ov015_02131bd0(other)) {
+        if (func_020841c8(other) >= func_020841c8(team) + 3) {
+            engine->func_0206e1d4(other, 2);
+            chance4 += 20;
+        } else if (func_020841c8(other) + 2 >= func_020841c8(team)) {
+            engine->func_0206e1d4(other, 1);
+            chance1 += 20;
+        } else {
+            engine->func_0206e1d4(other, 0);
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        if (!func_ov015_02131bd0(i)) {
+            continue;
+        }
+        if (Random_RandB(range) < chance1) {
+            engine->unk_117f0[i] |= 1;
+        }
+        if (Random_RandB(range) < 20) {
+            engine->unk_117f0[i] |= 2;
+        }
+        if (Random_RandB(range) < chance4) {
+            engine->unk_117f0[i] |= 4;
+        }
+        if (Random_RandB(range) < 10) {
+            engine->unk_117f0[i] |= 8;
+        }
+        r = Random_RandB(range);
+        if (r < 20) {
+            if (r & 1) {
+                engine->unk_117f0[i] |= 0x10;
+            } else {
+                engine->unk_117f0[i] |= 0x20;
+            }
+        }
+    }
 }
+#pragma pop
 
 // (the index of the player of index's team nearest (x, y), with flag 8, other than exclude (when
 // not negative) and not ruled out by func_02079f98 (flags, the player of index) when flags is
