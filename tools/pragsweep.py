@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compiles every NONMATCHING attempt of the given files again with optimizer pragmas around it
-(opt_common_subs, opt_propagation, opt_lifetimes, opt_rotateloops, opt_dead_assignments off,
-level 2) and prints, per attempt, the words that differ with each set; '<==' marks the ones a
+(opt_common_subs, opt_propagation, opt_lifetimes, opt_rotateloops, opt_dead_assignments,
+opt_loop_invariants, opt_strength_reduction off, level 2) and prints, per attempt, the words that differ with each set; '<==' marks the ones a
 set improves. The sets named 4... also take out an attempt's own '#pragma optimization_level 2'
 (level 4 with opt_rotateloops off often does what level 2 was there for, and more).
 J=N runs N compiles at once (default 4).
@@ -31,6 +31,11 @@ VARS = {
     '4R': ['!level2', 'opt_rotateloops off'],
     '4RC': ['!level2', 'opt_rotateloops off', 'opt_common_subs off'],
     '4RD': ['!level2', 'opt_rotateloops off', 'opt_dead_assignments off'],
+    # the IR passes off (func_ov087_0217a324 needs all five; IRL keeps loop rotation on)
+    'IR': ['opt_rotateloops off', 'opt_propagation off', 'opt_common_subs off',
+           'opt_loop_invariants off', 'opt_strength_reduction off'],
+    'IRL': ['opt_propagation off', 'opt_common_subs off', 'opt_loop_invariants off',
+            'opt_strength_reduction off'],
 }
 def run(path):
     env = dict(os.environ, EXTRA_CFLAGS='-DNONMATCHING')

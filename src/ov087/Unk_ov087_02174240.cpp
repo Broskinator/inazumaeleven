@@ -14,7 +14,7 @@ extern "C" void func_ov087_02174dc4(void);
 extern "C" void func_ov087_021750e0(MatchEngine *engine);
 extern "C" s32 func_ov087_0217521c(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 extern "C" void func_ov087_021752b0(u8 *arg0, s32 arg1, u8 *arg2, s32 arg3);
-extern "C" void func_ov087_021752ec(void);
+extern "C" BOOL func_ov087_021752ec(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall);
 extern "C" BOOL func_ov087_021754d8(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall);
 extern "C" void func_ov087_02175678(void);
 extern "C" s32 func_ov087_02175b94(...);
@@ -103,7 +103,7 @@ extern "C" fx32 func_01ffe4b4(MatchEngine *engine, int a, int b);
 extern "C" BOOL func_01ffecec(MatchEngine *engine, fx32 y, fx32 edge, int side);
 extern "C" void func_01ffed20(void);
 extern "C" s32 func_01ffed54(...);
-extern "C" void func_01fff15c(void);
+extern "C" fx32 func_01fff15c(MatchEngine *engine, MatchPlayerBody *body, MatchPoint *point);
 extern "C" void func_01fff184(void);
 extern "C" fx32 func_01fff198(MatchEngine *engine, fx32 x0, fx32 y0, fx32 x1, fx32 y1);
 extern "C" void func_01fff308(void);
@@ -139,9 +139,9 @@ extern "C" void Random_RandB(void);
 extern "C" MatchPlayer *func_ov015_02130cb8(int team, int slot, int a);
 extern "C" void func_ov015_021317c8(void);
 extern "C" BOOL func_ov015_02131854(int a, int b);
-extern "C" void func_ov015_021318a4(void);
+extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
-extern "C" void func_ov015_021319b0(void);
+extern "C" int func_ov015_021319b0(MatchPlayer *player);
 extern "C" void func_ov015_0213ffc4(void);
 extern "C" void func_ov015_0214079c(void);
 extern "C" void func_ov015_02140da4(void);
@@ -1240,7 +1240,59 @@ extern "C" void func_ov087_021752b0(u8 *arg0, s32 arg1, u8 *arg2, s32 arg3)
     return;
 }
 
-extern "C" asm void func_ov087_021752ec(void)
+// (for a free ball (func_02068548, flag 1 or unk_58 2) the player is not too near to under
+// func_ov087_0217d29c (within 0x1333 or 0x1800 of its distance by func_ov015_021318a4 with the
+// last holder; none with func_0206de34, flag 1 and func_02068590): in out the ball itself with
+// flag 1, else an eighth of the distance ahead of it along its direction (*onBall 1))
+// (nonmatching: the ROM keeps a zero in r6 and r11 for return FALSE, the high words of a full 64-bit multiply and the adcs)
+#ifdef NONMATCHING
+extern "C" BOOL func_ov087_021752ec(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall)
+{
+    int side = func_ov015_02131970(player);
+    fx32 dist;
+    u32 rate;
+    fx32 range;
+    int angle;
+    fx32 d;
+
+    if (ball->unk_48 >= 0) {
+        return FALSE;
+    }
+    if (!engine->func_02068548(side, (int)ball)) {
+        return FALSE;
+    }
+    if (!MatchBall_HasFlag(ball, 1) && ball->unk_58 != 2) {
+        return FALSE;
+    }
+    dist = func_01fff15c(engine, player->body, (MatchPoint *)ball);
+    if (func_ov015_021318a4(player, func_ov015_02130ae8(ball->unk_4c))) {
+        rate = 0x1333;
+    } else {
+        rate = 0x1800;
+    }
+    range = (fx32)(((fx64)dist * rate + 0x800) >> FX32_SHIFT);
+    if (engine->func_0206de34(func_ov015_021319b0(player)) && MatchBall_HasFlag(ball, 1) && engine->func_02068590(side, (int)ball)) {
+        range = 0;
+    }
+    if (func_ov087_0217d29c(engine, (MatchPoint *)player->body, player, 0x10000, range)) {
+        return FALSE;
+    }
+    if (MatchBall_HasFlag(ball, 1)) {
+        out->x = ball->pos.x;
+        out->y = ball->pos.y;
+    } else {
+        angle = ball->unk_52 >> 4;
+        d = dist >> 3;
+        out->x = ball->pos.x + FX_Mul(d, FX_CosIdx(angle));
+        out->y = ball->pos.y + FX_Mul(d, FX_SinIdx(angle));
+    }
+    if (onBall != NULL) {
+        *onBall = TRUE;
+    }
+    return TRUE;
+}
+#else
+extern "C" asm BOOL func_ov087_021752ec(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     mov r9, r1
@@ -1367,6 +1419,7 @@ extern "C" asm void func_ov087_021752ec(void)
     mov r0, #1
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (where player marks the ball's holder (one not func_ov015_02131854 with it), in out: the ball
 // itself with func_020684f0(2) (*onBall 1); with func_020684f0(1), across from it in the middle
