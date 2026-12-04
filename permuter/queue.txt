@@ -63,3 +63,4 @@ func_ov087_02181214 src/ov087/Unk_ov087_02180788.cpp 4 words (opt_propagation of
 func_ov087_0217bb0c src/ov087/Unk_ov087_0217a324.cpp 2 words: the BOOL result is set movne #0 then moveq #1, the rebuild the other way round
 func_ov087_021772d4 src/ov087/Unk_ov087_021772d4.cpp 35 words (opt_common_subs off): the ROM loads ball x/y with one ldm, base registers differ
 func_ov087_02179b18 src/ov087/Unk_ov087_021772d4.cpp 4 words (opt_common_subs off): the innermost kind 5/6 test is set moveq/movne, the ROM mov #1 then movne #0 like the outer ones
+func_ov087_02179cf0 src/ov087/Unk_ov087_021772d4.cpp 5 words: load order of the left side (rect[0], rect[3], rect[1]) and mov r4, #0 after the first loads

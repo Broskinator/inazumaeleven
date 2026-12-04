@@ -12,6 +12,14 @@ struct UnkEntry_0217853c {
     u8 unk_c[4];
 };
 
+static inline void Segment_Set(fx32 *segment, fx32 x0, fx32 y0, fx32 x1, fx32 y1)
+{
+    segment[0] = x0;
+    segment[1] = y0;
+    segment[2] = x1;
+    segment[3] = y1;
+}
+
 extern "C" BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out);
 extern "C" BOOL func_ov087_021773b4(MatchEngine *engine, fx32 *segment, fx32 x, fx32 y, MatchPoint *out);
 extern "C" MatchPlayer *func_ov087_021774bc(MatchEngine *engine, fx32 x, fx32 y, int flags, MatchPlayer *self, fx32 *dist);
@@ -87,7 +95,7 @@ extern "C" s32 func_02080b38(...);
 extern "C" int func_02080b90(MatchPlayer *player);
 extern "C" void func_02081438(void);
 extern "C" void func_02081484(void);
-extern "C" void func_02083afc(void);
+extern "C" BOOL func_02083afc(fx32 *a, fx32 *b, MatchPoint *out);
 extern "C" void func_02083e34(void);
 extern "C" void func_02083e7c(void);
 extern "C" void func_02083e94(void);
@@ -102,7 +110,7 @@ extern "C" void func_020845e0(void);
 extern "C" void func_020846dc(void);
 extern "C" void func_02084788(void);
 extern "C" s32 func_020847b0(...);
-extern "C" void func_02084808(void);
+extern "C" BOOL func_02084808(fx32 x, fx32 y, fx32 *rect);    // (is (x, y) in the rectangle?)
 extern "C" void func_02084870(void);
 extern "C" void func_02084958(void);
 extern "C" void func_02084970(void);
@@ -3125,6 +3133,42 @@ extern "C" s32 func_ov087_02179c8c(s32 arg0, s32 arg1, s32 arg2, u8 *arg3)
     }
 }
 
+// (whether the segment (x0, y0, x1, y1) touches the rectangle (left, top, right, bottom): an end
+// inside it, or a crossing with one of its sides (func_02083afc))
+// (nonmatching: 5 words: the ROM loads the left side's values in another order and sets the NULL after the loads)
+#ifdef NONMATCHING
+extern "C" BOOL func_ov087_02179cf0(MatchEngine *engine, fx32 *segment, fx32 *rect)
+{
+    fx32 side[4];
+
+    if ((segment[0] < rect[0] && segment[2] < rect[0]) || (segment[0] > rect[2] && segment[2] > rect[2])) {
+        return FALSE;
+    }
+    if ((segment[1] < rect[1] && segment[3] < rect[1]) || (segment[1] > rect[3] && segment[3] > rect[3])) {
+        return FALSE;
+    }
+    if (func_02084808(segment[0], segment[1], rect)) {
+        return TRUE;
+    }
+    if (func_02084808(segment[2], segment[3], rect)) {
+        return TRUE;
+    }
+    Segment_Set(side, rect[0], rect[1], rect[2], rect[1]);
+    if (func_02083afc(segment, side, NULL)) {
+        return TRUE;
+    }
+    Segment_Set(side, rect[0], rect[3], rect[2], rect[3]);
+    if (func_02083afc(segment, side, NULL)) {
+        return TRUE;
+    }
+    Segment_Set(side, rect[0], rect[1], rect[0], rect[3]);
+    if (func_02083afc(segment, side, NULL)) {
+        return TRUE;
+    }
+    Segment_Set(side, rect[2], rect[1], rect[2], rect[3]);
+    return func_02083afc(segment, side, NULL);
+}
+#else
 extern "C" asm BOOL func_ov087_02179cf0(MatchEngine *engine, fx32 *segment, fx32 *rect)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, lr}
@@ -3235,6 +3279,7 @@ extern "C" asm BOOL func_ov087_02179cf0(MatchEngine *engine, fx32 *segment, fx32
     add sp, sp, #0x10
     ldmia sp!, {r3, r4, r5, r6, r7, pc}
 }
+#endif
 
 // (whether the segment crosses a box round the player (func_ov087_02179cf0): 0x8000 each way,
 // wider for kinds 1 (1 unit), 2 (4 units) and 3 (2 units across, 1/16 along))
