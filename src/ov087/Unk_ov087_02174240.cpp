@@ -18,7 +18,7 @@ extern "C" BOOL func_ov087_021752ec(MatchEngine *engine, MatchPlayer *player, Ma
 extern "C" BOOL func_ov087_021754d8(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall);
 extern "C" BOOL func_ov087_02175678(MatchEngine *engine, MatchPlayer *player, MatchBall *b, MatchPlayerBody *body, MatchPoint *out, u8 *onBall);
 extern "C" BOOL func_ov087_02175b94(MatchEngine *engine, MatchPlayer *player, MatchPlayerBody *body, MatchPoint *out, u8 *onBall);
-extern "C" void func_ov087_02175e28(void);
+extern "C" fx32 func_ov087_02175e28(MatchEngine *engine, MatchPlayer *player, fx32 a, fx32 b);
 extern "C" s32 func_ov087_02176074(...);
 extern "C" s32 func_ov087_02176390(u8 *arg0, s32 arg1, s32 arg2);
 extern "C" s32 func_ov087_021763b4(s32 arg0, s32 arg1);
@@ -119,7 +119,7 @@ extern "C" u8 func_020812f4(MatchPlayer *player);
 extern "C" u8 func_020812fc(MatchPlayer *player);
 extern "C" u8 func_02081304(MatchPlayer *player);
 extern "C" void func_02083afc(void);
-extern "C" void func_02083e34(void);
+extern "C" int func_02083e34(MatchPlayer *player);
 extern "C" void func_02083e54(void);
 extern "C" fx32 *func_02083e64(int side);
 extern "C" fx32 *func_02083e7c(int side);     // (the side's area: x0, y0, x1, y1)
@@ -1928,176 +1928,113 @@ extern "C" BOOL func_ov087_02175b94(MatchEngine *engine, MatchPlayer *player, Ma
 }
 #pragma pop
 
-extern "C" asm void func_ov087_02175e28(void)
+// (how far the player keeps from a - b by its role (func_02078f14) and its team's mode
+// (func_0206e1c4): forward when func_01ffecec has a past b and func_0206de54 holds for
+// func_02083e34's side, back when it holds for its own side (more when the ball's holder pairs
+// with it, func_ov015_021318a4); |a - b| when func_0206de54 does not hold)
+// (how far the player keeps from a - b by its role (func_02078f14) and its team's mode
+// (func_0206e1c4): forward when func_01ffecec has a past b and func_0206de54 holds for
+// func_02083e34's side, back when it holds for its own side (more when the ball's holder pairs
+// with it, func_ov015_021318a4); |a - b| when func_0206de54 does not hold)
+extern "C" fx32 func_ov087_02175e28(MatchEngine *engine, MatchPlayer *player, fx32 a, fx32 b)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    ldr r4, =data_020c4920
-    mov r9, r0
-    ldr r0, [r4, #0x48]
-    mov r10, r2
-    mov r11, r3
-    mov r8, r1
-    bl func_ov015_02130ae8
-    mov r4, r0
-    subs r6, r10, r11
-    mov r0, r8
-    rsbmi r6, r6, #0
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206e1c4Ei
-    mov r5, r0
-    mov r7, #1
-    cmp r5, #2
-    mov r0, r8
-    movne r7, #0
-    bl func_ov015_02131970
-    mov r3, r0
-    mov r0, r9
-    mov r1, r10
-    mov r2, r11
-    bl func_01ffecec
-    cmp r0, #0
-    mov r0, r8
-    beq @L_02175f50
-    bl func_02083e34
-    mov r1, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206de54Ei
-    cmp r0, #0
-    beq @L_02176068
-    mov r0, r9
-    mov r1, r8
-    bl _ZN11MatchEngine13func_02078f14EP11MatchPlayer
-    cmp r0, #8
-    addls pc, pc, r0, lsl #2
-    b @L_02175f20
-    b @L_02175f20
-    b @L_02175f20
-    b @L_02175f04
-    b @L_02175efc
-    b @L_02175ef4
-    b @L_02175f0c
-    b @L_02175f10
-    b @L_02175f18
-    b @L_02175f1c
-@L_02175ef4:
-    mov r6, r6, asr #1
-    b @L_02175f24
-@L_02175efc:
-    mov r6, r6, asr #2
-    b @L_02175f24
-@L_02175f04:
-    mov r6, r6, asr #4
-    b @L_02175f24
-@L_02175f0c:
-    b @L_02175f04
-@L_02175f10:
-    mov r6, r6, asr #3
-    b @L_02175f24
-@L_02175f18:
-    b @L_02175efc
-@L_02175f1c:
-    b @L_02175ef4
-@L_02175f20:
-    mov r6, #0
-@L_02175f24:
-    cmp r7, #0
-    movne r0, r6, asr #2
-    addne r6, r0, r0, lsl #1
-    mov r0, r8
-    bl func_ov015_02131970
-    mov r1, r0
-    mov r0, r9
-    mov r2, r6
-    bl func_01ffe4b4
-    mov r6, r0
-    b @L_02176068
-@L_02175f50:
-    bl func_ov015_02131970
-    mov r1, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206de54Ei
-    cmp r0, #0
-    beq @L_02176068
-    cmp r4, #0
-    beq @L_02175f98
-    mov r0, r9
-    mov r1, r4
-    bl _ZN11MatchEngine13func_02078fa4EP11MatchPlayer
-    cmp r0, #0
-    beq @L_02175f98
-    mov r0, r8
-    mov r1, r4
-    bl func_ov015_021318a4
-    cmp r0, #0
-    movne r7, #1
-@L_02175f98:
-    mov r0, r9
-    mov r1, r8
-    bl _ZN11MatchEngine13func_02078f14EP11MatchPlayer
-    cmp r0, #8
-    addls pc, pc, r0, lsl #2
-    b @L_02176048
-    b @L_02176048
-    b @L_02176048
-    b @L_02175ff8
-    b @L_02175fe4
-    b @L_02175fd4
-    b @L_02175ffc
-    b @L_02176010
-    b @L_02176020
-    b @L_02176028
-@L_02175fd4:
-    cmp r5, #1
-    moveq r6, #0
-    movne r6, r6, asr #3
-    b @L_0217604c
-@L_02175fe4:
-    cmp r7, #0
-    movne r0, r6, asr #3
-    addne r6, r0, r0, lsl #1
-    moveq r6, r6, asr #2
-    b @L_0217604c
-@L_02175ff8:
-    b @L_02175ffc
-@L_02175ffc:
-    mov r0, r6, asr #3
-    cmp r7, #0
-    addne r6, r0, r0, lsl #2
-@L_02176008:
-    addeq r6, r0, r0, lsl #1
-    b @L_0217604c
-@L_02176010:
-    mov r0, r6, asr #3
-    cmp r7, #0
-    movne r6, r0, lsl #2
-    b @L_02176008
-@L_02176020:
-    mov r6, r6, asr #3
-    b @L_0217604c
-@L_02176028:
-    cmp r5, #1
-    moveq r6, r6, asr #3
-    beq @L_0217604c
-    mov r0, r6, asr #3
-    cmp r7, #0
-    addne r6, r0, r0, lsl #1
-    moveq r6, r0, lsl #1
-    b @L_0217604c
-@L_02176048:
-    mov r6, #0
-@L_0217604c:
-    mov r0, r8
-    bl func_ov015_02131970
-    mov r1, r0
-    mov r0, r9
-    mov r2, r6
-    bl func_01ffe4b4
-    rsb r6, r0, #0
-@L_02176068:
-    mov r0, r6
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    MatchPlayer *holder = func_ov015_02130ae8(data_020c4920.unk_48);
+    fx32 d = MATH_ABS(a - b);
+    int mode = engine->func_0206e1c4(func_02080b90(player));
+    BOOL more = (mode == 2) ? TRUE : FALSE;
+
+    if (func_01ffecec(engine, a, b, func_ov015_02131970(player))) {
+        if (engine->func_0206de54(func_02083e34(player))) {
+            switch (engine->func_02078f14(player)) {
+            case 4:
+                d >>= 1;
+                break;
+            case 3:
+                d >>= 2;
+                break;
+            case 2:
+                d >>= 4;
+                break;
+            case 5:
+                d >>= 4;
+                break;
+            case 6:
+                d >>= 3;
+                break;
+            case 7:
+                d >>= 2;
+                break;
+            case 8:
+                d >>= 1;
+                break;
+            default:
+                d = 0;
+                break;
+            }
+            if (more) {
+                d = (d >> 2) * 3;
+            }
+            d = func_01ffe4b4(engine, func_ov015_02131970(player), d);
+        }
+    } else if (engine->func_0206de54(func_ov015_02131970(player))) {
+        if (holder != NULL && engine->func_02078fa4(holder) && func_ov015_021318a4(player, holder)) {
+            more = TRUE;
+        }
+        switch (engine->func_02078f14(player)) {
+        case 4:
+            if (mode == 1) {
+                d = 0;
+            } else {
+                d >>= 3;
+            }
+            break;
+        case 3:
+            if (more) {
+                d = (d >> 3) * 3;
+            } else {
+                d >>= 2;
+            }
+            break;
+        case 2:
+            if (more) {
+                d = (d >> 3) * 5;
+            } else {
+                d = (d >> 3) * 3;
+            }
+            break;
+        case 5:
+            if (more) {
+                d = (d >> 3) * 5;
+            } else {
+                d = (d >> 3) * 3;
+            }
+            break;
+        case 6:
+            if (more) {
+                d = (d >> 3) * 4;
+            } else {
+                d = (d >> 3) * 3;
+            }
+            break;
+        case 7:
+            d >>= 3;
+            break;
+        case 8:
+            if (mode == 1) {
+                d >>= 3;
+            } else if (more) {
+                d = (d >> 3) * 3;
+            } else {
+                d = (d >> 3) * 2;
+            }
+            break;
+        default:
+            d = 0;
+            break;
+        }
+        d = -func_01ffe4b4(engine, func_ov015_02131970(player), d);
+    }
+    return d;
 }
 
 extern "C" asm s32 func_ov087_02176074(...)
