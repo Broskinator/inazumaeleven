@@ -103,7 +103,7 @@ extern "C" fx32 func_01ffe4b4(MatchEngine *self, int a, int b);
 extern "C" BOOL func_01ffecec(MatchEngine *engine, fx32 y, fx32 edge, int side);
 extern "C" BOOL func_01ffed20(MatchEngine *engine, MatchPlayer *player, fx32 y);
 extern "C" fx32 func_01fff13c(MatchEngine *engine, fx32 x, fx32 y, fx32 x2, fx32 y2);
-extern "C" void func_01fff15c(void);
+extern "C" fx32 func_01fff15c(MatchEngine *engine, MatchPlayerBody *a, MatchPlayerBody *b);
 extern "C" u16 FX_Atan2Idx(fx32 y, fx32 x);
 extern "C" void _fflt(void);
 extern "C" void _ffix(void);
@@ -116,13 +116,13 @@ extern "C" s32 func_0208130c(...);
 extern "C" s32 func_020813a8(...);
 extern "C" BOOL func_02083e24(int side);
 extern "C" u8 func_02083e44(int a);
-extern "C" void func_02083e54(void);
+extern "C" int func_02083e54(MatchPlayer *player);
 extern "C" fx32 *func_02083e7c(int side);
 extern "C" fx32 *func_02083e94(int side);
 extern "C" fx32 *func_02083eac(int side);
 extern "C" void func_020841d8(MatchPoint *point);
 extern "C" BOOL func_02084350(fx32 x, fx32 y);
-extern "C" void func_02084788(void);
+extern "C" BOOL func_02084788(MatchPoint *point);
 extern "C" s32 func_020847d0(...);
 extern "C" BOOL func_02084808(fx32 x, fx32 y, fx32 *rect);
 extern "C" s32 func_ov001_02128194(...);
@@ -131,8 +131,8 @@ extern "C" s32 func_ov015_02130b14(...);
 extern "C" MatchPlayer *func_ov015_02130b94(u32 id);
 extern "C" MatchPlayer *func_ov015_02130cb8(int team, int slot, int a);
 extern "C" BOOL func_ov015_021317c8(void);
-extern "C" void func_ov015_021318a4(void);
-extern "C" void func_ov015_02131970(void);
+extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
+extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" int func_ov015_02131994(int index);
 extern "C" int func_ov015_021319bc(void);
 extern "C" BOOL func_ov015_02131bd0(int team);
@@ -428,6 +428,116 @@ extern "C" void func_ov087_02180e38(MatchEngine *engine, int kind)
     func_ov087_02180ea8(engine, player, speed, kind);
 }
 
+// (the other team's players nearer the player than speed step away from it, 0x8000 at a time,
+// to a spot func_02063388 leaves free; a flag-0x80 one the rules (func_0206c80c) hold goes to
+// the player's x on its side's line instead; one pushed off the field is reset (func_020841d8),
+// and when fewer than two stay (none for kind 5, func_0206c80c or func_01ffed20) func_020665a4
+// picks the rest; then each on the field gets a free spot from func_ov087_02181214 and body flag
+// 0x400, the others lose it)
+// (nonmatching: 147 words: registers and spills; the ROM keeps the cosine and sine on the stack)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_loop_invariants off
+#pragma opt_propagation off
+#pragma opt_rotateloops off
+extern "C" void func_ov087_02180ea8(MatchEngine *engine, MatchPlayer *player, fx32 speed, int kind)
+{
+    MatchPlayer *other;
+    int team;
+    int need;
+    fx32 y;
+    u16 angle;
+    int count;
+    fx32 sin;
+    fx32 cos;
+    fx32 newX;
+    int i;
+    fx32 x;
+    fx32 dist;
+    fx32 newY;
+    MatchPoint pos;
+    MatchPoint out;
+    fx32 dists[11];
+    s32 ids[11];
+
+    if (speed <= 0) {
+        return;
+    }
+    team = func_02083e54(player);
+    count = 0;
+    x = player->body->pos.x;
+    y = player->body->pos.y;
+    for (i = 0; i < 11; i++) {
+        other = engine->func_02079e90(team, i);
+        if (other == NULL) {
+            continue;
+        }
+        if (func_01fff15c(engine, player->body, other->body) >= speed) {
+            continue;
+        }
+        angle = FX_Atan2Idx(other->body->pos.y - y, other->body->pos.x - x);
+        cos = FX_CosIdx(angle >> 4);
+        sin = FX_SinIdx(angle >> 4);
+        dist = speed;
+        do {
+            newX = x + FX_Mul(cos, dist);
+            newY = y + FX_Mul(sin, dist);
+            dist += 0x8000;
+        } while (engine->func_02063388(other->unk_f4, newX, newY));
+        if (MatchPlayer_HasFlag(other, 0x80) && !func_ov015_021318a4(player, other) && engine->func_0206c80c(kind)) {
+            other->body->pos.x = x;
+            other->body->pos.y = engine->func_0206707c(func_ov015_02131970(other), -0x4000);
+            continue;
+        }
+        if (func_02084350(newX, newY)) {
+            other->body->pos.x = newX;
+            other->body->pos.y = newY;
+        } else {
+            func_020841d8((MatchPoint *)&other->body->pos);
+            count++;
+        }
+    }
+    need = 2;
+    if (engine->func_0206c80c(kind) || kind == 5 || func_01ffed20(engine, player, data_020c4de0.unk_d8)) {
+        need = 0;
+    }
+    if (count < need) {
+        pos.x = x;
+        pos.y = y;
+        engine->func_020665a4(&pos, need - count, ids, dists, 0x10010, player);
+        need -= count;
+        for (i = 0; i < need; i++) {
+            other = func_ov015_02130ae8(ids[i]);
+            if (other != NULL) {
+                func_020841d8((MatchPoint *)&other->body->pos);
+            }
+        }
+    }
+    count = 0;
+    for (i = 0; i < 11; i++) {
+        other = engine->func_02079e90(team, i);
+        if (other == NULL) {
+            continue;
+        }
+        if (!func_02084788((MatchPoint *)&other->body->pos)) {
+            if (other->body != NULL) {
+                other->body->unk_16 &= ~0x400;
+            }
+            continue;
+        }
+        do {
+            func_ov087_02181214(engine, team, x, y, count, &out.x);
+            count++;
+            other->body->pos.x = out.x;
+            other->body->pos.y = out.y;
+            if (other->body != NULL) {
+                other->body->unk_16 |= 0x400;
+            }
+        } while (engine->func_02063388(other->unk_f4, out.x, out.y));
+    }
+}
+#pragma pop
+#else
 extern "C" asm void func_ov087_02180ea8(MatchEngine *engine, MatchPlayer *player, fx32 speed, int kind)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -663,6 +773,7 @@ extern "C" asm void func_ov087_02180ea8(MatchEngine *engine, MatchPlayer *player
     add sp, sp, #0x90
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (where a kick from (x, y) for the team goes, n tiles across: toward the side's goal line
 // (func_0206707c), out = (x, y); FALSE without out)
