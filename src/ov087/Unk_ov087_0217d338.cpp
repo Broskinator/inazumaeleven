@@ -3,10 +3,10 @@
 #include "match/MatchBallPhysics.hpp"
 #include "nitro/math.h"
 
-extern "C" void func_ov087_0217d338(void);
+extern "C" BOOL func_ov087_0217d338(MatchEngine *engine, MatchPlayer *player);
 extern "C" s32 func_ov087_0217d69c(MatchEngine *arg0, MatchPlayer *arg1);
-extern "C" void func_ov087_0217d750(void);
-extern "C" void func_ov087_0217da24(void);
+extern "C" void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player, MatchPoint *target, int a, u8 kind);
+extern "C" void func_ov087_0217da24(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217db68(void);
 extern "C" void func_ov087_0217dcfc(void);
 extern "C" void func_ov087_0217dfbc(void);
@@ -151,7 +151,7 @@ extern "C" void func_02084428(void);
 extern "C" void func_02084470(void);
 extern "C" void func_02084788(void);
 extern "C" void func_020847b0(void);
-extern "C" void func_02084870(void);
+extern "C" BOOL func_02084870(MatchPlayer *player);
 extern "C" void func_ov001_02128194(void);
 extern "C" u32 Random_RandB(u32 max);
 extern "C" void func_ov015_02130b14(void);
@@ -172,7 +172,7 @@ extern "C" void func_ov015_02142de8(void);
 extern "C" void func_ov015_02142dfc(void);
 extern "C" void func_ov015_02142e24(void);
 extern "C" void func_ov087_02175b94(void);
-extern "C" void func_ov087_02176074(void);
+extern "C" BOOL func_ov087_02176074(MatchEngine *engine, MatchPlayer *player, MatchPlayerBody *body, MatchPoint *target, u8 *kind);
 extern "C" void func_ov087_02176390(void);
 extern "C" void func_ov087_021763b4(void);
 extern "C" void func_ov087_02176590(void);
@@ -193,7 +193,7 @@ extern "C" void func_ov087_021820a8(void);
 extern "C" void func_ov087_021820c4(void);
 extern "C" void gGameState(void);
 
-extern "C" asm void func_ov087_0217d338(void)
+extern "C" asm BOOL func_ov087_0217d338(MatchEngine *engine, MatchPlayer *player)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
     sub sp, sp, #0x20
@@ -437,7 +437,7 @@ extern "C" s32 func_ov087_0217d69c(MatchEngine *arg0, MatchPlayer *arg1)
     return 1;
 }
 
-extern "C" asm void func_ov087_0217d750(void)
+extern "C" asm void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player, MatchPoint *target, int a, u8 kind)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x14
@@ -631,91 +631,41 @@ extern "C" asm void func_ov087_0217d750(void)
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
 
-extern "C" asm void func_ov087_0217da24(void)
+// (a player's move without the ball: with func_02084870, func_02065414 (state 10 or not
+// func_0206f354) or action 10; otherwise, unless func_0206371c or func_ov087_0217d338 acts,
+// func_ov087_0217d750 to func_ov087_02176074's point (or where it is))
+extern "C" void func_ov087_0217da24(MatchEngine *engine, MatchPlayer *player)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, lr}
-    sub sp, sp, #0x18
-    mov r5, r0
-    mov r4, r1
-    bl _ZN11MatchEngine13func_020787e8EP11MatchPlayer
-    ldr r6, =data_020c4920
-    mov r7, r0
-    ldr r0, [r6, #0x48]
-    bl func_ov015_02130ae8
-    add r0, r5, #0x11000
-    ldr r0, [r0, #0x7bc]
-    mov r1, r4
-    bl _ZN15DistanceTable3214DistanceToBallEP11MatchPlayer
-    mov r0, r4
-    bl func_02084870
-    cmp r0, #0
-    beq @L_0217dad4
-    ldrsh r0, [r7]
-    mov r1, r4
-    cmp r0, #0xa
-    mov r0, r5
-    bne @L_0217da88
-    bl _ZN11MatchEngine13func_02065414EP11MatchPlayer
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, pc}
-@L_0217da88:
-    bl _ZN11MatchEngine13func_0206f354EP11MatchPlayer
-    cmp r0, #0
-    bne @L_0217daa8
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine13func_02065414EP11MatchPlayer
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, pc}
-@L_0217daa8:
-    mov r6, #0
-    str r6, [sp]
-    mov r2, #0xa
-    str r6, [sp, #4]
-    mov r0, r5
-    mov r1, r4
-    sub r3, r2, #0xb
-    str r6, [sp, #8]
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, pc}
-@L_0217dad4:
-    mov r0, r5
-    mov r1, r4
-    mov r2, r6
-    mov r3, #0
-    bl _ZN11MatchEngine13func_0206371cEP11MatchPlayerP9MatchBalli
-    cmp r0, #0
-    addne sp, sp, #0x18
-    ldmneia sp!, {r3, r4, r5, r6, r7, pc}
-    mov r0, r5
-    mov r1, r4
-    bl func_ov087_0217d338
-    cmp r0, #0
-    addne sp, sp, #0x18
-    ldmneia sp!, {r3, r4, r5, r6, r7, pc}
-    add r0, sp, #0xc
-    str r0, [sp]
-    ldr r2, [r4, #0xe8]
-    add r3, sp, #0x10
-    mov r0, r5
-    mov r1, r4
-    bl func_ov087_02176074
-    cmp r0, #0
-    ldreq r1, [r4, #0xe8]
-    ldrb r12, [sp, #0xc]
-    ldreq r0, [r1]
-    add r2, sp, #0x10
-    streq r0, [sp, #0x10]
-    ldreq r0, [r1, #4]
-    mov r1, r4
-    streq r0, [sp, #0x14]
-    mov r0, r5
-    mov r3, #0
-    str r12, [sp]
-    bl func_ov087_0217d750
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, pc}
+    MatchPlayerInfo *info;
+    u8 kind;
+    MatchPoint target;
+
+    info = engine->func_020787e8(player);
+    func_ov015_02130ae8(data_020c4920.unk_48);
+    engine->unk_117bc->DistanceToBall(player);
+    if (func_02084870(player)) {
+        if (info->unk_0 == 10) {
+            engine->func_02065414(player);
+            return;
+        }
+        if (!engine->func_0206f354(player)) {
+            engine->func_02065414(player);
+            return;
+        }
+        engine->func_020654cc(player, 10, -1, NULL, NULL, 0);
+        return;
+    }
+    if (engine->func_0206371c(player, &data_020c4920, FALSE)) {
+        return;
+    }
+    if (func_ov087_0217d338(engine, player)) {
+        return;
+    }
+    if (!func_ov087_02176074(engine, player, player->body, &target, &kind)) {
+        target.x = player->body->pos.x;
+        target.y = player->body->pos.y;
+    }
+    func_ov087_0217d750(engine, player, &target, 0, kind);
 }
 
 extern "C" asm void func_ov087_0217db68(void)

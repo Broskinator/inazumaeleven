@@ -1,6 +1,7 @@
 #include "ov087/Unk_ov087_02174240.hpp"
 #include "match/MatchEngine.hpp"
 #include "match/MatchBallPhysics.hpp"
+#include "nitro/math.h"
 
 extern "C" void func_ov087_02174240(MatchEngine *engine, int team);
 extern "C" void func_ov087_02174338(void);
@@ -21,7 +22,7 @@ extern "C" void func_ov087_02175e28(void);
 extern "C" s32 func_ov087_02176074(...);
 extern "C" s32 func_ov087_02176390(u8 *arg0, s32 arg1, s32 arg2);
 extern "C" s32 func_ov087_021763b4(s32 arg0, s32 arg1);
-extern "C" void func_ov087_021763d0(void);
+extern "C" fx32 func_ov087_021763d0(MatchEngine *engine, MatchPlayer *player, fx32 a, fx32 b);
 extern "C" s32 func_ov087_02176590(...);
 extern "C" void func_ov087_02176714(void);
 extern "C" void func_ov087_021769f8(void);
@@ -98,8 +99,8 @@ extern "C" void func_01ff8ca4(void);
 extern "C" void func_01ff9630(void);
 extern "C" void func_01ff9684(void);
 extern "C" void func_01ffb73c(void);
-extern "C" void func_01ffe4b4(void);
-extern "C" void func_01ffecec(void);
+extern "C" fx32 func_01ffe4b4(MatchEngine *engine, int a, int b);
+extern "C" BOOL func_01ffecec(MatchEngine *engine, fx32 y, fx32 edge, int side);
 extern "C" void func_01ffed20(void);
 extern "C" s32 func_01ffed54(...);
 extern "C" void func_01fff15c(void);
@@ -113,7 +114,7 @@ extern "C" void _ffix(void);
 extern "C" void _fadd(void);
 extern "C" void _fsub(void);
 extern "C" void func_02080b38(void);
-extern "C" void func_02080b90(void);
+extern "C" int func_02080b90(MatchPlayer *player);
 extern "C" u8 func_020812f4(MatchPlayer *player);
 extern "C" u8 func_020812fc(MatchPlayer *player);
 extern "C" u8 func_02081304(MatchPlayer *player);
@@ -139,7 +140,7 @@ extern "C" MatchPlayer *func_ov015_02130cb8(int team, int slot, int a);
 extern "C" void func_ov015_021317c8(void);
 extern "C" void func_ov015_02131854(void);
 extern "C" void func_ov015_021318a4(void);
-extern "C" void func_ov015_02131970(void);
+extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" void func_ov015_021319b0(void);
 extern "C" void func_ov015_0213ffc4(void);
 extern "C" void func_ov015_0214079c(void);
@@ -2386,140 +2387,116 @@ extern "C" s32 func_ov087_021763b4(s32 arg0, s32 arg1)
     return arg0;
 }
 
-extern "C" asm void func_ov087_021763d0(void)
+// (how far the player keeps from b - a by its role (func_02078f14) and its team's mode
+// (func_0206e1c4: 1 or 2), back (negative) when func_01ffecec has b past a, forward otherwise)
+extern "C" fx32 func_ov087_021763d0(MatchEngine *engine, MatchPlayer *player, fx32 a, fx32 b)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r4, r1
-    mov r9, r0
-    mov r0, r4
-    mov r8, r2
-    mov r10, r3
-    bl func_ov015_02131970
-    mov r11, r0
-    mov r0, r4
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206e1c4Ei
-    mov r5, #1
-    cmp r0, #1
-    movne r5, #0
-    cmp r0, #2
-    mov r6, #1
-    mov r0, r9
-    mov r1, r4
-    movne r6, #0
-    bl _ZN11MatchEngine13func_02078f14EP11MatchPlayer
-    mov r4, r0
-    subs r7, r10, r8
-    mov r0, r9
-    mov r1, r10
-    mov r2, r8
-    mov r3, r11
-    rsbmi r7, r7, #0
-    bl func_01ffecec
-    cmp r0, #0
-    beq @L_02176508
-    cmp r4, #8
-    addls pc, pc, r4, lsl #2
-    b @L_021764e8
-    b @L_021764e8
-    b @L_021764e8
-    b @L_02176480
-    b @L_02176488
-    b @L_02176498
-    b @L_021764a0
-    b @L_021764b0
-    b @L_021764c0
-    b @L_021764d4
-@L_02176480:
-    mov r2, r7, asr #1
-    b @L_021764ec
-@L_02176488:
-    cmp r6, #0
-    movne r2, r7, asr #3
-    moveq r2, r7, asr #4
-    b @L_021764ec
-@L_02176498:
-    mov r2, r7, asr #5
-    b @L_021764ec
-@L_021764a0:
-    mov r1, r7, asr #3
-    mov r0, #6
-    mul r2, r1, r0
-    b @L_021764ec
-@L_021764b0:
-    cmp r6, #0
-    movne r2, r7, asr #2
-    moveq r0, r7, asr #3
-    b @L_021764e0
-@L_021764c0:
-    cmp r5, #0
-    movne r2, r7, asr #3
-    moveq r0, r7, asr #3
-    moveq r2, r0, lsl #1
-    b @L_021764ec
-@L_021764d4:
-    mov r0, r7, asr #3
-    cmp r5, #0
-    movne r2, r0, lsl #1
-@L_021764e0:
-    addeq r2, r0, r0, lsl #1
-    b @L_021764ec
-@L_021764e8:
-    mov r2, #0
-@L_021764ec:
-    cmp r5, #0
-    movne r2, r2, asr #1
-    mov r0, r9
-    mov r1, r11
-    bl func_01ffe4b4
-    rsb r0, r0, #0
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02176508:
-    cmp r4, #8
-    addls pc, pc, r4, lsl #2
-    b @L_02176574
-    b @L_02176574
-    b @L_02176574
-    b @L_02176538
-    b @L_02176540
-    b @L_02176544
-    b @L_0217654c
-    b @L_02176550
-    b @L_02176554
-    b @L_02176564
-@L_02176538:
-    mov r2, r7, asr #5
-    b @L_02176578
-@L_02176540:
-    b @L_02176554
-@L_02176544:
-    mov r2, r7, asr #2
-    b @L_02176578
-@L_0217654c:
-    b @L_02176554
-@L_02176550:
-    b @L_02176554
-@L_02176554:
-    cmp r5, #0
-    movne r2, r7, asr #3
-    moveq r2, r7, asr #4
-    b @L_02176578
-@L_02176564:
-    cmp r5, #0
-    movne r2, r7, asr #1
-    moveq r2, r7, asr #2
-    b @L_02176578
-@L_02176574:
-    mov r2, #0
-@L_02176578:
-    cmp r6, #0
-    movne r2, r2, asr #1
-    mov r0, r9
-    mov r1, r11
-    bl func_01ffe4b4
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    int side = func_ov015_02131970(player);
+    int mode = engine->func_0206e1c4(func_02080b90(player));
+    BOOL mode1 = (mode == 1) ? TRUE : FALSE;
+    BOOL mode2 = (mode == 2) ? TRUE : FALSE;
+    int role = engine->func_02078f14(player);
+    fx32 d = MATH_ABS(b - a);
+    fx32 off;
+
+    if (func_01ffecec(engine, b, a, side)) {
+        switch (role) {
+        case 2:
+            off = d >> 1;
+            break;
+        case 3:
+            if (mode2) {
+                off = d >> 3;
+            } else {
+                off = d >> 4;
+            }
+            break;
+        case 4:
+            off = d >> 5;
+            break;
+        case 5:
+            off = (d >> 3) * 6;
+            break;
+        case 6:
+            if (mode2) {
+                off = d >> 2;
+            } else {
+                off = (d >> 3) * 3;
+            }
+            break;
+        case 7:
+            if (mode1) {
+                off = d >> 3;
+            } else {
+                off = (d >> 3) * 2;
+            }
+            break;
+        case 8:
+            if (mode1) {
+                off = (d >> 3) * 2;
+            } else {
+                off = (d >> 3) * 3;
+            }
+            break;
+        default:
+            off = 0;
+            break;
+        }
+        if (mode1) {
+            off >>= 1;
+        }
+        return -func_01ffe4b4(engine, side, off);
+    }
+    switch (role) {
+    case 2:
+        off = d >> 5;
+        break;
+    case 3:
+        if (mode1) {
+            off = d >> 3;
+        } else {
+            off = d >> 4;
+        }
+        break;
+    case 4:
+        off = d >> 2;
+        break;
+    case 5:
+        if (mode1) {
+            off = d >> 3;
+        } else {
+            off = d >> 4;
+        }
+        break;
+    case 6:
+        if (mode1) {
+            off = d >> 3;
+        } else {
+            off = d >> 4;
+        }
+        break;
+    case 7:
+        if (mode1) {
+            off = d >> 3;
+        } else {
+            off = d >> 4;
+        }
+        break;
+    case 8:
+        if (mode1) {
+            off = d >> 1;
+        } else {
+            off = d >> 2;
+        }
+        break;
+    default:
+        off = 0;
+        break;
+    }
+    if (mode2) {
+        off >>= 1;
+    }
+    return func_01ffe4b4(engine, side, off);
 }
 
 extern "C" asm s32 func_ov087_02176590(...)
