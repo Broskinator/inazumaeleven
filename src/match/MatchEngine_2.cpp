@@ -9744,10 +9744,10 @@ void MatchEngine::func_0207934c()
 
 // the two sides change ends (half time): gGameState's u16s at 0x80 and 0x82, the team infos,
 // unk_34c and unk_3ac swap, and each player still in the match goes to the other side
-// (nonmatching: the ROM keeps the two u16s it swaps in a stack temporary (sp+0, sp+2); here they stay in registers, which moves every buffer by 4)
-#ifdef NONMATCHING
+// (opt_scalarize off keeps the two u16s it swaps in a stack temporary, as the ROM does)
 #pragma push
-#pragma optimization_level 2
+#pragma opt_rotateloops off
+#pragma opt_scalarize off
 void MatchEngine::func_020793bc()
 {
     u8 info[0x40];
@@ -9772,139 +9772,6 @@ void MatchEngine::func_020793bc()
     }
 }
 #pragma pop
-#else
-asm void MatchEngine::func_020793bc()
-{
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, lr}
-    sub sp, sp, #0x74
-    ldr r2, =gGameState
-    mov r4, #0
-    ldrh r3, [r2, #0x80]
-    ldrh r6, [r2, #0x82]
-    mov r1, r4
-    strh r3, [sp]
-    mov r3, r3
-    strh r6, [r2, #0x80]
-    mov r5, r0
-    strh r6, [sp, #2]
-    strh r3, [r2, #0x82]
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    add r9, sp, #0x34
-    mov r8, #0x40
-    mov r1, r9
-    mov r2, r8
-    bl MI_CpuCopy8
-    mov r0, r9
-    mov r1, r8
-    bl DC_FlushRange
-    mov r7, #1
-    mov r0, r5
-    mov r1, r7
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    mov r6, r0
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    mov r1, r0
-    mov r0, r6
-    mov r2, r8
-    bl MI_CpuCopy8
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    mov r1, r8
-    bl DC_FlushRange
-    mov r0, r5
-    mov r1, r7
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    mov r1, r0
-    mov r0, r9
-    mov r2, r8
-    bl MI_CpuCopy8
-    mov r1, r7
-    mov r0, r5
-    bl _ZN11MatchEngine11GetTeamInfoEi
-    mov r1, r8
-    bl DC_FlushRange
-    add r7, sp, #4
-    mov r6, #0x20
-    add r0, r5, #0x34c
-    mov r1, r7
-    mov r2, r6
-    bl MI_CpuCopy8
-    mov r0, r7
-    mov r1, r6
-    bl DC_FlushRange
-    add r0, r5, #0x36c
-    add r1, r5, #0x34c
-    mov r2, r6
-    bl MI_CpuCopy8
-    add r0, r5, #0x34c
-    mov r1, r6
-    bl DC_FlushRange
-    mov r0, r7
-    add r1, r5, #0x36c
-    mov r2, r6
-    bl MI_CpuCopy8
-    mov r1, r6
-    add r0, r5, #0x36c
-    bl DC_FlushRange
-    add r7, sp, #0x24
-    mov r6, #0x10
-    mov r1, r7
-    mov r2, r6
-    add r0, r5, #0x3ac
-    bl MI_CpuCopy8
-    mov r0, r7
-    mov r1, r6
-    bl DC_FlushRange
-    mov r2, r6
-    add r0, r5, #0x3bc
-    add r1, r5, #0x3ac
-    bl MI_CpuCopy8
-    add r0, r5, #0x3ac
-    mov r1, r6
-    bl DC_FlushRange
-    mov r0, r7
-    add r1, r5, #0x3bc
-    mov r2, r6
-    bl MI_CpuCopy8
-    add r0, r5, #0x3bc
-    mov r1, r6
-    bl DC_FlushRange
-    mov r5, r4
-    mov r6, #1
-    b @L_020795a0
-@L_0207954c:
-    mov r0, r4
-    bl func_ov015_02130ae8
-    movs r7, r0
-    beq @L_0207959c
-    ldrh r0, [r7, #0xf0]
-    tst r0, #1
-    movne r0, r6
-    moveq r0, r5
-    cmp r0, #0
-    beq @L_0207959c
-    mov r0, r7
-    bl func_02080b90
-    cmp r0, #2
-    beq @L_0207959c
-    mov r0, r7
-    bl func_02080b90
-    bl func_02083e44
-    mov r1, r0
-    mov r0, r7
-    bl func_02080c64
-@L_0207959c:
-    add r4, r4, #1
-@L_020795a0:
-    cmp r4, #0x84
-    blt @L_0207954c
-    add sp, sp, #0x74
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, pc}
-}
-#endif
 
 // (swaps the members of teams a and b (unk_34c): a's take their place again with flags 3 (and
 // 0x1C on the field, 0x80 as goalkeeper) less mask, the others get a free entry; b's lose flags

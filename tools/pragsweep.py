@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Compiles every NONMATCHING attempt of the given files again with optimizer pragmas around it
 (opt_common_subs, opt_propagation, opt_lifetimes, opt_rotateloops, opt_dead_assignments,
-opt_loop_invariants, opt_strength_reduction off, level 2) and prints, per attempt, the words that differ with each set; '<==' marks the ones a
+opt_loop_invariants, opt_strength_reduction, opt_scalarize off, level 2) and prints, per attempt, the words that differ with each set; '<==' marks the ones a
 set improves. The sets named 4... also take out an attempt's own '#pragma optimization_level 2'
 (level 4 with opt_rotateloops off often does what level 2 was there for, and more).
-J=N runs N compiles at once (default 4).
+J=N runs N compiles at once (default 4); SETS=S,SPC tries only those sets.
 
     python tools/pragsweep.py src/match/MatchEngine.cpp src/save/SaveManager.cpp
 """
@@ -36,7 +36,16 @@ VARS = {
            'opt_loop_invariants off', 'opt_strength_reduction off'],
     'IRL': ['opt_propagation off', 'opt_common_subs off', 'opt_loop_invariants off',
             'opt_strength_reduction off'],
+    # struct locals kept in memory (func_ov087_02175b94: S with propagation and common_subs off)
+    'S': ['opt_scalarize off'],
+    'SC': ['opt_scalarize off', 'opt_common_subs off'],
+    'SPC': ['opt_scalarize off', 'opt_propagation off', 'opt_common_subs off'],
+    'SIR': ['opt_scalarize off', 'opt_rotateloops off', 'opt_propagation off', 'opt_common_subs off',
+            'opt_loop_invariants off', 'opt_strength_reduction off'],
+    '4RS': ['!level2', 'opt_rotateloops off', 'opt_scalarize off'],
 }
+if os.environ.get('SETS'):
+    VARS = {k: VARS[k] for k in os.environ['SETS'].split(',')}
 def run(path):
     env = dict(os.environ, EXTRA_CFLAGS='-DNONMATCHING')
     out = subprocess.run([sys.executable, 'tools/fncmp.py', path], capture_output=True, text=True, env=env).stdout
