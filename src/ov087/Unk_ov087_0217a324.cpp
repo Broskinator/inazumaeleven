@@ -11,7 +11,7 @@ extern "C" void func_ov087_0217a858(void);
 extern "C" void func_ov087_0217aba0(void);
 extern "C" void func_ov087_0217adf8(s32 arg0);
 extern "C" void func_ov087_0217ae40(u8 *arg0, s32 arg1);
-extern "C" void func_ov087_0217aed8(void);
+extern "C" void func_ov087_0217aed8(MatchEngine *engine, MatchPlayer *player, int value);
 extern "C" void func_ov087_0217b014(void);
 extern "C" void func_ov087_0217b1a8(void);
 extern "C" void func_ov087_0217b3c8(void);
@@ -128,7 +128,7 @@ extern "C" s32 func_01ff9490(...);
 extern "C" void func_01ff9684(void);
 extern "C" void func_01ffbc80(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_01ffecec(void);
-extern "C" void func_01ffed20(void);
+extern "C" BOOL func_01ffed20(MatchEngine *engine, MatchPlayer *player, fx32 y);
 extern "C" void func_01fff15c(void);
 extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
 extern "C" void func_01fff1f4(void);
@@ -148,13 +148,13 @@ extern "C" void func_02084788(void);
 extern "C" BOOL func_020847b0(MatchPlayer *player);
 extern "C" s32 func_02084870(...);
 extern "C" void func_ov001_021280bc(void);
-extern "C" void Random_RandA(void);
+extern "C" u32 Random_RandA(u32 max);
 extern "C" void Random_RandB(void);
 extern "C" void func_ov015_02131704(void);
 extern "C" void func_ov015_0213178c(void);
 extern "C" void func_ov015_021317c8(void);
 extern "C" BOOL func_ov015_02131854(int a, int b);
-extern "C" void func_ov015_021318a4(void);
+extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" void func_ov015_02131970(void);
 extern "C" void func_ov015_02131994(void);
 extern "C" int func_ov015_021319b0(MatchPlayer *player);
@@ -936,93 +936,53 @@ extern "C" void func_ov087_0217ae40(u8 *arg0, s32 arg1)
     ((s32 (*)(...))_ZN11MatchEngine13func_020630fcEv)(arg0);
 }
 
-extern "C" asm void func_ov087_0217aed8(void)
+static inline void MatchPlayer_SetBodyFlag(MatchPlayer *player, u16 flag)
 {
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
-    mov r9, r0
-    add r0, r9, #0x22c
-    mov r8, r1
-    mov r4, r2
-    bl _ZN10MatchRules13func_0206ef0cEv
-    cmp r0, #0
-    beq @L_0217b004
-    mov r0, r9
-    mov r1, r4
-    bl _ZN11MatchEngine13func_02066e14Ei
-    cmp r0, #0
-    bne @L_0217b004
-    mov r0, r8
-    bl func_02083e34
-    mov r2, #0xc000
-    mov r1, r0
-    mov r0, r9
-    rsb r2, r2, #0
-    mov r3, #1
-    bl _ZN11MatchEngine13func_02066e28Eiii
-    ldr r10, =0xcfff
-    mov r6, r0
-    mov r7, #0
-    mov r4, #0x64
-@L_0217af3c:
-    mov r0, r9
-    mov r1, r7
-    bl _ZN11MatchEngine13func_02079d2cEi
-    movs r5, r0
-    beq @L_0217aff4
-    ldrsh r1, [r8, #0xf4]
-    ldrsh r0, [r5, #0xf4]
-    cmp r1, r0
-    bne @L_0217af68
-    ldr r1, [r5, #0xe8]
-    b @L_0217afe4
-@L_0217af68:
-    mov r0, r8
-    mov r1, r5
-    bl func_ov015_021318a4
-    cmp r0, #0
-    beq @L_0217aff4
-    mov r0, r9
-    mov r1, r5
-    mov r2, r6
-    bl func_01ffed20
-    cmp r0, #0
-    ldr r1, [r5, #0xe8]
-    bne @L_0217afe4
-    cmp r1, #0
-    ldrneh r0, [r1, #0x16]
-    orrne r0, r0, #0x1000
-    strneh r0, [r1, #0x16]
-    mov r0, r4
-    bl Random_RandA
-    cmp r0, #0x32
-    blo @L_0217afd0
-    ldr r0, [r5, #0xe8]
-    ldr r0, [r0, #4]
-    subs r0, r0, r6
-    rsbmi r0, r0, #0
-    cmp r0, #0x20000
-    ble @L_0217aff4
-@L_0217afd0:
-    ldr r1, [r5, #0xe8]
-    cmp r1, #0
-    ldrneh r0, [r1, #0x16]
-    orrne r0, r0, #0x2000
-    b @L_0217aff0
-@L_0217afe4:
-    cmp r1, #0
-    ldrneh r0, [r1, #0x16]
-    andne r0, r0, r10
-@L_0217aff0:
-    strneh r0, [r1, #0x16]
-@L_0217aff4:
-    add r7, r7, #1
-    cmp r7, #0x16
-    blt @L_0217af3c
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_0217b004:
-    mov r0, r9
-    bl _ZN11MatchEngine13func_020630fcEv
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
+    if (player->body != NULL) {
+        player->body->unk_16 |= flag;
+    }
+}
+
+static inline void MatchPlayer_ClearBodyFlag(MatchPlayer *player, u16 flag)
+{
+    if (player->body != NULL) {
+        player->body->unk_16 &= ~flag;
+    }
+}
+
+// (with the rules' func_0206ef0c and not func_02066e14(value): flag 0x1000 on the bodies of the
+// players func_ov015_021318a4 pairs with player that func_01ffed20 finds away from the line
+// func_02066e28 gives for its side (0x3000 cleared on the others), and 0x2000 on those of them
+// more than 2 units off it or half the time; otherwise func_020630fc)
+extern "C" void func_ov087_0217aed8(MatchEngine *engine, MatchPlayer *player, int value)
+{
+    MatchPlayer *other;
+    fx32 line;
+    int i;
+
+    if (engine->rules.func_0206ef0c() && !engine->func_02066e14(value)) {
+        line = engine->func_02066e28(func_02083e34(player), -0xC000, TRUE);
+        for (i = 0; i < 22; i++) {
+            other = engine->func_02079d2c(i);
+            if (other == NULL) {
+                continue;
+            }
+            if (player->unk_f4 == other->unk_f4) {
+                MatchPlayer_ClearBodyFlag(other, 0x3000);
+            } else if (func_ov015_021318a4(player, other)) {
+                if (!func_01ffed20(engine, other, line)) {
+                    MatchPlayer_SetBodyFlag(other, 0x1000);
+                    if (Random_RandA(100) < 50 || MATH_ABS(other->body->pos.y - line) > 0x20000) {
+                        MatchPlayer_SetBodyFlag(other, 0x2000);
+                    }
+                } else {
+                    MatchPlayer_ClearBodyFlag(other, 0x3000);
+                }
+            }
+        }
+    } else {
+        engine->func_020630fc();
+    }
 }
 
 extern "C" asm void func_ov087_0217b014(void)

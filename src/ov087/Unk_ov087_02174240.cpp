@@ -2,7 +2,7 @@
 #include "match/MatchEngine.hpp"
 #include "match/MatchBallPhysics.hpp"
 
-extern "C" void func_ov087_02174240(void);
+extern "C" void func_ov087_02174240(MatchEngine *engine, int team);
 extern "C" void func_ov087_02174338(void);
 extern "C" void func_ov087_0217450c(void);
 extern "C" void func_ov087_021748a4(void);
@@ -114,9 +114,9 @@ extern "C" void _fadd(void);
 extern "C" void _fsub(void);
 extern "C" void func_02080b38(void);
 extern "C" void func_02080b90(void);
-extern "C" void func_020812f4(void);
-extern "C" void func_020812fc(void);
-extern "C" void func_02081304(void);
+extern "C" u8 func_020812f4(MatchPlayer *player);
+extern "C" u8 func_020812fc(MatchPlayer *player);
+extern "C" u8 func_02081304(MatchPlayer *player);
 extern "C" void func_02083afc(void);
 extern "C" void func_02083e34(void);
 extern "C" void func_02083e54(void);
@@ -135,7 +135,7 @@ extern "C" void func_0208f294(void);
 extern "C" void func_0208f300(void);
 extern "C" void func_ov001_021280bc(void);
 extern "C" void Random_RandB(void);
-extern "C" void func_ov015_02130cb8(void);
+extern "C" MatchPlayer *func_ov015_02130cb8(int team, int slot, int a);
 extern "C" void func_ov015_021317c8(void);
 extern "C" void func_ov015_02131854(void);
 extern "C" void func_ov015_021318a4(void);
@@ -169,75 +169,38 @@ extern "C" void func_ov087_0217d034(void);
 extern "C" void func_ov087_0217d29c(void);
 extern "C" void func_ov087_0217e68c(void);
 
-extern "C" asm void func_ov087_02174240(void)
+// (for each of the team's players 1 to 11 that func_0206e100 lets through: func_0207c478 with its
+// func_020812f4/fc/04 values, one of them replaced by func_0206e018 (kind 2 with func_0206deec,
+// 3 with func_0206df08, else 1))
+extern "C" void func_ov087_02174240(MatchEngine *engine, int team)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    mov r10, r0
-    mov r9, r1
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    mov r4, #1
-    mov r11, #0
-@L_02174258:
-    mov r0, r9
-    mov r1, r4
-    mov r2, r11
-    bl func_ov015_02130cb8
-    movs r5, r0
-    beq @L_02174328
-    bl func_020812f4
-    mov r6, r0
-    mov r0, r5
-    bl func_020812fc
-    mov r7, r0
-    mov r0, r5
-    bl func_02081304
-    str r11, [sp]
-    mov r8, r0
-    mov r0, r10
-    mov r1, r9
-    mov r2, r4
-    mov r3, r11
-    bl _ZN11MatchEngine13func_0206e100Eiiii
-    cmp r0, #0
-    bne @L_02174328
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206deecEv
-    cmp r0, #0
-    mov r0, r10
-    beq @L_021742dc
-    mov r1, r9
-    mov r2, #1
-    mov r3, #2
-    bl _ZN11MatchEngine13func_0206e018Eiii
-    mov r7, r0
-    b @L_02174310
-@L_021742dc:
-    bl _ZN11MatchEngine13func_0206df08Ev
-    cmp r0, #0
-    mov r0, r10
-    mov r2, #1
-    mov r1, r9
-    beq @L_02174304
-    mov r3, #3
-    bl _ZN11MatchEngine13func_0206e018Eiii
-    mov r8, r0
-    b @L_02174310
-@L_02174304:
-    mov r3, r2
-    bl _ZN11MatchEngine13func_0206e018Eiii
-    mov r6, r0
-@L_02174310:
-    mov r0, r10
-    str r8, [sp]
-    mov r1, r5
-    mov r2, r6
-    mov r3, r7
-    bl _ZN11MatchEngine13func_0207c478EP11MatchPlayeriii
-@L_02174328:
-    add r4, r4, #1
-    cmp r4, #0xb
-    ble @L_02174258
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    int i;
+    MatchPlayer *player;
+    int a;
+    int b;
+    int c;
+
+    engine->func_0206b4a8(team);
+    for (i = 1; i <= 11; i++) {
+        player = func_ov015_02130cb8(team, i, 0);
+        if (player == NULL) {
+            continue;
+        }
+        a = func_020812f4(player);
+        b = func_020812fc(player);
+        c = func_02081304(player);
+        if (engine->func_0206e100(team, i, FALSE, 0)) {
+            continue;
+        }
+        if (engine->func_0206deec()) {
+            b = engine->func_0206e018(team, TRUE, 2);
+        } else if (engine->func_0206df08()) {
+            c = engine->func_0206e018(team, TRUE, 3);
+        } else {
+            a = engine->func_0206e018(team, TRUE, 1);
+        }
+        engine->func_0207c478(player, a, b, c);
+    }
 }
 
 extern "C" asm void func_ov087_02174338(void)
