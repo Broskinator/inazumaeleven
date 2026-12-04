@@ -36,7 +36,7 @@ extern "C" void func_ov087_0217f288(s32 arg0, s32 arg1);
 extern "C" s32 func_ov087_0217f2b0(...);
 extern "C" void func_ov087_0217f418(void);
 extern "C" MatchPlayer *func_ov087_0217f5c8(MatchEngine *engine);
-extern "C" void func_ov087_0217f69c(void);
+extern "C" BOOL func_ov087_0217f69c(MatchEngine *engine, int state, int side, u8 *data, int team, bool flag, MatchPoint *out);
 extern "C" s32 func_ov087_0217f854(...);
 extern "C" void func_ov087_0217fd64(s32 arg0);
 extern "C" void func_ov087_0217fde0(void);
@@ -2331,136 +2331,80 @@ extern "C" MatchPlayer *func_ov087_0217f5c8(MatchEngine *engine)
 }
 #pragma pop
 
-extern "C" asm void func_ov087_0217f69c(void)
+// (the point of data (MatchPoints from 8) for the match state, in out: 1, the own team's (team is
+// func_0206bf98's) or the other's; 7, by the ball's half for side too; 4 and 8, 9 or 10; 2, 3 and
+// 5, func_02078520 or func_02078560; 6, the same, or the ball with flag for the own team; FALSE
+// for the others)
+extern "C" BOOL func_ov087_0217f69c(MatchEngine *engine, int state, int side, u8 *data, int team, bool flag, MatchPoint *out)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    ldr r4, =data_020c4920
-    ldr r7, [sp, #0x28]
-    str r1, [sp]
-    mov r10, r0
-    mov r9, r2
-    mov r8, r3
-    ldr r11, [sp, #0x30]
-    ldr r4, [r4]
-    mov r5, #0
-    bl _ZN11MatchEngine13func_0206bf98Ev
-    cmp r7, r0
-    mov r6, #1
-    ldr r0, [sp]
-    movne r6, r5
-    cmp r0, #8
-    addls pc, pc, r0, lsl #2
-    b @L_0217f828
-    b @L_0217f828
-    b @L_0217f708
-    b @L_0217f800
-    b @L_0217f800
-    b @L_0217f81c
-    b @L_0217f7d8
-    b @L_0217f7a0
-    b @L_0217f718
-    b @L_0217f81c
-@L_0217f708:
-    cmp r6, #0
-    addne r5, r8, #8
-    addeq r5, r8, #0x10
-    b @L_0217f828
-@L_0217f718:
-    cmp r6, #0
-    beq @L_0217f760
-    cmp r9, #0
-    bne @L_0217f738
-    ldr r0, =data_020c4de0
-    ldr r0, [r0, #0xd4]
-    cmp r4, r0
-    blt @L_0217f750
-@L_0217f738:
-    cmp r9, #0
-    beq @L_0217f758
-    ldr r0, =data_020c4de0
-    ldr r0, [r0, #0xd4]
-    cmp r4, r0
-    blt @L_0217f758
-@L_0217f750:
-    add r5, r8, #0x28
-    b @L_0217f828
-@L_0217f758:
-    add r5, r8, #0x30
-    b @L_0217f828
-@L_0217f760:
-    cmp r9, #0
-    bne @L_0217f778
-    ldr r0, =data_020c4de0
-    ldr r0, [r0, #0xd4]
-    cmp r4, r0
-    blt @L_0217f790
-@L_0217f778:
-    cmp r9, #0
-    beq @L_0217f798
-    ldr r0, =data_020c4de0
-    ldr r0, [r0, #0xd4]
-    cmp r4, r0
-    blt @L_0217f798
-@L_0217f790:
-    add r5, r8, #0x38
-    b @L_0217f828
-@L_0217f798:
-    add r5, r8, #0x40
-    b @L_0217f828
-@L_0217f7a0:
-    cmp r6, #0
-    mov r0, r10
-    mov r1, r7
-    mov r2, r8
-    beq @L_0217f7bc
-    bl _ZN11MatchEngine13func_02078520EiPh
-    b @L_0217f7c0
-@L_0217f7bc:
-    bl _ZN11MatchEngine13func_02078560EiPh
-@L_0217f7c0:
-    mov r5, r0
-    ldrb r0, [sp, #0x2c]
-    cmp r0, #0
-    cmpne r6, #0
-    ldrne r5, =data_020c4920
-    b @L_0217f828
-@L_0217f7d8:
-    cmp r6, #0
-    mov r0, r10
-    mov r1, r7
-    mov r2, r8
-    beq @L_0217f7f4
-@L_0217f7ec:
-    bl _ZN11MatchEngine13func_02078520EiPh
-    b @L_0217f7f8
-@L_0217f7f4:
-    bl _ZN11MatchEngine13func_02078560EiPh
-@L_0217f7f8:
-    mov r5, r0
-    b @L_0217f828
-@L_0217f800:
-    cmp r6, #0
-    mov r0, r10
-    mov r1, r7
-    mov r2, r8
-    beq @L_0217f818
-    b @L_0217f7ec
-@L_0217f818:
-    b @L_0217f7f4
-@L_0217f81c:
-    add r5, r8, #0x48
-    cmp r6, #0
-    addeq r5, r8, #0x50
-@L_0217f828:
-    cmp r5, #0
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    ldr r1, [r5]
-    mov r0, #1
-    str r1, [r11]
-    ldr r1, [r5, #4]
-    str r1, [r11, #4]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    fx32 x = data_020c4920.pos.x;
+    MatchPoint *points = (MatchPoint *)data;
+    MatchPoint *point = NULL;
+    BOOL own;
+
+    own = (team == engine->func_0206bf98()) ? TRUE : FALSE;
+    switch (state) {
+    case 1:
+        if (own) {
+            point = &points[1];
+        } else {
+            point = &points[2];
+        }
+        break;
+    case 7:
+        if (own) {
+            if ((side == 0 && x < data_020c4de0.unk_d4) || (side != 0 && x >= data_020c4de0.unk_d4)) {
+                point = &points[5];
+            } else {
+                point = &points[6];
+            }
+        } else {
+            if ((side == 0 && x < data_020c4de0.unk_d4) || (side != 0 && x >= data_020c4de0.unk_d4)) {
+                point = &points[7];
+            } else {
+                point = &points[8];
+            }
+        }
+        break;
+    case 6:
+        if (own) {
+            point = engine->func_02078520(team, data);
+        } else {
+            point = engine->func_02078560(team, data);
+        }
+        if (flag && own) {
+            point = (MatchPoint *)&data_020c4920.pos;
+        }
+        break;
+    case 5:
+        if (own) {
+            point = engine->func_02078520(team, data);
+        } else {
+            point = engine->func_02078560(team, data);
+        }
+        break;
+    case 2:
+    case 3:
+        if (own) {
+            point = engine->func_02078520(team, data);
+        } else {
+            point = engine->func_02078560(team, data);
+        }
+        break;
+    case 4:
+    case 8:
+        point = &points[9];
+        if (!own) {
+            point = &points[10];
+        }
+        break;
+    }
+    if (point != NULL) {
+        out->x = point->x;
+        out->y = point->y;
+        return TRUE;
+    }
+    return FALSE;
 }
 
 extern "C" asm s32 func_ov087_0217f854(...)
