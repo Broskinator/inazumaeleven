@@ -1372,7 +1372,7 @@ extern "C" asm void func_ov087_021752ec(void)
 // itself with func_020684f0(2) (*onBall 1); with func_020684f0(1), across from it in the middle
 // of the side's area (at most half its width less 0x7000 off the middle) and half way back to
 // the line func_0206707c gives (*onBall 0); FALSE otherwise)
-// (nonmatching: the ball's position copied with both loads first (ROM: load, store, load, store))
+// (nonmatching: 5 words: the ball's position copied a word at a time; the ROM loads both words first)
 #ifdef NONMATCHING
 extern "C" BOOL func_ov087_021754d8(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall)
 {
