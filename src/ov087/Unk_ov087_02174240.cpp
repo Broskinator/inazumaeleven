@@ -15,7 +15,7 @@ extern "C" void func_ov087_021750e0(MatchEngine *engine);
 extern "C" s32 func_ov087_0217521c(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 extern "C" void func_ov087_021752b0(u8 *arg0, s32 arg1, u8 *arg2, s32 arg3);
 extern "C" void func_ov087_021752ec(void);
-extern "C" void func_ov087_021754d8(void);
+extern "C" BOOL func_ov087_021754d8(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall);
 extern "C" void func_ov087_02175678(void);
 extern "C" s32 func_ov087_02175b94(...);
 extern "C" void func_ov087_02175e28(void);
@@ -121,8 +121,8 @@ extern "C" u8 func_02081304(MatchPlayer *player);
 extern "C" void func_02083afc(void);
 extern "C" void func_02083e34(void);
 extern "C" void func_02083e54(void);
-extern "C" void func_02083e64(void);
-extern "C" void func_02083e7c(void);
+extern "C" fx32 *func_02083e64(int side);
+extern "C" fx32 *func_02083e7c(int side);     // (the side's area: x0, y0, x1, y1)
 extern "C" void func_020840b4(void);
 extern "C" void func_020841d8(void);
 extern "C" void func_020841e8(void);
@@ -138,7 +138,7 @@ extern "C" void func_ov001_021280bc(void);
 extern "C" void Random_RandB(void);
 extern "C" MatchPlayer *func_ov015_02130cb8(int team, int slot, int a);
 extern "C" void func_ov015_021317c8(void);
-extern "C" void func_ov015_02131854(void);
+extern "C" BOOL func_ov015_02131854(int a, int b);
 extern "C" void func_ov015_021318a4(void);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" void func_ov015_021319b0(void);
@@ -1368,7 +1368,73 @@ extern "C" asm void func_ov087_021752ec(void)
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
 
-extern "C" asm void func_ov087_021754d8(void)
+// (where player marks the ball's holder (one not func_ov015_02131854 with it), in out: the ball
+// itself with func_020684f0(2) (*onBall 1); with func_020684f0(1), across from it in the middle
+// of the side's area (at most half its width less 0x7000 off the middle) and half way back to
+// the line func_0206707c gives (*onBall 0); FALSE otherwise)
+// (nonmatching: the ball's position copied with both loads first (ROM: load, store, load, store))
+#ifdef NONMATCHING
+extern "C" BOOL func_ov087_021754d8(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall)
+{
+    fx32 *area2;
+    MatchPlayer *holder;
+    fx32 *area;
+    fx32 lim;
+    fx32 mid;
+    fx32 dx;
+    fx32 line;
+    int side = func_ov015_02131970(player);
+    fx32 dy;
+    fx32 e;
+
+    if (ball->unk_48 < 0 || func_ov015_02131854(ball->unk_48, player->unk_f4)) {
+        return FALSE;
+    }
+    holder = func_ov015_02130ae8(ball->unk_48);
+    if (engine->func_020684f0(2, side, (int)ball)) {
+        out->x = ball->pos.x;
+        out->y = ball->pos.y;
+        if (onBall != NULL) {
+            *onBall = TRUE;
+        }
+        return TRUE;
+    }
+    if (engine->func_020684f0(1, side, (int)ball)) {
+        area = func_02083e7c(side);
+        area2 = func_02083e64(side);
+        lim = (MATH_ABS(area[2] - area[0]) >> 1) - 0x7000;
+        if (lim < 0) {
+            lim = 0;
+        }
+        mid = (area[0] + area[2]) >> 1;
+        dx = MATH_ABS(holder->body->pos.x - mid);
+        if (holder->body->pos.x < mid) {
+            if (dx < lim) {
+                lim = dx;
+            }
+            out->x = mid - lim;
+        } else {
+            if (dx < lim) {
+                lim = dx;
+            }
+            out->x = mid + lim;
+        }
+        line = engine->func_0206707c(side, 0);
+        dy = MATH_ABS(holder->body->pos.y - line) >> 1;
+        e = area2[1] - area2[3];
+        if (dy > MATH_ABS(e)) {
+            dy = MATH_ABS(e);
+        }
+        out->y = line + func_01ffe4b4(engine, side, dy);
+        if (onBall != NULL) {
+            *onBall = FALSE;
+        }
+        return TRUE;
+    }
+    return FALSE;
+}
+#else
+extern "C" asm BOOL func_ov087_021754d8(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r9, r1
@@ -1482,6 +1548,7 @@ extern "C" asm void func_ov087_021754d8(void)
     mov r0, #0
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
 }
+#endif
 
 extern "C" asm void func_ov087_02175678(void)
 {
