@@ -2025,11 +2025,11 @@ extern "C" fx32 func_ov087_02175e28(MatchEngine *engine, MatchPlayer *player, fx
     return d;
 }
 
-// (where a player goes when the ball is not its own (func_ov087_0217521c): 2.0 from body toward
+// (where a player goes when the ball is not its own (func_ov087_0217521c): 0x20000 from body toward
 // the ball when someone else holds it more than 0x96000 away (1.5 times as far with
 // func_02078f8c and func_0206de54 for its side) and func_ov087_0217d29c lets it; else its place
 // (func_02078664) with y moved by func_ov087_02175e28, or the line func_02067014 gives when
-// func_01ffed20 holds for it, 2.0 toward the place when that is more than 0x40000 away, else
+// func_01ffed20 holds for it, 0x20000 toward the place when that is more than 0x40000 away, else
 // func_ov087_0217877c or the place; FALSE when the point is outside the field (func_02084788))
 // (nonmatching: 4 words: the ROM's umull and mla of the first move take the sine and cosine as first operand; the explicit 64-bit multiply by an fx64 length stands for whatever kept 0x20000 from being folded into shifts there, while the second move needs an fx32 length (smull))
 #ifdef NONMATCHING

@@ -51,11 +51,17 @@ struct MatchBall {
     u8 unk_5a;
     u8 unk_5b;
     u8 unk_5c;
+    volatile u8 unk_5d; // flags (read again at each test: func_ov087_0217b5bc)
 };
 
 static inline BOOL MatchBall_HasFlag(MatchBall *ball, u8 flag)
 {
     return (ball->unk_59 & flag) ? TRUE : FALSE;
+}
+
+static inline BOOL MatchBall_HasFlag5d(MatchBall *ball, u8 flag)
+{
+    return (ball->unk_5d & flag) ? TRUE : FALSE;
 }
 
 static inline BOOL MatchBall_IsHeld(MatchBall *ball)
