@@ -885,7 +885,8 @@ public:
     s32 unk_b7c;
     MatchPlayerList *unk_b80;     // (an object with a vtable)
     MatchState unk_b84;   // (unk_0: the phase)
-    u8 unk_b8c[2];
+    u8 unk_b8c;
+    s8 unk_b8d;         // (-1: none, set when a player gets the ball: func_ov087_0217b3c8)
     s8 unk_b8e;
     u8 unk_b8f;
     u8 unk_b90[2];
