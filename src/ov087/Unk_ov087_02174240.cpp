@@ -1,4 +1,6 @@
 #include "ov087/Unk_ov087_02174240.hpp"
+#include "match/MatchEngine.hpp"
+#include "match/MatchBallPhysics.hpp"
 
 extern "C" void func_ov087_02174240(void);
 extern "C" void func_ov087_02174338(void);
@@ -8,7 +10,7 @@ extern "C" void func_ov087_02174aec(void);
 extern "C" s32 func_ov087_02174d74(s32 arg0);
 extern "C" BOOL func_ov087_02174d98(s32 arg0, u8 *arg1);
 extern "C" void func_ov087_02174dc4(void);
-extern "C" void func_ov087_021750e0(void);
+extern "C" void func_ov087_021750e0(MatchEngine *engine);
 extern "C" s32 func_ov087_0217521c(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 extern "C" void func_ov087_021752b0(u8 *arg0, s32 arg1, u8 *arg2, s32 arg3);
 extern "C" void func_ov087_021752ec(void);
@@ -26,16 +28,13 @@ extern "C" void func_ov087_021769f8(void);
 extern "C" void func_ov087_02176efc(void);
 
 extern "C" char data_020c4824[];
-extern "C" char data_020c4920[];
 extern "C" char data_020c4de0[];
 extern "C" char data_020c4ebc[];
 extern "C" char data_020c4ecc[];
 extern "C" char data_020c4edc[];
 extern "C" char data_020c4eec[];
 extern "C" char data_020c4efc[];
-extern "C" char data_020e88a0[];
 extern "C" char data_020f98a0[];
-extern "C" void FX_SinCosTable_(void);
 extern "C" void MI_CpuCopy8(void);
 extern "C" void MIi_CpuCopy32(void);
 extern "C" void _ZN11MatchEngine13func_02078ff4EP11MatchPlayer(void);
@@ -105,10 +104,10 @@ extern "C" void func_01ffed20(void);
 extern "C" s32 func_01ffed54(...);
 extern "C" void func_01fff15c(void);
 extern "C" void func_01fff184(void);
-extern "C" void func_01fff198(void);
+extern "C" fx32 func_01fff198(MatchEngine *engine, fx32 x0, fx32 y0, fx32 x1, fx32 y1);
 extern "C" void func_01fff308(void);
 extern "C" void func_01fff37c(void);
-extern "C" void FX_Atan2Idx(void);
+extern "C" u16 FX_Atan2Idx(fx32 y, fx32 x);
 extern "C" void _fflt(void);
 extern "C" void _ffix(void);
 extern "C" void _fadd(void);
@@ -129,14 +128,13 @@ extern "C" void func_020841e8(void);
 extern "C" void func_02084350(void);
 extern "C" void func_02084428(void);
 extern "C" void func_02084470(void);
-extern "C" void func_02084788(void);
+extern "C" BOOL func_02084788(MatchPoint *point);
 extern "C" void func_020847b0(void);
 extern "C" void func_02084970(void);
 extern "C" void func_0208f294(void);
 extern "C" void func_0208f300(void);
 extern "C" void func_ov001_021280bc(void);
 extern "C" void Random_RandB(void);
-extern "C" void func_ov015_02130ae8(void);
 extern "C" void func_ov015_02130cb8(void);
 extern "C" void func_ov015_021317c8(void);
 extern "C" void func_ov015_02131854(void);
@@ -1179,7 +1177,64 @@ extern "C" asm void func_ov087_02174dc4(void)
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
 }
 
-extern "C" asm void func_ov087_021750e0(void)
+// (moves each player with flag 8 towards its state's point (unk_0, unk_4) at the state's speed
+// unk_14, which grows by unk_18 while it stays above 0; it stops on the point)
+// (nonmatching: 64 words: the ROM keeps the loop counter on the stack and the table index in r11, the rebuild the other way round)
+#ifdef NONMATCHING
+extern "C" void func_ov087_021750e0(MatchEngine *engine)
+{
+    MatchPlayer *player;
+    MatchPlayerBody *body;
+    MatchPlayerState *state;
+    fx32 x;
+    fx32 y;
+    fx32 tx;
+    fx32 ty;
+    fx32 speed;
+    fx32 dist;
+    int idx;
+    int i;
+
+    for (i = 0; i < 32; i++) {
+        player = func_ov015_02130ae8(i);
+        if (player == NULL) {
+            continue;
+        }
+        if (!MatchPlayer_HasFlag(player, 8) || (body = player->body) == NULL || player->state == NULL) {
+            continue;
+        }
+        if (func_02084788((MatchPoint *)player->state)) {
+            continue;
+        }
+        state = player->state;
+        x = body->pos.x;
+        y = body->pos.y;
+        speed = state->unk_14;
+        tx = state->unk_0;
+        ty = state->unk_4;
+        if (speed == 0) {
+            continue;
+        }
+        if (x == tx && y == ty) {
+            continue;
+        }
+        idx = (FX_Atan2Idx(ty - y, tx - x) >> 4) * 2;
+        dist = func_01fff198(engine, x, y, tx, ty);
+        body->pos.x = x + FX_Mul(speed, FX_SinCosTable_[idx + 1]);
+        body->pos.y = y + FX_Mul(speed, FX_SinCosTable_[idx]);
+        if (speed >= dist) {
+            body->pos.x = tx;
+            body->pos.y = ty;
+            continue;
+        }
+        speed += player->state->unk_18;
+        if (speed > 0) {
+            player->state->unk_14 = speed;
+        }
+    }
+}
+#else
+extern "C" asm void func_ov087_021750e0(MatchEngine *engine)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0xc
@@ -1263,6 +1318,7 @@ extern "C" asm void func_ov087_021750e0(void)
     add sp, sp, #0xc
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 extern "C" s32 func_ov087_0217521c(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4)
 {

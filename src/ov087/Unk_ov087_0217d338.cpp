@@ -34,7 +34,7 @@ extern "C" MatchPlayer *func_ov087_0217f1f4(MatchEngine *engine, int value);
 extern "C" void func_ov087_0217f288(s32 arg0, s32 arg1);
 extern "C" s32 func_ov087_0217f2b0(...);
 extern "C" void func_ov087_0217f418(void);
-extern "C" void func_ov087_0217f5c8(void);
+extern "C" MatchPlayer *func_ov087_0217f5c8(MatchEngine *engine);
 extern "C" void func_ov087_0217f69c(void);
 extern "C" s32 func_ov087_0217f854(...);
 extern "C" void func_ov087_0217fd64(s32 arg0);
@@ -2337,64 +2337,37 @@ extern "C" asm void func_ov087_0217f418(void)
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
 
-extern "C" asm void func_ov087_0217f5c8(void)
+// (the player of func_0206bf98's team nearest the ball (by func_ov087_02177578 with flags 0x10,
+// else 0) goes to it, facing the other half, and becomes unk_11930)
+#pragma push
+#pragma opt_propagation off
+extern "C" MatchPlayer *func_ov087_0217f5c8(MatchEngine *engine)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, lr}
-    ldr r1, =data_020c4920
-    mov r5, r0
-    ldmia r1, {r8, r9}
-    mov r7, #0
-    bl _ZN11MatchEngine13func_0206bf98Ev
-    mov r6, r0
-    mov r0, r5
-    mov r1, r8
-    mov r2, r9
-    mov r3, #0x10
-    str r6, [sp]
-    bl func_ov087_02177578
-    movs r4, r0
-    bne @L_0217f620
-    mov r0, r5
-    mov r1, r8
-    mov r2, r9
-    mov r3, r7
-    str r6, [sp]
-    bl func_ov087_02177578
-    mov r4, r0
-@L_0217f620:
-    mov r0, r5
-    mov r1, r4
-    mov r2, #0
-    bl func_ov087_0217f0cc
-    cmp r4, #0
-    beq @L_0217f680
-    ldrsh r2, [r4, #0xf4]
-    add r0, r5, #0x11000
-    ldr r1, =data_020c4de0
-    str r2, [r0, #0x930]
-    ldr r2, [r4, #0xe8]
-    ldr r0, [r1, #0xd4]
-    ldr r1, [r2]
-    mov r2, #1
-    cmp r1, r0
-    mov r0, r4
-    bge @L_0217f66c
-    mov r1, #2
-    b @L_0217f670
-@L_0217f66c:
-    mov r1, #6
-@L_0217f670:
-    bl _ZN11MatchEngine13func_0207f38cEP11MatchPlayerhi
-    ldr r1, [r4, #0xe8]
-    ldrb r0, [r1, #0x1a]
-    strb r0, [r1, #0x1b]
-@L_0217f680:
-    add r0, r5, #0x11000
-    ldr r0, [r0, #0x7bc]
-    bl _ZN15DistanceTable3213func_02062178Ev
-    mov r0, r4
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
+    fx32 x = data_020c4920.pos.x;
+    fx32 y = data_020c4920.pos.y;
+    int flags = 0;
+    int team;
+    MatchPlayer *player;
+
+    team = engine->func_0206bf98();
+    player = func_ov087_02177578(engine, x, y, 0x10, team);
+    if (player == NULL) {
+        player = func_ov087_02177578(engine, x, y, flags, team);
+    }
+    func_ov087_0217f0cc(engine, player, 0);
+    if (player != NULL) {
+        engine->unk_11930 = player->unk_f4;
+        if (player->body->pos.x < data_020c4de0.unk_d4) {
+            MatchEngine::func_0207f38c(player, 2, TRUE);
+        } else {
+            MatchEngine::func_0207f38c(player, 6, TRUE);
+        }
+        player->body->unk_1b = player->body->unk_1a;
+    }
+    engine->unk_117bc->func_02062178();
+    return player;
 }
+#pragma pop
 
 extern "C" asm void func_ov087_0217f69c(void)
 {
