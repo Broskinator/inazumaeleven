@@ -17,7 +17,7 @@ extern "C" void func_ov087_0217b1a8(void);
 extern "C" void func_ov087_0217b3c8(void);
 extern "C" void func_ov087_0217b5bc(void);
 extern "C" void func_ov087_0217b90c(u8 *arg0);
-extern "C" void func_ov087_0217b99c(void);
+extern "C" void func_ov087_0217b99c(MatchEngine *engine, MatchPlayer *player);
 extern "C" BOOL func_ov087_0217bb0c(MatchEngine *engine);
 extern "C" void func_ov087_0217bb68(void);
 extern "C" s32 func_ov087_0217bec8(s32 arg0, u8 *arg1);
@@ -163,11 +163,11 @@ extern "C" BOOL func_ov015_02131bd0(int team);
 extern "C" void func_ov015_0213a65c(void);
 extern "C" void func_ov015_0213a75c(void);
 extern "C" s32 func_ov015_0213fde4(...);
-extern "C" void func_ov015_0213ffc4(void);
+extern "C" void func_ov015_0213ffc4(MatchEngine *engine, fx32 x, fx32 y, int kind, int a, int b, int c, int d);
 extern "C" void func_ov015_02140b64(void);
 extern "C" s32 func_ov015_02140da4(...);
 extern "C" BOOL func_ov015_02140df0(MatchEngine *engine, int a);
-extern "C" void func_ov015_02140ee8(void);
+extern "C" BOOL func_ov015_02140ee8(MatchEngine *engine, fx32 height);
 extern "C" void func_ov015_02140fa4(void);
 extern "C" s32 func_ov015_02142e74(...);
 extern "C" s32 func_ov015_02143548(...);
@@ -1631,7 +1631,42 @@ extern "C" void func_ov087_0217b90c(u8 *arg0)
     ((s32 (*)(...))_ZN11MatchEngine13func_020630fcEv)(arg0);
 }
 
-extern "C" asm void func_ov087_0217b99c(void)
+// (with flag 0x40 and not func_0206c110: func_ov087_0217bfe4; with flag 0x40 and a player
+// func_ov087_0217d034 finds within 0x20000: func_01ff8ca4 (last 1) and func_ov015_0213ffc4 to
+// func_02068028's point (kind 10 when func_ov015_02140ee8 takes the ball's height, else 2);
+// otherwise func_01ff8ca4 (last 0))
+// (nonmatching: 8 words: the position's ldm comes after the index loads (as func_0206a3b8))
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
+extern "C" void func_ov087_0217b99c(MatchEngine *engine, MatchPlayer *player)
+{
+    MatchPlayerBody *body;
+    MatchPoint point;
+    int dist;
+    int found;
+
+    if (MatchPlayer_HasFlag(player, 0x40) && !engine->func_0206c110()) {
+        func_ov087_0217bfe4((s32)engine, player->unk_f4);
+        return;
+    }
+    body = player->body;
+    found = func_ov087_0217d034(engine, player->unk_f4, body->pos.x, body->pos.y, &dist, 1, player->unk_f4);
+    if (MatchPlayer_HasFlag(player, 0x40) && found >= 0 && dist < 0x20000) {
+        func_01ff8ca4(engine, player->unk_f4, 0, 1, 0, 1);
+        engine->func_02068028(player, &point, 1, 0x6e000);
+        if (func_ov015_02140ee8(engine, data_020c4920.height)) {
+            func_ov015_0213ffc4(engine, point.x, point.y, 10, engine->func_0206bfa8(), 1, 0, 0);
+        } else {
+            func_ov015_0213ffc4(engine, point.x, point.y, 2, engine->func_0206bfa8(), 1, 0, 0);
+        }
+        return;
+    }
+    func_01ff8ca4(engine, player->unk_f4, 0, 1, 0, 0);
+}
+#pragma pop
+#else
+extern "C" asm void func_ov087_0217b99c(MatchEngine *engine, MatchPlayer *player)
 {
     stmdb sp!, {r4, r5, r6, r7, lr}
     sub sp, sp, #0x1c
@@ -1728,6 +1763,7 @@ extern "C" asm void func_ov087_0217b99c(void)
     add sp, sp, #0x1c
     ldmia sp!, {r4, r5, r6, r7, pc}
 }
+#endif
 
 // (TRUE when func_0206bfa8 gives 0, the ball has no flag 1 and func_ov015_02140df0 refuses the
 // ball's unk_56)
