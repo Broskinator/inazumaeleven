@@ -74,3 +74,5 @@ func_ov087_02174aec src/ov087/Unk_ov087_02174240.cpp unk_117d6[team] read throug
 func_ov087_02176714 src/ov087/Unk_ov087_02174240.cpp registers of two call set-ups (constants in r4, body loaded first) and the segment's store order (18 words)
 func_ov087_02176074 src/ov087/Unk_ov087_02174240.cpp 4 words: umull/mla operand order of the first move (cos/sin first in the ROM)
 func_ov087_02176efc src/ov087/Unk_ov087_02174240.cpp edge tests: the ROM reloads the ball's x and the field's left edge in the second test, values in r0/r1 with no branch (104 words)
+func_ov087_0217a198 src/ov087/Unk_ov087_021772d4.cpp branch tails: the first branches' store and side test swapped (15 words)
+func_ov087_02177f28 src/ov087/Unk_ov087_021772d4.cpp flag 0x80 tested before the path stores; func_ov087_021773b4's stack argument stored last (25 words)

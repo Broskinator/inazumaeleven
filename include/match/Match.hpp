@@ -16,6 +16,16 @@ typedef struct {
     MatchPoint b;
 } MatchSegment;
 
+// Sets a segment {x0, y0, x1, y1} (its arguments are read right to left, as the ROM loads them:
+// func_ov087_02176efc, func_ov087_02177f28)
+static inline void MatchSegment_Set(fx32 *seg, fx32 x0, fx32 y0, fx32 x1, fx32 y1)
+{
+    seg[0] = x0;
+    seg[1] = y0;
+    seg[2] = x1;
+    seg[3] = y1;
+}
+
 // The ball (data_020c4920)
 struct MatchBall {
     VecFx32 pos;        // 0x00

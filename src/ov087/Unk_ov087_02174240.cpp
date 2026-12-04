@@ -3169,15 +3169,6 @@ extern "C" asm void func_ov087_021769f8(void)
 // when it crosses none))
 // (nonmatching: 104 words: the ROM reads the ball's x and the field's left edge again in the second edge test and keeps the first test's values in r0/r1 (no branch); the casts are what made the first test reload the previous x)
 #ifdef NONMATCHING
-// (sets a segment {x0, y0, x1, y1})
-static inline void Unk_SetSegment(fx32 *seg, fx32 x0, fx32 y0, fx32 x1, fx32 y1)
-{
-    seg[0] = x0;
-    seg[1] = y0;
-    seg[2] = x1;
-    seg[3] = y1;
-}
-
 extern "C" BOOL func_ov087_02176efc(MatchEngine *engine, MatchPoint *out, MatchBall *ball, BOOL corner)
 {
     fx32 *area;
@@ -3201,11 +3192,11 @@ extern "C" BOOL func_ov087_02176efc(MatchEngine *engine, MatchPoint *out, MatchB
         out->x = rect[0];
         return TRUE;
     }
-    Unk_SetSegment(path, ball->pos.x, ball->pos.y, ball->prevPos.x, ball->prevPos.y);
+    MatchSegment_Set(path, ball->pos.x, ball->pos.y, ball->prevPos.x, ball->prevPos.y);
     func_020836b4(path, MATH_ABS(rect[0] - rect[2]) >> 1);
     area = func_02083e7c(1);
     if (y < area[3] && engine->func_0206de54(1)) {
-        Unk_SetSegment(line, area[0], area[3], area[2], area[3]);
+        MatchSegment_Set(line, area[0], area[3], area[2], area[3]);
         if (func_02083afc(line, path, out)) {
             out->y = area[3] - 1;
             return TRUE;
@@ -3222,7 +3213,7 @@ extern "C" BOOL func_ov087_02176efc(MatchEngine *engine, MatchPoint *out, MatchB
     }
     area = func_02083e7c(0);
     if (y > area[1] && engine->func_0206de54(0)) {
-        Unk_SetSegment(line, area[0], area[1], area[2], area[1]);
+        MatchSegment_Set(line, area[0], area[1], area[2], area[1]);
         if (func_02083afc(line, path, out)) {
             out->y = area[1] + 1;
             return TRUE;
@@ -3238,7 +3229,7 @@ extern "C" BOOL func_ov087_02176efc(MatchEngine *engine, MatchPoint *out, MatchB
         }
     }
     if (x < rect[0]) {
-        Unk_SetSegment(line, rect[0], rect[1], rect[0], rect[3]);
+        MatchSegment_Set(line, rect[0], rect[1], rect[0], rect[3]);
         if (func_02083afc(line, path, out)) {
             out->x = rect[0] - 1;
             return TRUE;
@@ -3246,14 +3237,14 @@ extern "C" BOOL func_ov087_02176efc(MatchEngine *engine, MatchPoint *out, MatchB
         x = rect[0] - 1;
     }
     if (x > rect[2]) {
-        Unk_SetSegment(line, rect[2], rect[1], rect[2], rect[3]);
+        MatchSegment_Set(line, rect[2], rect[1], rect[2], rect[3]);
         if (func_02083afc(line, path, out)) {
             return TRUE;
         }
         x = rect[2] + 1;
     }
     if (y < rect[1]) {
-        Unk_SetSegment(line, rect[0], rect[1], rect[2], rect[1]);
+        MatchSegment_Set(line, rect[0], rect[1], rect[2], rect[1]);
         if (func_02083afc(line, path, out)) {
             out->y = rect[1] - 1;
             return TRUE;
@@ -3261,7 +3252,7 @@ extern "C" BOOL func_ov087_02176efc(MatchEngine *engine, MatchPoint *out, MatchB
         y = rect[1] - 1;
     }
     if (y > rect[3]) {
-        Unk_SetSegment(line, rect[0], rect[3], rect[2], rect[3]);
+        MatchSegment_Set(line, rect[0], rect[3], rect[2], rect[3]);
         if (func_02083afc(line, path, out)) {
             out->y = rect[3] + 1;
             return TRUE;
