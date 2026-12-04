@@ -13,7 +13,7 @@ struct UnkEntry_0217853c {
 };
 
 extern "C" BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out);
-extern "C" void func_ov087_021773b4(void);
+extern "C" BOOL func_ov087_021773b4(MatchEngine *engine, fx32 *segment, fx32 x, fx32 y, MatchPoint *out);
 extern "C" MatchPlayer *func_ov087_021774bc(MatchEngine *engine, fx32 x, fx32 y, int flags, MatchPlayer *self, fx32 *dist);
 extern "C" MatchPlayer *func_ov087_02177578(MatchEngine *engine, fx32 x, fx32 y, int flags, int team);
 extern "C" void func_ov087_02177634(void);
@@ -28,7 +28,7 @@ extern "C" void func_ov087_02178c34(void);
 extern "C" void func_ov087_021790a4(void);
 extern "C" void func_ov087_021795f8(void);
 extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair);
-extern "C" void func_ov087_02179b18(void);
+extern "C" int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player);
 extern "C" s32 func_ov087_02179c08(s32 arg0, s32 arg1);
 extern "C" s32 func_ov087_02179c3c(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 extern "C" s32 func_ov087_02179c8c(s32 arg0, s32 arg1, s32 arg2, u8 *arg3);
@@ -80,7 +80,7 @@ extern "C" void func_01fff15c(void);
 extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
 extern "C" void FX_Div(void);
 extern "C" void FX_Sqrt(void);
-extern "C" void FX_Atan2Idx(void);
+extern "C" u16 FX_Atan2Idx(fx32 y, fx32 x);
 extern "C" void _s32_div_f(void);
 extern "C" s32 func_02080b00(...);
 extern "C" s32 func_02080b38(...);
@@ -94,7 +94,7 @@ extern "C" void func_02083e94(void);
 extern "C" void func_020840b4(void);
 extern "C" void func_02084100(void);
 extern "C" void func_02084188(void);
-extern "C" void func_020841d8(void);
+extern "C" void func_020841d8(MatchPoint *point);
 extern "C" void func_020842b0(void);
 extern "C" void func_02084350(void);
 extern "C" void func_02084470(void);
@@ -110,7 +110,7 @@ extern "C" void Random_RandA(void);
 extern "C" s32 Random_RandB(...);
 extern "C" void func_ov015_0213178c(void);
 extern "C" s32 func_ov015_02131854(...);
-extern "C" void func_ov015_021318a4(void);
+extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" void func_ov015_02131970(void);
 extern "C" void func_ov015_02140da4(void);
 extern "C" void func_ov015_02140e24(void);
@@ -238,73 +238,30 @@ extern "C" asm BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out)
 }
 #endif
 
-extern "C" asm void func_ov087_021773b4(void)
+// (where the segment crosses the line 2 units each side of (x, y) at right angles to it, in out
+// (UnkClass_0208351c::func_020838d0); FALSE for a segment of no length)
+extern "C" BOOL func_ov087_021773b4(MatchEngine *engine, fx32 *segment, fx32 x, fx32 y, MatchPoint *out)
 {
-    stmdb sp!, {r4, r5, r6, lr}
-    sub sp, sp, #0x10
-    ldr r0, [sp, #0x20]
-    mov r6, r1
-    mov r5, r2
-    mov r4, r3
-    bl func_020841d8
-    ldr r12, [r6, #8]
-    ldr r3, [r6]
-    cmp r3, r12
-    ldreq r1, [r6, #4]
-    ldreq r0, [r6, #0xc]
-    cmpeq r1, r0
-    addeq sp, sp, #0x10
-    moveq r0, #0
-    ldmeqia sp!, {r4, r5, r6, pc}
-    ldr r2, [r6, #0xc]
-    ldr r0, [r6, #4]
-    sub r1, r12, r3
-    sub r0, r2, r0
-    bl FX_Atan2Idx
-    add r0, r0, #0x4000
-    mov r0, r0, lsl #0x10
-    mov r0, r0, lsr #0x10
-    mov r0, r0, asr #4
-    mov r3, r0, lsl #1
-    add r0, r3, #1
-    mov r2, r0, lsl #1
-    ldr r1, =FX_SinCosTable_
-    mov r0, r3, lsl #1
-    ldrsh r3, [r1, r2]
-    ldrsh r2, [r1, r0]
-    mov r0, #0x800
-    mov r1, r3, asr #0x1f
-    mov r12, r1, lsl #0x11
-    mov r1, r2, asr #0x1f
-    mov r1, r1, lsl #0x11
-    adds lr, r0, r3, lsl #17
-    orr r12, r12, r3, lsr #15
-    adc r12, r12, #0
-    adds r3, r0, r2, lsl #17
-    orr r1, r1, r2, lsr #15
-    mov r2, lr, lsr #0xc
-    orr r2, r2, r12, lsl #20
-    sub r0, r5, r2
-    add r5, r5, r2
-    str r0, [sp]
-    adc r1, r1, #0
-    mov r2, r3, lsr #0xc
-    orr r2, r2, r1, lsl #20
-    sub r12, r4, r2
-    add r3, r4, r2
-    ldr r2, [sp, #0x20]
-    add r1, sp, #0
-    mov r0, r6
-    str r12, [sp, #4]
-    str r5, [sp, #8]
-    str r3, [sp, #0xc]
-    mov r4, #0
-    bl _ZN17UnkClass_0208351c13func_020838d0EPlS0_P10MatchPoint
-    cmp r0, #0
-    moveq r0, r4
-    movne r0, #1
-    add sp, sp, #0x10
-    ldmia sp!, {r4, r5, r6, pc}
+    fx32 line[4];
+    u16 angle;
+    fx32 dx;
+    fx32 dy;
+
+    func_020841d8(out);
+    if (segment[0] == segment[2] && segment[1] == segment[3]) {
+        return FALSE;
+    }
+    angle = FX_Atan2Idx(segment[3] - segment[1], segment[2] - segment[0]) + 0x4000;
+    dx = FX_Mul(FX_CosIdx(angle >> 4), 0x20000);
+    dy = FX_Mul(FX_SinIdx(angle >> 4), 0x20000);
+    line[0] = x - dx;
+    line[1] = y - dy;
+    line[2] = x + dx;
+    line[3] = y + dy;
+    if (!UnkClass_0208351c::func_020838d0(segment, line, out)) {
+        return FALSE;
+    }
+    return TRUE;
 }
 
 // (the player nearest (x, y) that func_02079f98 does not rule out (flags, self); its distance
@@ -2989,7 +2946,55 @@ extern "C" asm int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player,
 }
 #endif
 
-extern "C" asm void func_ov087_02179b18(void)
+static inline BOOL Move_IsKind56(u8 *move)
+{
+    return (move[0] == 5 || move[0] == 6) ? TRUE : FALSE;
+}
+
+static inline BOOL Move_IsKind567(u8 *move)
+{
+    return (Move_IsKind56(move) || move[0] == 7) ? TRUE : FALSE;
+}
+
+static inline BOOL Move_IsKind5678(u8 *move)
+{
+    return (Move_IsKind567(move) || move[0] == 8) ? TRUE : FALSE;
+}
+
+// (9 without a func_ov015_02143664 pair or when its player is on player's side (by
+// func_ov015_021318a4) and the ball's unk_58 is 0; 0 with the ball's flag 1; 1 for a move of
+// kind 5 to 8; otherwise 0 with the ball's unk_58, else 3)
+// (nonmatching: 4 words: the ROM sets the 5-or-6 test like the outer ones (1, then movne #0), the rebuild with moveq/movne)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
+extern "C" int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player)
+{
+    UnkPair_020621b4 *pair;
+    u8 *move;
+    MatchPlayer *other;
+
+    pair = func_ov015_02143664(engine);
+    if (pair == NULL) {
+        return 9;
+    }
+    move = engine->func_020739cc(pair->unk_8);
+    other = func_ov015_02130ae8(pair->unk_c);
+    if (MatchBall_HasFlag(&data_020c4920, 1)) {
+        return 0;
+    }
+    if (other != NULL && func_ov015_021318a4(other, player)) {
+        if (data_020c4920.unk_58 == 0) {
+            return 9;
+        }
+    } else if (Move_IsKind5678(move)) {
+        return 1;
+    }
+    return data_020c4920.unk_58 != 0 ? 0 : 3;
+}
+#pragma pop
+#else
+extern "C" asm int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player)
 {
     stmdb sp!, {r4, r5, r6, lr}
     mov r5, r0
@@ -3055,6 +3060,7 @@ extern "C" asm void func_ov087_02179b18(void)
     moveq r0, #3
     ldmia sp!, {r4, r5, r6, pc}
 }
+#endif
 
 extern "C" s32 func_ov087_02179c08(s32 arg0, s32 arg1)
 {
