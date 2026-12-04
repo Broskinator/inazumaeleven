@@ -14,7 +14,7 @@ extern "C" void func_ov087_0217adf8(s32 arg0);
 extern "C" void func_ov087_0217ae40(u8 *arg0, s32 arg1);
 extern "C" void func_ov087_0217aed8(MatchEngine *engine, MatchPlayer *player, int value);
 extern "C" void func_ov087_0217b014(MatchEngine *engine, int team, MatchPlayer *player, MatchBall *ball);
-extern "C" void func_ov087_0217b1a8(void);
+extern "C" void func_ov087_0217b1a8(MatchEngine *engine, int team, MatchPlayer *player, MatchBall *ball, int kind);
 extern "C" void func_ov087_0217b3c8(void);
 extern "C" void func_ov087_0217b5bc(void);
 extern "C" void func_ov087_0217b90c(u8 *arg0);
@@ -181,7 +181,7 @@ extern "C" void func_ov087_02177a10(void);
 extern "C" BOOL func_ov087_02179c08(MatchEngine *engine, int kind);
 extern "C" BOOL func_ov087_02179f54(MatchEngine *engine, MatchPlayer *a, MatchPlayer *b, int c);
 extern "C" s32 func_ov087_0217da24(...);
-extern "C" void func_ov087_0217dfbc(void);
+extern "C" void func_ov087_0217dfbc(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217e70c(void);
 extern "C" void func_ov087_0217e720(void);
 extern "C" int func_ov087_02180788(MatchEngine *engine, MatchPlayer *player, int a);
@@ -1033,7 +1033,75 @@ extern "C" asm void func_ov087_0217b014(MatchEngine *engine, int team, MatchPlay
 }
 #endif
 
-extern "C" asm void func_ov087_0217b1a8(void)
+// (unless func_ov015_02140da4 takes kind or, for the player's own team, func_02062d74: the
+// nearest of team's players (not func_02080b38, func_02078fa4 (kept: func_ov087_0217dfbc), of
+// the player's unit unless func_ov015_02140df0, or func_02084870) func_ov087_02177634 gives a
+// point for goes there: action 0x10 on the player's own team, else 0x33 (state unk_89 8 or
+// more or action 0x33 already) or 0x11)
+// (nonmatching: 32 words: as func_ov087_0217b014, the ROM reloads state and compares unk_89 signed (bge); unit and best in the other registers)
+#ifdef NONMATCHING
+extern "C" void func_ov087_0217b1a8(MatchEngine *engine, int team, MatchPlayer *player, MatchBall *ball, int kind)
+{
+    MatchPlayer *other;
+    u16 unit = player->unk_42;
+    int i;
+    MatchPlayer *keeper = NULL;
+    fx32 best = 0x7FFFFFFF;
+    int index = -1;
+    BOOL own;
+    MatchPoint point;
+    fx32 dist;
+
+    if (team == func_02080b90(player)) {
+        own = TRUE;
+    } else {
+        own = FALSE;
+    }
+    if (func_ov015_02140da4(engine, kind)) {
+        return;
+    }
+    if (own && engine->func_02062d74(team, player->unk_f4)) {
+        return;
+    }
+    for (i = 0; i < 11; i++) {
+        other = engine->func_02079e90(team, i);
+        if (other == NULL || func_02080b38(other)) {
+            continue;
+        }
+        if (engine->func_02078fa4(other)) {
+            keeper = other;
+            continue;
+        }
+        if (unit == other->unk_42 && !func_ov015_02140df0(engine, kind)) {
+            continue;
+        }
+        if (func_02084870(other)) {
+            continue;
+        }
+        if (func_ov087_02177634(engine, ball, other, &point, &dist, 1) && dist < best) {
+            index = other->unk_f4;
+            best = dist;
+        }
+    }
+    if (keeper != NULL && !func_02080b38(keeper)) {
+        func_ov087_0217dfbc(engine, keeper);
+    }
+    other = func_ov015_02130ae8(index);
+    if (other == NULL) {
+        return;
+    }
+    if (own) {
+        engine->func_020654cc(other, 0x10, -1, &point, NULL, 0);
+        return;
+    }
+    if (other->state->unk_89 >= 8 || other->state->unk_1c == 0x33) {
+        engine->func_020654cc(other, 0x33, -1, &point, NULL, 0);
+    } else {
+        engine->func_020654cc(other, 0x11, -1, &point, NULL, 0);
+    }
+}
+#else
+extern "C" asm void func_ov087_0217b1a8(MatchEngine *engine, int team, MatchPlayer *player, MatchBall *ball, int kind)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x24
@@ -1180,6 +1248,7 @@ extern "C" asm void func_ov087_0217b1a8(void)
     add sp, sp, #0x24
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 extern "C" asm void func_ov087_0217b3c8(void)
 {

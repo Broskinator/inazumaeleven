@@ -4,7 +4,7 @@
 #include "nitro/math.h"
 
 extern "C" void func_ov087_02174240(MatchEngine *engine, int team);
-extern "C" void func_ov087_02174338(void);
+extern "C" BOOL func_ov087_02174338(MatchEngine *engine, MatchPlayer **winner, MatchPlayer **loser, MatchPlayer *a, MatchPlayer *b, int index);
 extern "C" void func_ov087_0217450c(void);
 extern "C" void func_ov087_021748a4(void);
 extern "C" void func_ov087_02174aec(void);
@@ -113,7 +113,7 @@ extern "C" void _fflt(void);
 extern "C" void _ffix(void);
 extern "C" void _fadd(void);
 extern "C" void _fsub(void);
-extern "C" void func_02080b38(void);
+extern "C" BOOL func_02080b38(MatchPlayer *player);
 extern "C" int func_02080b90(MatchPlayer *player);
 extern "C" u8 func_020812f4(MatchPlayer *player);
 extern "C" u8 func_020812fc(MatchPlayer *player);
@@ -204,135 +204,47 @@ extern "C" void func_ov087_02174240(MatchEngine *engine, int team)
     }
 }
 
-extern "C" asm void func_ov087_02174338(void)
+// (which of a and b wins a contest with the player of that index: the one there is (not
+// func_02080b38), else the one with flag 0x80 on a team func_0206de34 takes, else the higher
+// func_0207f3e0, else the higher func_02078800 (TRUE when func_ov015_021318a4 pairs it with the
+// player), b on a tie; FALSE without either)
+extern "C" BOOL func_ov087_02174338(MatchEngine *engine, MatchPlayer **winner, MatchPlayer **loser, MatchPlayer *a, MatchPlayer *b, int index)
 {
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
-    mov r9, r0
-    ldr r0, [sp, #0x24]
-    mov r6, r3
-    mov r8, r1
-    mov r7, r2
-    ldr r5, [sp, #0x20]
-    bl func_ov015_02130ae8
-    mov r4, r0
-    cmp r6, #0
-    beq @L_02174374
-    mov r0, r6
-    bl func_02080b38
-    cmp r0, #0
-    beq @L_02174394
-@L_02174374:
-    cmp r5, #0
-    beq @L_0217438c
-    mov r0, r5
-    bl func_02080b38
-    cmp r0, #0
-    beq @L_02174394
-@L_0217438c:
-    mov r0, #0
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_02174394:
-    cmp r6, #0
-    beq @L_021743ac
-    mov r0, r6
-    bl func_02080b38
-    cmp r0, #0
-    beq @L_021743b8
-@L_021743ac:
-    str r5, [r8]
-    str r6, [r7]
-    b @L_02174504
-@L_021743b8:
-    cmp r5, #0
-    beq @L_021743d0
-    mov r0, r5
-    bl func_02080b38
-    cmp r0, #0
-    beq @L_021743dc
-@L_021743d0:
-    str r6, [r8]
-    str r5, [r7]
-    b @L_02174504
-@L_021743dc:
-    mov r0, r6
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206de34Ei
-    cmp r0, #0
-    beq @L_02174418
-    ldrh r0, [r6, #0xf0]
-    tst r0, #0x80
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    strne r6, [r8]
-    strne r5, [r7]
-    bne @L_02174504
-@L_02174418:
-    mov r0, r5
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206de34Ei
-    cmp r0, #0
-    beq @L_02174454
-    ldrh r0, [r5, #0xf0]
-    tst r0, #0x80
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    strne r5, [r8]
-    strne r6, [r7]
-    bne @L_02174504
-@L_02174454:
-    mov r0, r6
-    bl _ZN11MatchEngine13func_0207f3e0EP11MatchPlayer
-    mov r10, r0
-    mov r0, r5
-    bl _ZN11MatchEngine13func_0207f3e0EP11MatchPlayer
-    cmp r10, r0
-    strgt r6, [r8]
-    strgt r5, [r7]
-    bgt @L_02174504
-    mov r0, r5
-    bl _ZN11MatchEngine13func_0207f3e0EP11MatchPlayer
-    mov r10, r0
-    mov r0, r6
-    bl _ZN11MatchEngine13func_0207f3e0EP11MatchPlayer
-    cmp r10, r0
-    strgt r5, [r8]
-    strgt r6, [r7]
-    bgt @L_02174504
-    mov r0, r6
-    mov r1, r4
-    bl func_ov015_021318a4
-    cmp r0, #0
-    mov r2, #1
-    moveq r2, #0
-    mov r0, r9
-    mov r1, r6
-    mov r3, r5
-    bl _ZN11MatchEngine13func_02078800Eiii
-    mov r10, r0
-    mov r0, r5
-    mov r1, r4
-    bl func_ov015_021318a4
-    cmp r0, #0
-    mov r2, #1
-    moveq r2, #0
-    mov r0, r9
-    mov r1, r5
-    mov r3, r6
-    bl _ZN11MatchEngine13func_02078800Eiii
-    cmp r10, r0
-    strgt r6, [r8]
-    strgt r5, [r7]
-    strle r5, [r8]
-    strle r6, [r7]
-@L_02174504:
-    mov r0, #1
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
+    MatchPlayer *player = func_ov015_02130ae8(index);
+    int value;
+
+    if ((a == NULL || func_02080b38(a)) && (b == NULL || func_02080b38(b))) {
+        return FALSE;
+    }
+    if (a == NULL || func_02080b38(a)) {
+        *winner = b;
+        *loser = a;
+    } else if (b == NULL || func_02080b38(b)) {
+        *winner = a;
+        *loser = b;
+    } else if (engine->func_0206de34(func_02080b90(a)) && MatchPlayer_HasFlag(a, 0x80)) {
+        *winner = a;
+        *loser = b;
+    } else if (engine->func_0206de34(func_02080b90(b)) && MatchPlayer_HasFlag(b, 0x80)) {
+        *winner = b;
+        *loser = a;
+    } else if (MatchEngine::func_0207f3e0(a) > MatchEngine::func_0207f3e0(b)) {
+        *winner = a;
+        *loser = b;
+    } else if (MatchEngine::func_0207f3e0(b) > MatchEngine::func_0207f3e0(a)) {
+        *winner = b;
+        *loser = a;
+    } else {
+        value = engine->func_02078800((int)a, func_ov015_021318a4(a, player) ? TRUE : FALSE, (int)b);
+        if (value > engine->func_02078800((int)b, func_ov015_021318a4(b, player) ? TRUE : FALSE, (int)a)) {
+            *winner = a;
+            *loser = b;
+        } else {
+            *winner = b;
+            *loser = a;
+        }
+    }
+    return TRUE;
 }
 
 extern "C" asm void func_ov087_0217450c(void)
