@@ -861,7 +861,8 @@ public:
 
     void *vtable;
     MatchSegment unk_4[6];     // (areas of the field, see func_0206c180)
-    u8 unk_64[0x74 - 0x64];
+    u8 unk_64[0x6C - 0x64];
+    MatchPoint unk_6c;  // (where a set piece is taken: func_ov087_0217a640)
     u8 unk_74[5][8];
     u8 unk_9c[2][8];
     MatchPoint unk_ac[22];     // (per player)

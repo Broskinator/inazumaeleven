@@ -6,7 +6,7 @@
 
 extern "C" BOOL func_ov087_0217a324(MatchEngine *engine, int kind, MatchPlayer *player);
 extern "C" void func_ov087_0217a538(MatchEngine *engine, MatchPlayer *player);
-extern "C" void func_ov087_0217a640(void);
+extern "C" BOOL func_ov087_0217a640(MatchEngine *engine, int kicker, int receiver, u32 flags, u32 flags2, int kind);
 extern "C" s16 func_ov087_0217a7e8(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217a858(void);
 extern "C" void func_ov087_0217aba0(void);
@@ -140,7 +140,7 @@ extern "C" s32 func_0208130c(MatchPlayer *player, s32 a);
 extern "C" void func_020813a8(MatchPlayer *player, s32 value, s32 a);
 extern "C" s32 func_02083e34(...);
 extern "C" int func_02083e54(MatchPlayer *player);
-extern "C" void func_02083e64(void);
+extern "C" fx32 *func_02083e64(int side);
 extern "C" void func_020841c8(void);
 extern "C" s32 func_020841d8(...);
 extern "C" void func_020842b0(void);
@@ -153,10 +153,10 @@ extern "C" u32 Random_RandA(u32 max);
 extern "C" void Random_RandB(void);
 extern "C" void func_ov015_02131704(int a);
 extern "C" BOOL func_ov015_0213178c(void);
-extern "C" void func_ov015_021317c8(void);
+extern "C" BOOL func_ov015_021317c8(void);
 extern "C" BOOL func_ov015_02131854(int a, int b);
 extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
-extern "C" void func_ov015_02131970(void);
+extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" void func_ov015_02131994(void);
 extern "C" int func_ov015_021319b0(MatchPlayer *player);
 extern "C" int func_ov015_021319bc(void);
@@ -307,118 +307,65 @@ extern "C" void func_ov087_0217a538(MatchEngine *engine, MatchPlayer *player)
     func_ov087_02180ae0(engine);
 }
 
-extern "C" asm void func_ov087_0217a640(void)
+// (starts a set piece of kind (2 becomes 3 by func_02068548) taken by player index kicker to
+// receiver from the receiver's place (else the kicker's; for kind 1 by func_02068590 on the
+// side's line of func_02083e64), unless func_0206ace8, not func_0206ef4c, func_ov015_021317c8,
+// one already started (unk_118a7) or func_0206bfa8; flags2 becomes 1 without the list's
+// seventh function, with the kicker's flag 0x80 or func_0207ad74 at most 7)
+extern "C" BOOL func_ov087_0217a640(MatchEngine *engine, int kicker, int receiver, u32 flags, u32 flags2, int kind)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    ldr r7, [sp, #0x2c]
-    mov r10, r0
-    mov r9, r1
-    mov r8, r2
-    mov r11, r3
-    bl _ZN11MatchEngine13func_0206ace8Ev
-    cmp r0, #0
-    movne r0, #0
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    add r0, r10, #0x22c
-    bl _ZN10MatchRules13func_0206ef4cEv
-    cmp r0, #0
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    bl func_ov015_021317c8
-    cmp r0, #0
-    movne r0, #0
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    add r0, r10, #0x11800
-    ldrsb r0, [r0, #0xa7]
-    cmp r0, #0
-    movge r0, #0
-    ldmgeia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206bfa8Ev
-    cmp r0, #0
-    movne r0, #0
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r0, r9
-    bl func_ov015_02130ae8
-    mov r4, r0
-    mov r0, r8
-    bl func_ov015_02130ae8
-    mov r5, r0
-    ldr r0, [r10, #0xb80]
-    ldr r1, [r0]
-    ldr r1, [r1, #0x1c]
-    blx r1
-    cmp r0, #0
-    beq @L_0217a718
-    ldrh r0, [r4, #0xf0]
-    tst r0, #0x80
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    bne @L_0217a718
-    mov r0, r4
-    bl func_ov015_021319b0
-    mov r1, r0
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0207ad74Ei
-    cmp r0, #7
-    bgt @L_0217a720
-@L_0217a718:
-    mov r0, #1
-    str r0, [sp, #0x28]
-@L_0217a720:
-    mov r0, r4
-    bl func_ov015_02131970
-    mov r6, r0
-    cmp r5, #0
-    ldrne r0, [r5, #0xe8]
-    mov r1, r6
-    ldrne r0, [r0]
-    add r2, r10, #0x6c
-    strne r0, [r10, #0x6c]
-    ldrne r0, [r5, #0xe8]
-    ldreq r0, [r4, #0xe8]
-    ldreq r0, [r0]
-    streq r0, [r10, #0x6c]
-    ldreq r0, [r4, #0xe8]
-    ldr r0, [r0, #4]
-    str r0, [r10, #0x70]
-    mov r0, r10
-    bl _ZN11MatchEngine13func_02068548Eii
-    cmp r0, #0
-    beq @L_0217a778
-    cmp r7, #2
-    moveq r7, #3
-@L_0217a778:
-    mov r0, r10
-    mov r1, r6
-    add r2, r10, #0x6c
-    bl _ZN11MatchEngine13func_02068590Eii
-    cmp r0, #0
-    beq @L_0217a7b4
-    mov r0, r6
-    bl func_02083e64
-    cmp r7, #1
-    bne @L_0217a7b4
-    cmp r6, #0
-    ldreq r0, [r0, #4]
-    streq r0, [r10, #0x70]
-    ldrne r0, [r0, #0xc]
-    strne r0, [r10, #0x70]
-@L_0217a7b4:
-    add r2, r10, #0x11000
-    mov r0, r10
-    mov r1, r11
-    strb r9, [r2, #0x8a7]
-    strb r8, [r2, #0x8a8]
-    bl _ZN11MatchEngine13func_0206c864Em
-    ldr r1, [sp, #0x28]
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206c890Em
-    add r0, r10, #0x11000
-    str r7, [r0, #0x8b4]
-    mov r0, #1
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    MatchPlayer *from;
+    MatchPlayer *to;
+    int side;
+
+    if (engine->func_0206ace8()) {
+        return FALSE;
+    }
+    if (!engine->rules.func_0206ef4c()) {
+        return FALSE;
+    }
+    if (func_ov015_021317c8()) {
+        return FALSE;
+    }
+    if (engine->unk_118a7 >= 0) {
+        return FALSE;
+    }
+    if (engine->func_0206bfa8()) {
+        return FALSE;
+    }
+    from = func_ov015_02130ae8(kicker);
+    to = func_ov015_02130ae8(receiver);
+    if (!((BOOL (*)(MatchPlayerList *))engine->unk_b80->vtable[7])(engine->unk_b80) || MatchPlayer_HasFlag(from, 0x80) || engine->func_0207ad74(func_ov015_021319b0(from)) <= 7) {
+        flags2 = 1;
+    }
+    side = func_ov015_02131970(from);
+    if (to != NULL) {
+        engine->unk_6c.x = to->body->pos.x;
+        engine->unk_6c.y = to->body->pos.y;
+    } else {
+        engine->unk_6c.x = from->body->pos.x;
+        engine->unk_6c.y = from->body->pos.y;
+    }
+    if (engine->func_02068548(side, (int)&engine->unk_6c) && kind == 2) {
+        kind = 3;
+    }
+    if (engine->func_02068590(side, (int)&engine->unk_6c)) {
+        fx32 *area = func_02083e64(side);
+
+        if (kind == 1) {
+            if (side == 0) {
+                engine->unk_6c.y = area[1];
+            } else {
+                engine->unk_6c.y = area[3];
+            }
+        }
+    }
+    engine->unk_118a7 = kicker;
+    engine->unk_118a8 = receiver;
+    engine->func_0206c864(flags);
+    engine->func_0206c890(flags2);
+    engine->unk_118b4 = kind;
+    return TRUE;
 }
 
 // (30 percent of what unitcalc row 0x1F leaves of 100 (func_02069394), at most 0x7FFF; 0 below
