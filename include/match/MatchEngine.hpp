@@ -730,9 +730,9 @@ public:
     void func_02079dd8(u8 *order);
     MatchPlayer *func_02079e90(int team, int i);
     MatchPlayer *func_02079ea0(int team, int value, int kind);
-    int func_02079f20(int a, int flags, int b);
-    int func_02079f30(int a, int flags, int b);
-    int func_02079f40(int a, int flags, int b);
+    int func_02079f20(MatchPlayer *self, int flags);
+    int func_02079f30(MatchPlayer *self, int flags);
+    int func_02079f40(MatchPlayer *self, int flags);     // (how many players func_02079f98 lets through)
     BOOL func_02079f98(MatchPlayer *player, int flags, MatchPlayer *other);
     BOOL func_0207a144(MatchPlayer *player, u32 flags, MatchPlayer *other, u8 *info);
     MatchPlayer *func_0207a2a8(int team);

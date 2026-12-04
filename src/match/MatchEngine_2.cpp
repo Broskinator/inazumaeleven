@@ -258,7 +258,7 @@ extern "C" void _ZN11MatchEngine13func_020791ccEii(void);     // (for the asm fu
 extern "C" void _ZN11MatchEngine13func_0207922cEP11MatchPlayerll(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02079d2cEi(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02079e90Eii(void);     // (for the asm functions)
-extern "C" void _ZN11MatchEngine13func_02079f40Eiii(void);     // (for the asm functions)
+extern "C" void _ZN11MatchEngine13func_02079f40EP11MatchPlayeri(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_02079f98EP11MatchPlayeriS1_(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine13func_0207a350EP11MatchPlayer(void);     // (for the asm functions)
 extern "C" void _ZN11MatchEngine11GetTeamInfoEi(void);     // (for the asm functions)
@@ -10385,17 +10385,17 @@ MatchPlayer *MatchEngine::func_02079ea0(int team, int value, int kind)
     return NULL;
 }
 
-int MatchEngine::func_02079f20(int a, int flags, int b)
+int MatchEngine::func_02079f20(MatchPlayer *self, int flags)
 {
-    return func_02079f40(a, flags | 0x20000, b);
+    return func_02079f40(self, flags | 0x20000);
 }
 
-int MatchEngine::func_02079f30(int a, int flags, int b)
+int MatchEngine::func_02079f30(MatchPlayer *self, int flags)
 {
-    return func_02079f40(a, flags | 0x20000, b);
+    return func_02079f40(self, flags | 0x20000);
 }
 
-int MatchEngine::func_02079f40(int a, int flags, int b)
+int MatchEngine::func_02079f40(MatchPlayer *self, int flags)
 {
     int i;
     int n = 0;
@@ -10403,7 +10403,7 @@ int MatchEngine::func_02079f40(int a, int flags, int b)
     for (i = 0; i < 22; i++) {
         MatchPlayer *player = func_02079d2c(i);
 
-        if (player != NULL && func_02079f98(player, flags, (MatchPlayer *)a) == FALSE) {
+        if (player != NULL && func_02079f98(player, flags, self) == FALSE) {
             n++;
         }
     }

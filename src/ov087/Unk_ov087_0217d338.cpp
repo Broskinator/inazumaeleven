@@ -10,7 +10,7 @@ extern "C" s32 func_ov087_0217d69c(MatchEngine *arg0, MatchPlayer *arg1);
 extern "C" void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player, MatchPoint *target, int a, u8 kind);
 extern "C" void func_ov087_0217da24(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217db68(MatchEngine *engine, MatchPlayer *player);
-extern "C" void func_ov087_0217dcfc(void);
+extern "C" void func_ov087_0217dcfc(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217dfbc(void);
 extern "C" void func_ov087_0217e3ec(MatchEngine *engine);
 extern "C" void func_ov087_0217e4b4(s32 arg0, u8 *arg1);
@@ -127,8 +127,8 @@ extern "C" void _ZN11MatchEngine13func_0207918cEP11MatchPlayerll(void);
 extern "C" void _ZN11MatchEngine13func_02079d1cEv(void);
 extern "C" void _ZN11MatchEngine13func_02079d2cEi(void);
 extern "C" void _ZN11MatchEngine13func_02079e90Eii(void);
-extern "C" void _ZN11MatchEngine13func_02079f20Eiii(void);
-extern "C" void _ZN11MatchEngine13func_02079f30Eiii(void);
+extern "C" void _ZN11MatchEngine13func_02079f20EP11MatchPlayeri(void);
+extern "C" void _ZN11MatchEngine13func_02079f30EP11MatchPlayeri(void);
 extern "C" void _ZN11MatchEngine13func_0207f38cEP11MatchPlayerhi(void);
 extern "C" void _ZN17UnkClass_0208351c13func_02083750Eii(void);  // (for the asm functions)
 extern "C" void func_01ff9490(MatchEngine *engine, MatchPlayer *player, int a);
@@ -136,7 +136,7 @@ extern "C" void func_01ff995c(void);
 extern "C" fx32 func_01ffe4b4(MatchEngine *self, int a, int b);
 extern "C" BOOL func_01ffec70(MatchEngine *self, MatchPlayer *player, int a, MatchPoint *out);
 extern "C" BOOL func_01ffecec(MatchEngine *engine, fx32 y, fx32 edge, int side);
-extern "C" void func_01ffed20(void);
+extern "C" BOOL func_01ffed20(MatchEngine *engine, MatchPlayer *player, fx32 y);
 extern "C" fx32 func_01fff15c(MatchEngine *engine, MatchPoint *a, MatchPoint *b);
 extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
 extern "C" void func_01fff198(void);
@@ -148,7 +148,7 @@ extern "C" int func_02083e54(MatchPlayer *player);
 extern "C" void func_02083e7c(void);
 extern "C" void func_02083eac(void);
 extern "C" u16 func_020840b4(MatchPoint *a, MatchPoint *b);
-extern "C" void func_02084248(void);
+extern "C" BOOL func_02084248(MatchPlayer *player);
 extern "C" BOOL func_020842b0(u16 a, u16 b, int angle);
 extern "C" void func_02084324(void);
 extern "C" void func_02084350(void);
@@ -156,7 +156,7 @@ extern "C" void func_020843b0(void);
 extern "C" void func_02084428(void);
 extern "C" void func_02084470(void);
 extern "C" void func_02084788(void);
-extern "C" void func_020847b0(void);
+extern "C" BOOL func_020847b0(MatchPlayer *player);
 extern "C" BOOL func_02084870(MatchPlayer *player);
 extern "C" void func_ov001_02128194(MatchEngine *engine, int team, u16 *ids, int n);
 extern "C" u32 Random_RandB(u32 max);
@@ -166,7 +166,7 @@ extern "C" BOOL func_ov015_021317c8(void);
 extern "C" void func_ov015_02131854(void);
 extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" void func_ov015_0213192c(void);
-extern "C" void func_ov015_02131948(void);
+extern "C" int func_ov015_02131948(int id);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" void func_ov015_021319b0(void);
 extern "C" int func_ov015_021319bc();
@@ -181,7 +181,7 @@ extern "C" void func_ov087_02175b94(void);
 extern "C" BOOL func_ov087_02176074(MatchEngine *engine, MatchPlayer *player, MatchPlayerBody *body, MatchPoint *target, u8 *kind);
 extern "C" void func_ov087_02176390(void);
 extern "C" void func_ov087_021763b4(void);
-extern "C" void func_ov087_02176590(void);
+extern "C" BOOL func_ov087_02176590(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall);
 extern "C" void func_ov087_021769f8(void);
 extern "C" MatchPlayer *func_ov087_021774bc(MatchEngine *self, fx32 x, fx32 y, fx32 range, MatchPlayer *player, fx32 *dist);
 extern "C" MatchPlayer *func_ov087_02177578(MatchEngine *self, fx32 x, fx32 y, int mode, int team);
@@ -782,192 +782,72 @@ extern "C" void func_ov087_0217db68(MatchEngine *engine, MatchPlayer *player)
     engine->func_020654cc(player, 0x2e, -1, NULL, NULL, 0);
 }
 
-extern "C" asm void func_ov087_0217dcfc(void)
+// (a player's move without the ball (MatchEngine::func_0206f3a4): with func_02084870,
+// func_02065414 (without func_0206f354) or action 10; with func_020847b0,
+// func_ov087_0217db68; action 0x30 toward the ball's holder when it is nearer than 0x50000
+// (func_02078f74, else 0x28000) and func_020636b8 does not hold for the holder; otherwise, unless
+// func_0206371c acts, func_ov087_0217d750 to func_ov087_02176074's point (func_02084248), the
+// body's x 0x10000 past the ball's y toward its own side when it is not past that line
+// (func_01ffed20) and fewer players are near it than near the others (func_02079f30,
+// func_02079f20), or func_ov087_02176590's point (its place, func_02078664))
+extern "C" void func_ov087_0217dcfc(MatchEngine *engine, MatchPlayer *player)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, lr}
-    sub sp, sp, #0x18
-    mov r4, r1
-    mov r5, r0
-    mov r7, #0
-    mov r0, r4
-    strb r7, [sp, #0xc]
-    ldr r6, =data_020c4920
-    bl func_02084870
-    cmp r0, #0
-    beq @L_0217dd78
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine13func_0206f354EP11MatchPlayer
-    cmp r0, #0
-    bne @L_0217dd50
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine13func_02065414EP11MatchPlayer
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-@L_0217dd50:
-    str r7, [sp]
-    mov r2, #0xa
-    str r7, [sp, #4]
-    mov r0, r5
-    mov r1, r4
-    sub r3, r2, #0xb
-    str r7, [sp, #8]
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-@L_0217dd78:
-    mov r0, r4
-    bl func_020847b0
-    cmp r0, #0
-    mov r0, r5
-    mov r1, r4
-    beq @L_0217dd9c
-    bl func_ov087_0217db68
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-@L_0217dd9c:
-    bl _ZN11MatchEngine13func_020787e8EP11MatchPlayer
-    ldr r2, [r4, #0xe8]
-    mov r0, r5
-    mov r1, r6
-    bl func_01fff15c
-    mov r8, r0
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine13func_02078f74EP11MatchPlayer
-    cmp r0, #0
-    movne r9, #0x50000
-    bne @L_0217dddc
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine13func_02078ff4EP11MatchPlayer
-    mov r9, #0x28000
-@L_0217dddc:
-    ldr r6, =data_020c4920
-    ldr r0, [r6, #0x48]
-    bl func_ov015_02130ae8
-    movs r1, r0
-    cmpne r8, r9
-    bge @L_0217de54
-    mov r0, r5
-    bl _ZN11MatchEngine13func_020636b8EP11MatchPlayer
-    cmp r0, #0
-    bne @L_0217de54
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine13func_0206f354EP11MatchPlayer
-    cmp r0, #0
-    bne @L_0217de2c
-    mov r0, r5
-    mov r1, r4
-    bl _ZN11MatchEngine13func_02065414EP11MatchPlayer
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-@L_0217de2c:
-    str r7, [sp]
-    str r7, [sp, #4]
-    str r7, [sp, #8]
-    ldr r3, [r6, #0x48]
-    mov r0, r5
-    mov r1, r4
-    mov r2, #0x30
-    bl _ZN11MatchEngine13func_020654ccEP11MatchPlayeriiP10MatchPointS3_i
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-@L_0217de54:
-    mov r0, r4
-    bl func_02084248
-    cmp r0, #0
-    beq @L_0217deb0
-    add r0, sp, #0xc
-    str r0, [sp]
-    add r7, sp, #0x10
-    ldr r2, [r4, #0xe8]
-    mov r0, r5
-    mov r1, r4
-    mov r3, r7
-    bl func_ov087_02176074
-    cmp r0, #0
-    beq @L_0217deb0
-    ldrb r6, [sp, #0xc]
-    mov r0, r5
-    mov r1, r4
-    mov r2, r7
-    mov r3, #0
-    str r6, [sp]
-    bl func_ov087_0217d750
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-@L_0217deb0:
-    ldr r8, =data_020c4920
-    mov r0, r5
-    mov r1, r4
-    mov r2, r8
-    mov r3, #0
-    bl _ZN11MatchEngine13func_0206371cEP11MatchPlayerP9MatchBalli
-    cmp r0, #0
-    addne sp, sp, #0x18
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
-    ldr r2, [r8, #4]
-    mov r0, r5
-    mov r1, r4
-    bl func_01ffed20
-    cmp r0, #0
-    bne @L_0217df58
-    mov r7, #0x100000
-    mov r0, r5
-    mov r1, r4
-    mov r2, r7
-    bl _ZN11MatchEngine13func_02079f30Eiii
-    mov r6, r0
-    mov r0, r5
-    mov r1, r4
-    mov r2, r7
-    bl _ZN11MatchEngine13func_02079f20Eiii
-    cmp r6, r0
-    bge @L_0217df58
-    ldr r1, [r4, #0xe8]
-    ldr r0, [r8, #4]
-    ldr r1, [r1]
-    str r1, [sp, #0x10]
-    str r0, [sp, #0x14]
-    ldrsh r0, [r4, #0xf4]
-    bl func_ov015_02131948
-    cmp r0, #0
-    ldreq r0, [sp, #0x14]
-    addeq r0, r0, #0x10000
-    streq r0, [sp, #0x14]
-    ldrne r0, [sp, #0x14]
-    subne r0, r0, #0x10000
-    strne r0, [sp, #0x14]
-    b @L_0217df94
-@L_0217df58:
-    add r0, sp, #0xc
-    str r0, [sp]
-    add r6, sp, #0x10
-    ldr r2, [r4, #0xe8]
-    mov r0, r5
-    mov r1, r4
-    mov r3, r6
-    bl func_ov087_02176590
-    cmp r0, #0
-    bne @L_0217df94
-    mov r0, r5
-    mov r1, r4
-    mov r2, r6
-    mov r3, #0
-    bl _ZN11MatchEngine13func_02078664EP11MatchPlayerP10MatchPointi
-@L_0217df94:
-    ldrb r6, [sp, #0xc]
-    add r2, sp, #0x10
-    mov r0, r5
-    mov r1, r4
-    mov r3, #0
-    str r6, [sp]
-    bl func_ov087_0217d750
-    add sp, sp, #0x18
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, pc}
+    MatchBall *b = &data_020c4920;
+    u8 onBall = FALSE;
+    fx32 dist;
+    fx32 range;
+    MatchPlayer *holder;
+    MatchPoint target;
+
+    if (func_02084870(player)) {
+        if (!engine->func_0206f354(player)) {
+            engine->func_02065414(player);
+            return;
+        }
+        engine->func_020654cc(player, 10, -1, NULL, NULL, 0);
+        return;
+    }
+    if (func_020847b0(player)) {
+        func_ov087_0217db68(engine, player);
+        return;
+    }
+    engine->func_020787e8(player);
+    dist = func_01fff15c(engine, (MatchPoint *)b, (MatchPoint *)player->body);
+    if (engine->func_02078f74(player)) {
+        range = 0x50000;
+    } else {
+        engine->func_02078ff4(player);
+        range = 0x28000;
+    }
+    holder = func_ov015_02130ae8(data_020c4920.unk_48);
+    if (holder != NULL && dist < range && !engine->func_020636b8(holder)) {
+        if (!engine->func_0206f354(player)) {
+            engine->func_02065414(player);
+            return;
+        }
+        engine->func_020654cc(player, 0x30, data_020c4920.unk_48, NULL, NULL, 0);
+        return;
+    }
+    if (func_02084248(player) && func_ov087_02176074(engine, player, player->body, &target, &onBall)) {
+        func_ov087_0217d750(engine, player, &target, 0, onBall);
+        return;
+    }
+    if (engine->func_0206371c(player, &data_020c4920, FALSE)) {
+        return;
+    }
+    if (!func_01ffed20(engine, player, data_020c4920.pos.y)
+        && engine->func_02079f30(player, 0x100000) < engine->func_02079f20(player, 0x100000)) {
+        target.x = player->body->pos.x;
+        target.y = data_020c4920.pos.y;
+        if (func_ov015_02131948(player->unk_f4) == 0) {
+            target.y += 0x10000;
+        } else {
+            target.y -= 0x10000;
+        }
+    } else if (!func_ov087_02176590(engine, player, (MatchBall *)player->body, &target, &onBall)) {
+        engine->func_02078664(player, &target, FALSE);
+    }
+    func_ov087_0217d750(engine, player, &target, 0, onBall);
 }
 
 extern "C" asm void func_ov087_0217dfbc(void)
