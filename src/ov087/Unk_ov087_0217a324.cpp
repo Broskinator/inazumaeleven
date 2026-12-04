@@ -9,7 +9,7 @@ extern "C" void func_ov087_0217a538(MatchEngine *engine, MatchPlayer *player);
 extern "C" BOOL func_ov087_0217a640(MatchEngine *engine, int kicker, int receiver, u32 flags, u32 flags2, int kind);
 extern "C" s16 func_ov087_0217a7e8(MatchEngine *engine, MatchPlayer *player);
 extern "C" void func_ov087_0217a858(void);
-extern "C" void func_ov087_0217aba0(void);
+extern "C" void func_ov087_0217aba0(MatchEngine *engine, int team);
 extern "C" void func_ov087_0217adf8(s32 arg0);
 extern "C" void func_ov087_0217ae40(u8 *arg0, s32 arg1);
 extern "C" void func_ov087_0217aed8(MatchEngine *engine, MatchPlayer *player, int value);
@@ -45,7 +45,7 @@ extern "C" s32 func_ov087_0217d18c(s32 arg0, u8 *arg1);
 extern "C" BOOL func_ov087_0217d29c(MatchEngine *engine, MatchPoint *pos, MatchPlayer *self, int flags, fx32 range);
 
 extern "C" void *g3DFieldSprite;
-extern "C" char data_020ca766[];
+extern "C" u8 data_020ca766[];
 extern "C" s32 _ZN15DistanceTable3213func_02062178Ev(...);
 extern "C" s32 _ZN11MatchEngine13func_02062ca4EP11MatchPlayer(...);
 extern "C" void _ZN11MatchEngine13func_02062d74Eii(void);
@@ -141,14 +141,14 @@ extern "C" void func_020813a8(MatchPlayer *player, s32 value, s32 a);
 extern "C" s32 func_02083e34(...);
 extern "C" int func_02083e54(MatchPlayer *player);
 extern "C" fx32 *func_02083e64(int side);
-extern "C" u8 func_020841c8(int i);
+extern "C" int func_020841c8(int i);
 extern "C" s32 func_020841d8(...);
 extern "C" void func_020842b0(void);
 extern "C" void func_02084350(void);
 extern "C" BOOL func_02084788(MatchPoint *point);
 extern "C" BOOL func_020847b0(MatchPlayer *player);
 extern "C" s32 func_02084870(...);
-extern "C" void func_ov001_021280bc(void);
+extern "C" void func_ov001_021280bc(MatchEngine *engine, int a);
 extern "C" u32 Random_RandA(u32 max);
 extern "C" u32 Random_RandB(u32 max);
 extern "C" void func_ov015_02131704(int a);
@@ -182,7 +182,7 @@ extern "C" BOOL func_ov087_02179c08(MatchEngine *engine, int kind);
 extern "C" BOOL func_ov087_02179f54(MatchEngine *engine, MatchPlayer *a, MatchPlayer *b, int c);
 extern "C" s32 func_ov087_0217da24(...);
 extern "C" void func_ov087_0217dfbc(MatchEngine *engine, MatchPlayer *player);
-extern "C" void func_ov087_0217e70c(void);
+extern "C" void func_ov087_0217e70c(MatchEngine *engine);
 extern "C" void func_ov087_0217e720(void);
 extern "C" int func_ov087_02180788(MatchEngine *engine, MatchPlayer *player, int a);
 extern "C" void func_ov087_02180ae0(MatchEngine *engine);
@@ -610,165 +610,90 @@ extern "C" asm void func_ov087_0217a858(void)
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
 
-extern "C" asm void func_ov087_0217aba0(void)
+// (team scores: the next phase (5, kind 5), the kick-off for the other team, the score (below
+// 250) up unless a replay is playing (func_0206c644; func_ov001_021280bc 1 then), the set
+// piece's place at the ball, the goal in gGameState.unk_0a8; outside a replay the scorer's
+// goals (and the team's counts, the second unless it is an own goal or a set piece) and, out
+// of a story match, the use count of the move (the pair's unk_8) the goal was scored with)
+#pragma push
+#pragma opt_rotateloops off
+#pragma opt_propagation off
+#pragma opt_common_subs off
+#pragma opt_loop_invariants off
+#pragma opt_strength_reduction off
+extern "C" void func_ov087_0217aba0(MatchEngine *engine, int team)
 {
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
-    mov r9, r0
-    mov r8, r1
-    bl func_ov015_02143664
-    ldr r1, =data_020c4920
-    mov r6, r0
-    ldr r4, [r1, #0x48]
-    mov r0, r9
-    cmp r4, #0
-    ldrlt r4, [r1, #0x4c]
-    ldr r1, =data_020c4920
-    ldrb r1, [r1, #0x56]
-    bl func_ov015_02140da4
-    cmp r0, #0
-    cmpne r6, #0
-    mov r0, r9
-    ldrnesb r4, [r6, #0xc]
-    bl _ZN11MatchEngine13func_0206c644Ev
-    mov r10, #5
-    movs r7, r0
-    mov r0, r9
-    mov r1, r10
-    bne @L_0217ac1c
-    bl _ZN11MatchEngine13func_0206c004Eh
-    mov r0, r9
-    mov r1, r10
-    bl _ZN11MatchEngine13func_0206bff4Ei
-    mov r0, r9
-    mov r1, #1
-    bl _ZN11MatchEngine13func_0206bfb4Ei
-    b @L_0217ac2c
-@L_0217ac1c:
-    bl _ZN11MatchEngine13func_0206c004Eh
-    mov r0, r9
-    mov r1, r10
-    bl _ZN11MatchEngine13func_0206bff4Ei
-@L_0217ac2c:
-    cmp r8, #0
-    mov r0, r9
-    bne @L_0217ac40
-    mov r1, #1
-    b @L_0217ac44
-@L_0217ac40:
-    mov r1, #0
-@L_0217ac44:
-    bl _ZN11MatchEngine13func_0206bfa0Eh
-    mov r0, r8
-    bl func_020841c8
-    cmp r0, #0xfa
-    bge @L_0217ac7c
-    cmp r7, #0
-    ldreq r1, =data_020ca766
-    ldreqb r0, [r1, r8]
-    addeq r0, r0, #1
-    streqb r0, [r1, r8]
-    beq @L_0217ac7c
-    mov r0, r9
-    mov r1, #1
-    bl func_ov001_021280bc
-@L_0217ac7c:
-    cmp r6, #0
-    ldrne r0, =data_020c4920
-    ldrne r1, [r0]
-    strne r1, [r6]
-    ldrne r0, [r0, #4]
-    mov r1, r8
-    strne r0, [r6, #4]
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0206b2c8Ei
-    ldr r10, =gGameState
-    mov r1, r8
-    str r0, [r10, #0xa8]
-    strh r4, [r0, #4]
-    ldr r2, [r10, #0xa8]
-    mov r0, r9
-    strb r8, [r2, #6]
-    bl _ZN11MatchEngine13func_0206b4a8Ei
-    ldr r1, [r10, #0xa8]
-    strb r0, [r1, #7]
-    ldrb r2, [r10, #0x7e]
-    ldr r1, [r10, #0xa8]
-    mov r0, #0
-    strb r2, [r1, #8]
-    bl func_020841c8
-    ldr r1, [r10, #0xa8]
-    strb r0, [r1, #9]
-    mov r0, #1
-    bl func_020841c8
-    ldr r1, [r10, #0xa8]
-    cmp r7, #0
-    strb r0, [r1, #0xa]
-    ldr r1, [r10]
-    ldr r0, [r10, #0xa8]
-    str r1, [r0]
-    bne @L_0217ad6c
-    mov r0, r4
-    bl func_ov015_02130ae8
-    mov r5, r0
-    ldrh r2, [r5, #0x66]
-    mov r0, r9
-    mov r1, r8
-    add r2, r2, #1
-    strh r2, [r5, #0x66]
-    bl _ZN11MatchEngine13func_0206b4ccEi
-    mov r4, r0
-    ldrb r1, [r4, #0xa]
-    mov r0, r5
-    add r1, r1, #1
-    strb r1, [r4, #0xa]
-    bl func_ov015_021319b0
-    cmp r8, r0
-    bne @L_0217ad6c
-    ldr r1, =data_020c4920
-    mov r0, r9
-    ldrb r1, [r1, #0x56]
-    bl func_ov015_02140da4
-    cmp r0, #0
-    ldreqb r0, [r4, #0xb]
-    addeq r0, r0, #1
-    streqb r0, [r4, #0xb]
-@L_0217ad6c:
-    mov r0, r9
-    mov r1, #2
-    bl func_ov087_0217ae40
-    mov r0, r9
-    bl func_ov087_0217e70c
-    cmp r7, #0
-    ldreq r0, =gGameState
-    ldreqb r0, [r0, #0x1a]
-    cmpeq r0, #0
-    ldmneia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-    mov r2, #0
-    b @L_0217ade0
-@L_0217ad9c:
-    add r0, r5, r2, lsl #1
-    ldrh r1, [r0, #0x98]
-    ldrsh r0, [r6, #8]
-    cmp r0, r1
-    bne @L_0217add4
-    add r0, r5, r2
-    ldrb r0, [r0, #0xa4]
-    mov r1, #0xff
-    add r0, r0, #1
-    cmp r0, #0xff
-    andle r1, r0, #0xff
-    add r0, r5, r2
-    strb r1, [r0, #0xa4]
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
-@L_0217add4:
-    add r0, r2, #1
-    mov r0, r0, lsl #0x10
-    mov r2, r0, asr #0x10
-@L_0217ade0:
-    cmp r2, #6
-    blt @L_0217ad9c
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
+    MatchPlayer *player;
+    UnkPair_020621b4 *pair = (UnkPair_020621b4 *)func_ov015_02143664(engine);
+    BOOL replay;
+    int scorer = data_020c4920.unk_48;
+    u8 *counts;
+    s16 i;
+    int uses;
+
+    if (scorer < 0) {
+        scorer = data_020c4920.unk_4c;
+    }
+    if (func_ov015_02140da4(engine, data_020c4920.unk_56) && pair != NULL) {
+        scorer = pair->unk_c;
+    }
+    replay = engine->func_0206c644();
+    if (!replay) {
+        engine->func_0206c004(5);
+        engine->func_0206bff4(5);
+        engine->func_0206bfb4(1);
+    } else {
+        engine->func_0206c004(5);
+        engine->func_0206bff4(5);
+    }
+    if (team == 0) {
+        engine->func_0206bfa0(1);
+    } else {
+        engine->func_0206bfa0(0);
+    }
+    if (func_020841c8(team) < 250) {
+        if (!replay) {
+            data_020ca766[team]++;
+        } else {
+            func_ov001_021280bc(engine, 1);
+        }
+    }
+    if (pair != NULL) {
+        pair->pos.x = data_020c4920.pos.x;
+        pair->pos.y = data_020c4920.pos.y;
+    }
+    gGameState.unk_0a8 = (MatchGoal *)engine->func_0206b2c8(team);
+    gGameState.unk_0a8->scorer = scorer;
+    gGameState.unk_0a8->team = team;
+    gGameState.unk_0a8->unk_7 = engine->func_0206b4a8(team);
+    gGameState.unk_0a8->unk_8 = gGameState.unk_07c[2];
+    gGameState.unk_0a8->score[0] = func_020841c8(0);
+    gGameState.unk_0a8->score[1] = func_020841c8(1);
+    gGameState.unk_0a8->time = *(u32 *)gGameState.unk_000;
+    if (!replay) {
+        player = func_ov015_02130ae8(scorer);
+        player->unk_66++;
+        counts = engine->func_0206b4cc(team);
+        counts[0xA]++;
+        if (team == func_ov015_021319b0(player) && !func_ov015_02140da4(engine, data_020c4920.unk_56)) {
+            counts[0xB]++;
+        }
+    }
+    func_ov087_0217ae40((u8 *)engine, 2);
+    func_ov087_0217e70c(engine);
+    if (replay || gGameState.unk_000[0x1A] != 0) {
+        return;
+    }
+    for (i = 0; i < 6; i++) {
+        u16 move = player->unk_98[i];
+        if (pair->unk_8 == move) {
+            uses = player->unk_a4[i] + 1;
+            player->unk_a4[i] = (uses > 0xFF) ? 0xFF : (u8)uses;
+            return;
+        }
+    }
 }
+#pragma pop
 
 extern "C" void func_ov087_0217adf8(s32 arg0)
 {

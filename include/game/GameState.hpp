@@ -50,6 +50,16 @@ union SaveProfile {
 
 #define GAME_EXTRA_SIZE 0x5210
 
+// A goal (MatchEngine::func_0206b2c8)
+struct MatchGoal {
+    u32 time;           // (the match time, gGameState's first word)
+    s16 scorer;         // (a player index)
+    u8 team;
+    u8 unk_7;           // (MatchEngine::func_0206b4a8)
+    u8 unk_8;
+    u8 score[2];        // (func_020841c8 0 and 1)
+};
+
 class GameState {
 public:
     void LoadExtra(void *src);
@@ -57,7 +67,8 @@ public:
 
     u8 unk_000[0x78];
     u32 unk_078;                // (a bit per match player, see MatchEngine::func_020740cc)
-    u8 unk_07c[0xAC - 0x7C];
+    u8 unk_07c[0xA8 - 0x7C];
+    struct MatchGoal *unk_0a8;  // (the last goal: func_ov087_0217aba0)
     SaveBlock0 block0;          // 0x0AC
     SaveProfile profile;        // 0x4AC
     SaveBlock2 block2;          // 0x5BC
