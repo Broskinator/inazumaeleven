@@ -131,13 +131,13 @@ extern "C" void _ZN11MatchEngine13func_02079f20Eiii(void);
 extern "C" void _ZN11MatchEngine13func_02079f30Eiii(void);
 extern "C" void _ZN11MatchEngine13func_0207f38cEP11MatchPlayerhi(void);
 extern "C" void _ZN17UnkClass_0208351c13func_02083750Eii(void);  // (for the asm functions)
-extern "C" void func_01ff9490(void);
+extern "C" void func_01ff9490(MatchEngine *engine, MatchPlayer *player, int a);
 extern "C" void func_01ff995c(void);
 extern "C" fx32 func_01ffe4b4(MatchEngine *self, int a, int b);
 extern "C" BOOL func_01ffec70(MatchEngine *self, MatchPlayer *player, int a, MatchPoint *out);
 extern "C" BOOL func_01ffecec(MatchEngine *engine, fx32 y, fx32 edge, int side);
 extern "C" void func_01ffed20(void);
-extern "C" void func_01fff15c(void);
+extern "C" fx32 func_01fff15c(MatchEngine *engine, MatchPoint *a, MatchPoint *b);
 extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
 extern "C" void func_01fff198(void);
 extern "C" BOOL func_02080b38(MatchPlayer *player);
@@ -147,7 +147,7 @@ extern "C" u8 func_02083e44(int a);
 extern "C" int func_02083e54(MatchPlayer *player);
 extern "C" void func_02083e7c(void);
 extern "C" void func_02083eac(void);
-extern "C" void func_020840b4(void);
+extern "C" u16 func_020840b4(MatchPoint *a, MatchPoint *b);
 extern "C" void func_02084248(void);
 extern "C" BOOL func_020842b0(u16 a, u16 b, int angle);
 extern "C" void func_02084324(void);
@@ -442,6 +442,81 @@ extern "C" s32 func_ov087_0217d69c(MatchEngine *arg0, MatchPlayer *arg1)
     return 1;
 }
 
+// (player moves toward target (unless func_ov087_0217d69c handles it): within 0x4000 (0x2000
+// for func_02078fa4) it stops (action 0x2D and func_01ff9490, or 0x2B when facing 1 and not
+// func_02078fa4); within its run (30 times its speed, at least 0x8000 for func_02078fa4) it
+// walks (0x2F) unless facing that way already, or, with kind, unless the ball is much nearer
+// for its holder; otherwise it runs (0xE); at most 0x20000 at a time; func_02065414 without
+// func_0206f354; with kind the body's flag 0x20)
+// (nonmatching: 63 words: registers (run, action and the zero), the zero for the call arguments set early)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_propagation off
+#pragma opt_common_subs off
+extern "C" void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player, MatchPoint *target, int a, u8 kind)
+{
+    fx32 run = 0;
+    int action = 0xE;
+    fx32 speed;
+    fx32 dist;
+    fx32 stop = 0x4000;
+    u16 angle;
+
+    if (func_ov087_0217d69c(engine, player)) {
+        return;
+    }
+    speed = engine->func_0206a100(player, run);
+    run = speed * 30;
+    if (engine->func_02078fa4(player)) {
+        stop = 0x2000;
+        if (run < 0x8000) {
+            run = 0x8000;
+        }
+    }
+    dist = func_01fff15c(engine, target, (MatchPoint *)player->body);
+    angle = func_020840b4((MatchPoint *)player->body, target);
+    if (dist < stop) {
+        if (player->body->unk_1d != 1 || engine->func_02078fa4(player)) {
+            engine->func_020654cc(player, 0x2D, -1, NULL, NULL, 0);
+            func_01ff9490(engine, player, 1);
+            return;
+        }
+        engine->func_020654cc(player, 0x2B, -1, NULL, NULL, 0);
+        return;
+    }
+    if (dist < run && (player->body->unk_1d != 1 || !func_020842b0(player->body->direction, angle, 0x1555))) {
+        if (kind) {
+            fx32 ballDist = func_01fff15c(engine, (MatchPoint *)&data_020c4920, target);
+            MatchPlayer *holder = func_ov015_02130ae8(data_020c4920.unk_48);
+            fx32 ballSpeed;
+
+            if (holder != NULL) {
+                ballSpeed = engine->func_0206a100(holder, 0);
+            } else {
+                ballSpeed = engine->unk_b7c->func_02061a84(&data_020c4920);
+            }
+            if (FX_Mul(ballDist, speed) > (FX_Mul(dist, ballSpeed) * 3) >> 1) {
+                action = 0x2F;
+            }
+        } else {
+            action = 0x2F;
+        }
+    }
+    if (dist > 0x20000) {
+        fx32 len = 0x20000;
+        target->x = player->body->pos.x + FX_Mul(len, FX_CosIdx(angle >> 4));
+        target->y = player->body->pos.y + FX_Mul(len, FX_SinIdx(angle >> 4));
+    }
+    if (!engine->func_0206f354(player)) {
+        engine->func_02065414(player);
+    } else {
+        engine->func_020654cc(player, action, -1, target, NULL, a);
+    }
+    if (kind && player->body != NULL) {
+        player->body->unk_16 |= 0x20;
+    }
+}
+#else
 extern "C" asm void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player, MatchPoint *target, int a, u8 kind)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -635,6 +710,7 @@ extern "C" asm void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player
     add sp, sp, #0x14
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (a player's move without the ball: with func_02084870, func_02065414 (state 10 or not
 // func_0206f354) or action 10; otherwise, unless func_0206371c or func_ov087_0217d338 acts,

@@ -10,6 +10,7 @@
 
 struct SaveBody;
 class DistanceTable32;
+class MatchBallPhysics;
 
 // A team as MatchEngine::unk_17c keeps it
 struct MatchTeamRecord {
@@ -882,7 +883,7 @@ public:
     UnkRecord_0206b3fc unk_56c;     // (unk_554 as it was, see func_0206b3fc)
     u8 unk_584[0x6B0 - 0x584];
     UnkRecord_0206eb34 unk_6b0;
-    s32 unk_b7c;
+    MatchBallPhysics *unk_b7c;
     MatchPlayerList *unk_b80;     // (an object with a vtable)
     MatchState unk_b84;   // (unk_0: the phase)
     u8 unk_b8c;

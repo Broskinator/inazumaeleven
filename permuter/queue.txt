@@ -71,3 +71,4 @@ func_ov087_0217eec8 src/ov087/Unk_ov087_0217d338.cpp unit compare operands swapp
 func_ov087_0217c634 src/ov087/Unk_ov087_0217a324.cpp sprite call: body in r1 and frame loaded before direction (ROM: body in r0, direction first) (7 words)
 func_ov087_021782c0 src/ov087/Unk_ov087_021772d4.cpp point copies load one word and store it before the next; ROM loads both first (26 words)
 func_ov087_02174aec src/ov087/Unk_ov087_02174240.cpp unk_117d6[team] read through engine+0x117C0 in the ROM; func_0206ffe0 arguments loaded in another order (17 words)
+func_ov087_02176714 src/ov087/Unk_ov087_02174240.cpp registers of two call set-ups (constants in r4, body loaded first) and the segment's store order (18 words)
