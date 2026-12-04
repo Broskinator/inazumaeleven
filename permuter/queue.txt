@@ -60,3 +60,4 @@ MatchEngine::func_02077f20 src/match/MatchEngine_2.cpp 2 words (opt_common_subs 
 MatchEngine::func_02064500 src/match/MatchEngine.cpp 4 words (opt_common_subs off): player->state loaded before body->direction in the ROM
 MatchEngine::func_02066e28 src/match/MatchEngine.cpp 8 words (opt_rotateloops off): refresh/i in r4 and team in r8 in the ROM, here r5/r8 and r4
 func_ov087_02181214 src/ov087/Unk_ov087_02180788.cpp 4 words (opt_propagation off): in both FX_Mul the ROM does the mla before adding 0x800
+func_ov087_0217bb0c src/ov087/Unk_ov087_0217a324.cpp 2 words: the BOOL result is set movne #0 then moveq #1, the rebuild the other way round
