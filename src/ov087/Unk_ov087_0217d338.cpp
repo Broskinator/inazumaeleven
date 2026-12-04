@@ -2,6 +2,7 @@
 #include "match/MatchEngine.hpp"
 #include "match/MatchBallPhysics.hpp"
 #include "nitro/math.h"
+#include "match/UnkClass_0208351c.hpp"
 
 extern "C" BOOL func_ov087_0217d338(MatchEngine *engine, MatchPlayer *player);
 extern "C" s32 func_ov087_0217d69c(MatchEngine *arg0, MatchPlayer *arg1);
@@ -34,7 +35,7 @@ extern "C" MatchPlayer *func_ov087_0217f170(MatchEngine *engine);
 extern "C" MatchPlayer *func_ov087_0217f1f4(MatchEngine *engine, int value);
 extern "C" void func_ov087_0217f288(s32 arg0, s32 arg1);
 extern "C" void func_ov087_0217f2b0(MatchEngine *engine, int team);
-extern "C" void func_ov087_0217f418(void);
+extern "C" void func_ov087_0217f418(MatchEngine *engine, int team);
 extern "C" MatchPlayer *func_ov087_0217f5c8(MatchEngine *engine);
 extern "C" BOOL func_ov087_0217f69c(MatchEngine *engine, int state, int side, u8 *data, int team, bool flag, MatchPoint *out);
 extern "C" s32 func_ov087_0217f854(...);
@@ -124,7 +125,7 @@ extern "C" void _ZN11MatchEngine13func_02079e90Eii(void);
 extern "C" void _ZN11MatchEngine13func_02079f20Eiii(void);
 extern "C" void _ZN11MatchEngine13func_02079f30Eiii(void);
 extern "C" void _ZN11MatchEngine13func_0207f38cEP11MatchPlayerhi(void);
-extern "C" void _ZN17UnkClass_0208351c13func_02083750Eii(void);
+extern "C" void _ZN17UnkClass_0208351c13func_02083750Eii(void);  // (for the asm functions)
 extern "C" void func_01ff9490(void);
 extern "C" void func_01ff995c(void);
 extern "C" fx32 func_01ffe4b4(MatchEngine *self, int a, int b);
@@ -189,7 +190,7 @@ extern "C" void func_ov087_02180d64(MatchEngine *engine, int team, int exclude);
 extern "C" s32 func_ov087_02180e38(...);
 extern "C" void func_ov087_021816dc(void);
 extern "C" void func_ov087_02181f20(void);
-extern "C" void func_ov087_021820a8(void);
+extern "C" fx32 func_ov087_021820a8(MatchEngine *engine);
 extern "C" void func_ov087_021820c4(void);
 extern "C" void gGameState(void);
 
@@ -1956,17 +1957,20 @@ extern "C" void func_ov087_0217f288(s32 arg0, s32 arg1)
 // (moves the team's players towards the ball's y: those of func_02078f74 3/4 of the way (not
 // when func_01ffecec has them past it), those of func_02078ff4 1/4 (1/8 past it); then back
 // behind the line func_0206707c gives for the side, a unit before it, when past it)
-// (nonmatching: 66 words: the ROM moves pos.y in two stores (+= d, += -d), keeps mov r0 inside the branches and allocates d, below, side in other registers)
+// (nonmatching: 57 words: the ROM keeps mov r0 inside the branches and has d, below, y and side in other registers)
 #ifdef NONMATCHING
+#pragma push
+#pragma opt_rotateloops off
 extern "C" void func_ov087_0217f2b0(MatchEngine *engine, int team)
 {
-    fx32 y = data_020c4920.pos.y;
+    MatchBall *ball = &data_020c4920;
     MatchPlayer *player;
     fx32 d;
     BOOL below;
     int side;
     fx32 line;
     int i;
+    fx32 y = ball->pos.y;
 
     side = engine->func_0206b4a8(team);
     line = engine->func_0206707c(side, 0);
@@ -1979,16 +1983,16 @@ extern "C" void func_ov087_0217f2b0(MatchEngine *engine, int team)
         below = (d < 0) ? TRUE : FALSE;
         d = MATH_ABS(d);
         if (engine->func_02078f74(player)) {
-            if (func_01ffecec(engine, player->body->pos.y, y, side)) {
-                d = 0;
-            } else {
+            if (!func_01ffecec(engine, player->body->pos.y, y, side)) {
                 d = (d >> 2) * 3;
+            } else {
+                d = 0;
             }
         } else if (engine->func_02078ff4(player)) {
-            if (func_01ffecec(engine, player->body->pos.y, y, side)) {
-                d >>= 3;
-            } else {
+            if (!func_01ffecec(engine, player->body->pos.y, y, side)) {
                 d >>= 2;
+            } else {
+                d >>= 3;
             }
         } else {
             d = 0;
@@ -2003,6 +2007,7 @@ extern "C" void func_ov087_0217f2b0(MatchEngine *engine, int team)
         }
     }
 }
+#pragma pop
 #else
 extern "C" asm void func_ov087_0217f2b0(MatchEngine *engine, int team)
 {
@@ -2105,7 +2110,65 @@ extern "C" asm void func_ov087_0217f2b0(MatchEngine *engine, int team)
 }
 #endif
 
-extern "C" asm void func_ov087_0217f418(void)
+// (as func_ov087_0217f2b0, but for a team other than func_0206bf98's with the ball past
+// func_ov087_021820a8 the players go towards UnkClass_0208351c::func_02083750 of the ball's y
+// and the line)
+// (nonmatching: 53 words: as func_ov087_0217f2b0, the ROM keeps mov r0 inside the branches and has d and below in the other registers)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_rotateloops off
+extern "C" void func_ov087_0217f418(MatchEngine *engine, int team)
+{
+    MatchBall *ball = &data_020c4920;
+    MatchPlayer *player;
+    fx32 y = ball->pos.y;
+    fx32 d;
+    BOOL below;
+    fx32 line;
+    int i;
+    int side;
+
+    side = engine->func_0206b4a8(team);
+    line = engine->func_0206707c(side, 0);
+    if (team != engine->func_0206bf98() && func_01ffecec(engine, y, func_ov087_021820a8(engine), side)) {
+        y = UnkClass_0208351c::func_02083750(ball->pos.y, line);
+    }
+    for (i = 0; i < 11; i++) {
+        player = engine->func_02079e90(team, i);
+        if (player == NULL) {
+            continue;
+        }
+        d = y - player->body->pos.y;
+        below = (d < 0) ? TRUE : FALSE;
+        d = MATH_ABS(d);
+        if (engine->func_02078f74(player)) {
+            if (!func_01ffecec(engine, player->body->pos.y, y, side)) {
+                d = (d >> 2) * 3;
+            } else {
+                d = 0;
+            }
+        } else if (engine->func_02078ff4(player)) {
+            if (!func_01ffecec(engine, player->body->pos.y, y, side)) {
+                d >>= 2;
+            } else {
+                d >>= 3;
+            }
+        } else {
+            d = 0;
+        }
+        if (!below) {
+            player->body->pos.y += d;
+        } else {
+            player->body->pos.y += -d;
+        }
+        if (func_01ffecec(engine, player->body->pos.y, line, side)) {
+            player->body->pos.y = line + func_01ffe4b4(engine, side, 0x10000);
+        }
+    }
+}
+#pragma pop
+#else
+extern "C" asm void func_ov087_0217f418(MatchEngine *engine, int team)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     ldr r4, =data_020c4920
@@ -2223,6 +2286,7 @@ extern "C" asm void func_ov087_0217f418(void)
     blt @L_0217f498
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (the player of func_0206bf98's team nearest the ball (by func_ov087_02177578 with flags 0x10,
 // else 0) goes to it, facing the other half, and becomes unk_11930)
