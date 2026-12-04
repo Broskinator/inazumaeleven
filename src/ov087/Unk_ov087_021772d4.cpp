@@ -7,9 +7,9 @@
 
 // An entry of the lists func_ov087_0217853c keeps sorted (0x10 bytes)
 struct UnkEntry_0217853c {
-    u8 unk_0[8];
-    s32 unk_8;          // (the key, highest first)
-    u8 unk_c[4];
+    MatchPoint pos;
+    s32 unk_8;          // (the key: a distance, lowest first)
+    s32 unk_c;
 };
 
 static inline void Segment_Set(fx32 *segment, fx32 x0, fx32 y0, fx32 x1, fx32 y1)
@@ -30,7 +30,7 @@ extern "C" void func_ov087_02177f28(void);
 extern "C" BOOL func_ov087_0217822c(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out);
 extern "C" void func_ov087_021782c0(void);
 extern "C" int func_ov087_0217853c(UnkEntry_0217853c *list, int count, UnkEntry_0217853c *entry);
-extern "C" void func_ov087_021785b4(void);
+extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *pos, fx32 *rect, MatchPlayer *self, UnkEntry_0217853c *list, int count);
 extern "C" void func_ov087_0217877c(void);
 extern "C" void func_ov087_02178c34(void);
 extern "C" void func_ov087_021790a4(void);
@@ -1413,8 +1413,8 @@ extern "C" asm void func_ov087_021782c0(void)
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
 
-// (puts entry in the list of count entries kept by unk_8, highest first, moving the lower ones
-// down one (the last falls off); its index, count when it is lower than all)
+// (puts entry in the list of count entries kept by unk_8, lowest first, moving the higher ones
+// down one (the last falls off); its index, count when it is higher than all)
 #pragma push
 #pragma opt_propagation off
 extern "C" int func_ov087_0217853c(UnkEntry_0217853c *list, int count, UnkEntry_0217853c *entry)
@@ -1437,7 +1437,88 @@ extern "C" int func_ov087_0217853c(UnkEntry_0217853c *list, int count, UnkEntry_
 }
 #pragma pop
 
-extern "C" asm void func_ov087_021785b4(void)
+static inline void UnkEntry_0217853c_Init(UnkEntry_0217853c *entry)
+{
+    entry->pos.x = 0x80000000;
+    entry->pos.y = 0x80000000;
+    entry->unk_8 = 0x7FFFFFFF;
+    entry->unk_c = 0;
+}
+
+// (the count (at least 3) nearest of: the 3 players func_020665a4 finds near pos and the points
+// just outside each side of rect level with pos, in list, nearest first; FALSE for fewer than 3)
+// (nonmatching: 78 words, scheduling: the ROM loads each side of rect before the entry's stores and orders the stores otherwise)
+#ifdef NONMATCHING
+extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *pos, fx32 *rect, MatchPlayer *self, UnkEntry_0217853c *list, int count)
+{
+    UnkEntry_0217853c entry;
+    s32 ids[3];
+    fx32 dists[3];
+    MatchPlayer *player;
+    fx32 x;
+    fx32 y;
+    fx32 edge;
+    int n;
+    int i;
+    int k;
+
+    if (count < 3) {
+        return FALSE;
+    }
+    for (i = 0; i < count; i++) {
+        UnkEntry_0217853c_Init(&list[i]);
+    }
+    x = pos->x;
+    y = pos->y;
+    n = engine->func_020665a4(pos, 3, ids, dists, flags, self);
+    k = 0;
+    for (i = 0; i < n; i++) {
+        player = func_ov015_02130ae8(ids[i]);
+        if (player == NULL) {
+            continue;
+        }
+        list[k].pos.x = player->body->pos.x;
+        list[k].pos.y = player->body->pos.y;
+        list[k].unk_8 = dists[i];
+        k++;
+    }
+    UnkEntry_0217853c_Init(&entry);
+    edge = rect[1];
+    if (y <= edge) {
+        edge = y - 1;
+    }
+    entry.pos.x = x;
+    entry.pos.y = edge;
+    entry.unk_8 = MATH_ABS(y - edge);
+    func_ov087_0217853c(list, count, &entry);
+    edge = rect[0];
+    if (x <= edge) {
+        edge = x - 1;
+    }
+    entry.pos.x = edge;
+    entry.pos.y = y;
+    entry.unk_8 = MATH_ABS(x - edge);
+    func_ov087_0217853c(list, count, &entry);
+    edge = rect[3];
+    if (y >= edge) {
+        edge = y + 1;
+    }
+    entry.pos.x = x;
+    entry.pos.y = edge;
+    entry.unk_8 = MATH_ABS(edge - y);
+    func_ov087_0217853c(list, count, &entry);
+    edge = rect[2];
+    if (x >= edge) {
+        edge = x + 1;
+    }
+    entry.pos.x = edge;
+    entry.pos.y = y;
+    entry.unk_8 = MATH_ABS(edge - x);
+    func_ov087_0217853c(list, count, &entry);
+    return TRUE;
+}
+#else
+extern "C" asm BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *pos, fx32 *rect, MatchPlayer *self, UnkEntry_0217853c *list, int count)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x34
@@ -1559,6 +1640,7 @@ extern "C" asm void func_ov087_021785b4(void)
     add sp, sp, #0x34
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 extern "C" asm void func_ov087_0217877c(void)
 {

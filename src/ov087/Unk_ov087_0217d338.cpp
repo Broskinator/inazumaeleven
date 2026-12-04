@@ -26,7 +26,7 @@ extern "C" BOOL func_ov087_0217e878(MatchEngine *engine, MatchPlayer *player);
 extern "C" BOOL func_ov087_0217e8c4(MatchEngine *engine, MatchPlayer *player, MatchPlayer *other, fx32 x, fx32 y);
 extern "C" s32 func_ov087_0217e9e8(void *arg0, u8 *arg1, s32 arg2);
 extern "C" s32 func_ov087_0217ea64(void *arg0);
-extern "C" void func_ov087_0217eaa8(void);
+extern "C" void func_ov087_0217eaa8(MatchEngine *engine, BOOL keep);
 extern "C" void func_ov087_0217eec8(void);
 extern "C" void func_ov087_0217f0cc(MatchEngine *engine, MatchPlayer *player, int a);
 extern "C" MatchPlayer *func_ov087_0217f11c(MatchEngine *engine, int team, int a);
@@ -39,7 +39,7 @@ extern "C" MatchPlayer *func_ov087_0217f5c8(MatchEngine *engine);
 extern "C" BOOL func_ov087_0217f69c(MatchEngine *engine, int state, int side, u8 *data, int team, bool flag, MatchPoint *out);
 extern "C" s32 func_ov087_0217f854(...);
 extern "C" void func_ov087_0217fd64(s32 arg0);
-extern "C" void func_ov087_0217fde0(void);
+extern "C" void func_ov087_0217fde0(MatchEngine *engine, BOOL keep);
 extern "C" void func_ov087_0217fec8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
 extern "C" s32 func_ov087_0217ff14(...);
 extern "C" void func_ov087_021802e4(void);
@@ -180,7 +180,7 @@ extern "C" void func_ov087_021769f8(void);
 extern "C" MatchPlayer *func_ov087_021774bc(MatchEngine *self, fx32 x, fx32 y, fx32 range, MatchPlayer *player, fx32 *dist);
 extern "C" MatchPlayer *func_ov087_02177578(MatchEngine *self, fx32 x, fx32 y, int mode, int team);
 extern "C" void func_ov087_0217877c(void);
-extern "C" void func_ov087_0217cd20(void);
+extern "C" void func_ov087_0217cd20(MatchEngine *engine, int team, int i);
 extern "C" void func_ov087_0217d29c(void);
 extern "C" void func_ov087_02180b78(void);
 extern "C" MatchPlayer *func_ov087_02180be0(MatchEngine *engine, int team, fx32 x, fx32 y);
@@ -1595,7 +1595,7 @@ extern "C" s32 func_ov087_0217ea64(void *arg0)
     return 0;
 }
 
-extern "C" asm void func_ov087_0217eaa8(void)
+extern "C" asm void func_ov087_0217eaa8(MatchEngine *engine, BOOL keep)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
     mov r4, r1
@@ -2833,68 +2833,34 @@ extern "C" void func_ov087_0217fd64(s32 arg0)
     return;
 }
 
-extern "C" asm void func_ov087_0217fde0(void)
+// (after func_ov087_0217eaa8: with keep only func_0206ad94(1, 0); otherwise the restart: the
+// distance table, flags unk_11899/95 and unk_1189c[9], func_ov087_0217e70c, unk_11930 0,
+// func_ov087_0217fd64, func_0206b3fc unless func_0206c644, and the engine's resets)
+extern "C" void func_ov087_0217fde0(MatchEngine *engine, BOOL keep)
 {
-    stmdb sp!, {r4, r5, r6, lr}
-    mov r4, r0
-    mov r5, r1
-    bl _ZN11MatchEngine13func_02079d1cEv
-    mov r0, r4
-    mov r1, r5
-    bl func_ov087_0217eaa8
-    cmp r5, #0
-    beq @L_0217fe18
-    mov r0, r4
-    mov r1, #1
-    mov r2, #0
-    bl _ZN11MatchEngine13func_0206ad94Eii
-    ldmia sp!, {r4, r5, r6, pc}
-@L_0217fe18:
-    add r0, r4, #0x11000
-    ldr r0, [r0, #0x7bc]
-    bl _ZN15DistanceTable3213func_02062178Ev
-    mov r0, r4
-    add r1, r4, #0x11000
-    mov r2, #1
-    mov r5, #0
-    strb r5, [r1, #0x899]
-    strb r2, [r1, #0x895]
-    strb r2, [r1, #0x8a5]
-    bl func_ov087_0217e70c
-    add r1, r4, #0x11000
-    mov r0, r4
-    str r5, [r1, #0x930]
-    bl func_ov087_0217fd64
-    mov r0, r4
-    bl _ZN11MatchEngine13func_0206c644Ev
-    cmp r0, #0
-    bne @L_0217fe6c
-    mov r0, r4
-    bl _ZN11MatchEngine13func_0206b3fcEv
-@L_0217fe6c:
-    mov r0, r4
-    bl _ZN11MatchEngine13func_02079d1cEv
-    mov r0, r4
-    bl _ZN11MatchEngine13func_0206ad1cEv
-    mov r6, #1
-    mov r5, #0
-    mov r0, r4
-    mov r1, r6
-    mov r2, r5
-    bl _ZN11MatchEngine13func_0206ad94Eii
-    mov r0, r4
-    bl _ZN11MatchEngine13func_0206c834Ev
-    mov r0, r4
-    bl _ZN11MatchEngine13func_02066338Ev
-    mov r0, r4
-    mov r1, r5
-    mov r2, r5
-    bl func_ov087_0217cd20
-    mov r0, r4
-    mov r1, r6
-    mov r2, r5
-    bl func_ov087_0217cd20
-    ldmia sp!, {r4, r5, r6, pc}
+    engine->func_02079d1c();
+    func_ov087_0217eaa8(engine, keep);
+    if (keep) {
+        engine->func_0206ad94(1, 0);
+        return;
+    }
+    engine->unk_117bc->func_02062178();
+    engine->unk_11899 = 0;
+    engine->unk_11895 = 1;
+    engine->unk_1189c[9] = 1;
+    func_ov087_0217e70c(engine);
+    engine->unk_11930 = 0;
+    func_ov087_0217fd64((s32)engine);
+    if (!engine->func_0206c644()) {
+        engine->func_0206b3fc();
+    }
+    engine->func_02079d1c();
+    engine->func_0206ad1c();
+    engine->func_0206ad94(1, 0);
+    engine->func_0206c834();
+    engine->func_02066338();
+    func_ov087_0217cd20(engine, 0, 0);
+    func_ov087_0217cd20(engine, 1, 0);
 }
 
 extern "C" void func_ov087_0217fec8(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5)
