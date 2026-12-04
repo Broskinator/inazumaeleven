@@ -67,3 +67,4 @@ func_ov087_02179cf0 src/ov087/Unk_ov087_021772d4.cpp 5 words: load order of the 
 func_ov087_021754d8 src/ov087/Unk_ov087_02174240.cpp ball position copied a word at a time where the ROM loads both first (5 words)
 func_ov087_0217b99c src/ov087/Unk_ov087_0217a324.cpp the position's ldm comes after the index loads, the ROM's first (8 words, as func_0206a3b8)
 func_ov087_02176590 src/ov087/Unk_ov087_02174240.cpp last call's stack zero stored after the register arguments (5 words)
+func_ov087_0217eec8 src/ov087/Unk_ov087_0217d338.cpp unit compare operands swapped, sprite call arguments loaded in another order (9 words)
