@@ -2837,7 +2837,7 @@ extern "C" void func_ov087_0217fd64(s32 arg0)
 }
 
 // (after func_ov087_0217eaa8: with keep only func_0206ad94(1, 0); otherwise the restart: the
-// distance table, flags unk_11899/95 and unk_1189c[9], func_ov087_0217e70c, unk_11930 0,
+// distance table, flags unk_11899/95 and unk_118a5, func_ov087_0217e70c, unk_11930 0,
 // func_ov087_0217fd64, func_0206b3fc unless func_0206c644, and the engine's resets)
 extern "C" void func_ov087_0217fde0(MatchEngine *engine, BOOL keep)
 {
@@ -2850,7 +2850,7 @@ extern "C" void func_ov087_0217fde0(MatchEngine *engine, BOOL keep)
     engine->unk_117bc->func_02062178();
     engine->unk_11899 = 0;
     engine->unk_11895 = 1;
-    engine->unk_1189c[9] = 1;
+    engine->unk_118a5 = 1;
     func_ov087_0217e70c(engine);
     engine->unk_11930 = 0;
     func_ov087_0217fd64((s32)engine);

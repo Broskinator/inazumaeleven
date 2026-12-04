@@ -952,7 +952,7 @@ public:
     u8 unk_117d6[2];     // (per team: flags)
     u8 unk_117d8[2];
     u8 unk_117da[2];     // (per team)
-    u8 unk_117dc[0x117E4 - 0x117DC];
+    MatchPoint unk_117dc;
     s32 unk_117e4[2];
     u8 unk_117ec[0x117F0 - 0x117EC];
     u32 unk_117f0[2];   // (per team: flags)
@@ -979,7 +979,13 @@ public:
     u8 unk_11899;
     u8 unk_1189a;
     u8 unk_1189b;
-    u8 unk_1189c[0x118A6 - 0x1189C];
+    u8 unk_1189c[4];
+    s8 unk_118a0;       // (a player index: func_ov087_0217c634)
+    s8 unk_118a1;
+    u8 unk_118a2;
+    u8 unk_118a3;
+    u8 unk_118a4;
+    u8 unk_118a5;
     u8 unk_118a6;       // (counts frames up to 30: func_ov087_0217e5cc)
     s8 unk_118a7;
     s8 unk_118a8;
