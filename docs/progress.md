@@ -11,13 +11,13 @@ This file is written by `python tools/cprogress.py`.
 
 | Area | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Game code** | 1,948,264 | 571,544 | 29.34% | 9,634 | 6,068 | 62.99% | 3,566 |
-| Game, main program | 369,260 | 183,024 | 49.57% | 2,601 | 2,009 | 77.24% | 592 |
-| Game, overlays | 1,579,004 | 388,520 | 24.61% | 7,033 | 4,059 | 57.71% | 2,974 |
+| **Game code** | 1,948,264 | 590,980 | 30.33% | 9,634 | 6,129 | 63.62% | 3,505 |
+| Game, main program | 369,260 | 184,292 | 49.91% | 2,601 | 2,012 | 77.35% | 589 |
+| Game, overlays | 1,579,004 | 406,688 | 25.76% | 7,033 | 4,117 | 58.54% | 2,916 |
 | Libraries (SDK, runtime) | 306,978 | 0 | 0.00% | 1,960 | 0 | 0.00% | 1,960 |
 | Libraries in overlays (Wi-Fi, download play) | 317,846 | 96,404 | 30.33% | 2,169 | 1,281 | 59.06% | 888 |
 | Not in a source file yet | 20,936 | 0 | 0.00% | 239 | 0 | 0.00% | 239 |
-| **Everything** | 2,594,024 | 667,948 | 25.75% | 14,002 | 7,349 | 52.49% | 6,653 |
+| **Everything** | 2,594,024 | 687,384 | 26.50% | 14,002 | 7,410 | 52.92% | 6,592 |
 
 The game code is the target of the decompilation. The libraries are Nintendo's SDK, NitroSystem
 and the Metrowerks runtime: much of them is assembly in the original as well. Overlays 14, 16 and
@@ -32,10 +32,10 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 
 | Part | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Match engine, all** | 376,800 | 130,628 | 34.67% | 1,742 | 1,254 | 71.99% | 488 |
+| **Match engine, all** | 376,800 | 150,064 | 39.83% | 1,742 | 1,315 | 75.49% | 427 |
 | `src/match/MatchBallPhysics.cpp` | 3,356 | 2,084 | 62.10% | 33 | 30 | 90.91% | 3 |
-| `src/match/MatchEngine.cpp` | 52,352 | 32,940 | 62.92% | 294 | 256 | 87.07% | 38 |
-| `src/match/MatchEngine_2.cpp` | 70,264 | 46,716 | 66.49% | 391 | 342 | 87.47% | 49 |
+| `src/match/MatchEngine.cpp` | 52,352 | 33,704 | 64.38% | 294 | 258 | 87.76% | 36 |
+| `src/match/MatchEngine_2.cpp` | 70,264 | 47,220 | 67.20% | 391 | 343 | 87.72% | 48 |
 | `src/match/MatchEngine_3.cpp` | 772 | 356 | 46.11% | 6 | 5 | 83.33% | 1 |
 | `src/match/MatchGeometry.cpp` | 5,368 | 4,868 | 90.69% | 70 | 68 | 97.14% | 2 |
 | `src/match/MatchPlayerList.cpp` | 1,212 | 372 | 30.69% | 21 | 17 | 80.95% | 4 |
@@ -43,13 +43,13 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 | `src/match/MatchUtil.cpp` | 5,280 | 5,280 | 100.00% | 99 | 99 | 100.00% | 0 |
 | `src/match/UnkClass_0208351c.cpp` | 1,504 | 1,160 | 77.13% | 12 | 11 | 91.67% | 1 |
 | ov001 (match scene) | 178,724 | 30,288 | 16.95% | 628 | 343 | 54.62% | 285 |
-| ov087 (match logic) | 57,468 | 6,064 | 10.55% | 167 | 62 | 37.13% | 105 |
+| ov087 (match logic) | 57,468 | 24,232 | 42.17% | 167 | 120 | 71.86% | 47 |
 
 ## Game code by module
 
 | Module | Code bytes | In C/C++ | % of bytes | Functions | In C/C++ | % of functions | Still asm |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| main program | 369,260 | 183,024 | 49.57% | 2,601 | 2,009 | 77.24% | 592 |
+| main program | 369,260 | 184,292 | 49.91% | 2,601 | 2,012 | 77.35% | 589 |
 | ov000 | 108,664 | 19,904 | 18.32% | 408 | 239 | 58.58% | 169 |
 | ov001 | 178,724 | 30,288 | 16.95% | 628 | 343 | 54.62% | 285 |
 | ov002 | 2,972 | 1,176 | 39.57% | 23 | 16 | 69.57% | 7 |
@@ -127,7 +127,7 @@ overlay (ov001). See [match_engine.md](match_engine.md) for what each part is.
 | ov084 | 3,532 | 536 | 15.18% | 12 | 7 | 58.33% | 5 |
 | ov085 | 3,264 | 1,696 | 51.96% | 17 | 11 | 64.71% | 6 |
 | ov086 | 4,292 | 856 | 19.94% | 17 | 9 | 52.94% | 8 |
-| ov087 | 57,468 | 6,064 | 10.55% | 167 | 62 | 37.13% | 105 |
+| ov087 | 57,468 | 24,232 | 42.17% | 167 | 120 | 71.86% | 47 |
 | ov088 | 6,844 | 1,084 | 15.84% | 39 | 26 | 66.67% | 13 |
 
 ## Log
@@ -368,3 +368,32 @@ The match engine again, the functions with no attempt first (`tools/untried.py`)
 - Blockers: func_0207597c still needs level 2's `mov r0, r0` copy with level 4's merged calls;
   func_020663b0 and func_0206b628 reload the ball address / holder body after calls that no
   pragma gives; func_0206cec0 sets its `||` results to 1 first.
+
+### 2026-12-03 to 2026-12-05
+
+- Matched (about 60 functions, nearly all ov087, the match's decisions): the match messages
+  and most of `Unk_ov087_02180788` (kick-off and formation places: 02180808, 0218099c,
+  02180d64, 02181d4c and nine more), func_02063c14 and func_0206c694 (arguments in locals,
+  `opt_propagation off`), MatchEngine::func_020793bc (`opt_scalarize off`), and in ov087
+  02174240, 02174338, 021748a4, 02174dc4, 021750e0, 02175b94, 02175e28, 021763d0, 021773b4,
+  021774bc, 02177578, 0217853c, 021795f8, 02179e8c, 0217a324, 0217a538, 0217a640, 0217a7e8,
+  0217aba0, 0217aed8, 0217b3c8, 0217c2a8, 0217c860, 0217cd3c, 0217cf1c, 0217d034, 0217d29c,
+  0217da24, 0217db68, 0217dcfc, 0217e3ec, 0217e8c4, 0217f1f4, 0217f5c8, 0217f69c, 0217fde0,
+  0217ff14 and 021815e4.
+- Under NONMATCHING (ov087): 021802e4 (187 words), 0217a858 (151), 0217eaa8 (139), 02177634
+  (121), 02176efc (104), 0217c93c (69), 0217d750 (63), 02178c34 (53), 0217b5bc (49), 02177f28
+  (25), 0217a198 (15), 0217450c (10), 0217bb68 (8), 02176074 (4), 0217d338 (1) and smaller
+  ones; all queued for the permuter (88 entries now). Seven ov087 functions were never tried.
+- make progress 98.950% (asm counted); C/C++: match engine 1,315 / 1,742 functions (39.83% of
+  its bytes, from 34.54%), game code 30.33% (from 29.31%), everything 26.50%. ov087 has 48
+  functions in asm, src/match 96.
+- Findings in docs/matching.md: the ball's points are copied as blocks (`MatchPoint_Copy`)
+  where a `MatchPoint`/`VecFx32` assignment copies word by word; arguments are evaluated right
+  to left (a table load before the call); `k == 5 || ... || k == 8` is the ROM's `u8` range
+  check; a BOOL set to TRUE before its test; calls that differ in one argument are merged
+  when the result goes to one variable; an unmasked `u8` argument means a `u8` return; the
+  global ball used directly; `opt_scalarize off` keeps a local array in memory.
+- Blockers: func_ov087_0217eaa8's constants, set just before each use in the ROM and hoisted
+  in the rebuild (level 1 gives the registers, nothing gives the scheduling); 0217450c's
+  `won`/`kind` register swap. A `NONMATCHING` block in Unk_ov087_0217d338.cpp lacked its
+  `#pragma pop` (fixed).

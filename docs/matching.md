@@ -188,7 +188,38 @@ The compiler is Metrowerks CodeWarrior for DSi (`mwccarm` 1.x), C++.
   a POD copy gives `ldm/stm`, a copy constructor is elided, a converting constructor is
   scalarised. Two `u16` swapped through a stack temporary the original keeps
   (`func_020793bc`): arrays, a 2-byte-aligned struct, a union and a copy-constructed pair all
-  stay in registers.
+  stay in registers. (`func_020793bc` then matched with `#pragma opt_scalarize off`, which keeps
+  a local array or temporary in memory: also `func_ov087_02175b94`.)
+- **Block copies of a point.** The ROM copies the ball's points with both words loaded before
+  either is stored (or `ldm/stm`): a struct wrapping the `MatchPoint` assigned as a whole
+  (`MatchPoint_Copy` in Match.hpp; `func_ov087_02177634`, `021754d8`, `0217b5bc`). A plain
+  `MatchPoint` or `VecFx32` assignment copies word by word, each `ldr` followed by its `str`
+  (`ball->prevPos = ball->pos` in `func_ov087_0217eaa8`); separate field assignments let the
+  scheduler load all three first.
+- **Arguments are evaluated right to left.** `FX_Mul(f(), FX_CosIdx(a))` loads the table entry
+  before calling `f` (`func_ov087_0217c93c`); `py = body->pos.y; pos.y = py + f();` loads before
+  the call (`func_ov087_0217d338`); a temporary read first gives the ROM's `ldr [outY]` before
+  `ldr [outX]` (`py = *outY; pt.x = *outX; pt.y = py;`, `func_ov087_0217ff14`).
+- **A `u8` range check.** `k == 5 || k == 6 || k == 7 || k == 8` gives `add r0, r0, #0xfb; and
+  #0xff; cmp #3`; `(u8)(k - 5) <= 3` gives `sub #5` and `k >= 5 && k <= 8` two compares
+  (`func_ov087_021795f8`).
+- **A BOOL set before its test.** `mov r1, #1; cmp; cmpne; movne r1, #0` is an inline `BOOL r =
+  TRUE; if (k == 1 || k == 2) { } else { r = FALSE; } return r;`, and `mov #0 ... movne #1` its
+  mirror with FALSE first (`func_ov087_021795f8`, `0217bb68`).
+- **Calls that differ in one argument.** Four `v = f(a, b, ROW, c, d, e);` in an `if`/`else`
+  chain become one call that the branches jump to after setting `r3`; a comparison and `return`
+  written in each branch is not merged (`func_ov087_021795f8`, 1300 bytes against 1156).
+- **A `u8` result passed on unmasked.** When an `s32` return goes to a `u8` parameter without
+  `and #0xff`, the callee returns `u8` (`func_ov015_02140da4`).
+- **The global instead of a pointer.** `data_020c4920.x` used directly, not through a
+  `MatchBall *ball` local, with `opt_rotateloops off`, gave the ROM's registers
+  (`func_ov087_02174dc4`).
+- **Not solved yet (3).** Constants that the ROM sets just before each use, one register taking
+  -1 and later 1, where the rebuild hoists them all to the top of the block
+  (`func_ov087_0217eaa8`, 139 words): level 1 gives the ROM's registers but no scheduling at
+  all; none of the `opt_*` pragmas in `mwccarm.exe` (swept one by one, on and off) nor
+  `scheduling off` changes it. `0217450c` swaps two variables (`won`/`kind`) whatever their
+  order, types or place of assignment.
 
 ## Register allocation
 
