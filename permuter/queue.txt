@@ -77,3 +77,6 @@ func_ov087_02176efc src/ov087/Unk_ov087_02174240.cpp edge tests: the ROM reloads
 func_ov087_0217a198 src/ov087/Unk_ov087_021772d4.cpp branch tails: the first branches' store and side test swapped (15 words)
 func_ov087_02177f28 src/ov087/Unk_ov087_021772d4.cpp flag 0x80 tested before the path stores; func_ov087_021773b4's stack argument stored last (25 words)
 func_ov087_0217b5bc src/ov087/Unk_ov087_0217a324.cpp umull operand order (sin/cos first), the point copy (both words loaded first) and player's level register (51 words)
+func_ov087_0217d338 src/ov087/Unk_ov087_0217d338.cpp 1 word: unit-id compare operands (ROM loads player first, cmp holder first)
+func_ov087_0217bb68 src/ov087/Unk_ov087_0217a324.cpp 8 words: scheduling only (shot's spill, the kick point's ldm, func_ov087_021748a4's stack argument)
+func_ov087_02177634 src/ov087/Unk_ov087_021772d4.cpp the points' x/y registers: ldm/stm merged where the ROM loads y early (121 words)

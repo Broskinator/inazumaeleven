@@ -24,7 +24,7 @@ extern "C" BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out);
 extern "C" BOOL func_ov087_021773b4(MatchEngine *engine, fx32 *segment, fx32 x, fx32 y, MatchPoint *out);
 extern "C" MatchPlayer *func_ov087_021774bc(MatchEngine *engine, fx32 x, fx32 y, int flags, MatchPlayer *self, fx32 *dist);
 extern "C" MatchPlayer *func_ov087_02177578(MatchEngine *engine, fx32 x, fx32 y, int flags, int team);
-extern "C" void func_ov087_02177634(void);
+extern "C" BOOL func_ov087_02177634(MatchEngine *engine, MatchBall *ball, MatchPlayer *player, MatchPoint *out, fx32 *dist, u8 clamp);
 extern "C" void func_ov087_02177a10(void);
 extern "C" BOOL func_ov087_02177f28(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out);
 extern "C" BOOL func_ov087_0217822c(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out);
@@ -86,7 +86,7 @@ extern "C" void func_01ffed20(void);
 extern "C" void func_01fff13c(void);
 extern "C" fx32 func_01fff15c(MatchEngine *engine, MatchPoint *a, MatchPoint *b);
 extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
-extern "C" void FX_Div(void);
+extern "C" fx32 FX_Div(fx32 numer, fx32 denom);
 extern "C" void FX_Sqrt(void);
 extern "C" u16 FX_Atan2Idx(fx32 y, fx32 x);
 extern "C" void _s32_div_f(void);
@@ -101,7 +101,7 @@ extern "C" fx32 *func_02083e7c(int side);     // (the side's area: x0, y0, x1, y
 extern "C" fx32 *func_02083e94(int side);
 extern "C" u16 func_020840b4(MatchPoint *a, MatchPoint *b);
 extern "C" void func_02084100(void);
-extern "C" void func_02084188(void);
+extern "C" s32 func_02084188(s32 angle, s32 from, s32 cw);
 extern "C" void func_020841d8(MatchPoint *point);
 extern "C" BOOL func_020842b0(u16 a, u16 b, int angle);
 extern "C" BOOL func_02084350(fx32 x, fx32 y);
@@ -113,7 +113,7 @@ extern "C" s32 func_020847b0(...);
 extern "C" BOOL func_02084808(fx32 x, fx32 y, fx32 *rect);    // (is (x, y) in the rectangle?)
 extern "C" void func_02084870(void);
 extern "C" void func_02084958(fx32 *pos, fx32 *rect, fx32 margin);     // (clamps the position into the rectangle)
-extern "C" void func_02084970(void);
+extern "C" BOOL func_02084970(fx32 *pos, fx32 *from, fx32 *rect);
 extern "C" void Random_RandA(void);
 extern "C" s32 Random_RandB(...);
 extern "C" void func_ov015_0213178c(void);
@@ -345,7 +345,101 @@ extern "C" MatchPlayer *func_ov087_02177578(MatchEngine *engine, fx32 x, fx32 y,
     return nearest;
 }
 
-extern "C" asm void func_ov087_02177634(void)
+// The point len along angle from the ball
+static inline void MatchBall_Ahead(MatchPoint *out, MatchBall *from, fx32 len, u16 angle)
+{
+    fx32 x = from->pos.x + FX_Mul(len, FX_CosIdx(angle >> 4));
+    fx32 y = from->pos.y + FX_Mul(len, FX_SinIdx(angle >> 4));
+    out->x = x;
+    out->y = y;
+}
+
+// (where player can meet the ball, in out, and how far away that is in *dist (when not NULL):
+// where it lies if it is still (flag 1); ahead of the holder along the holder's direction (3/8
+// of the distance when the ball is within 0x2AAA of it, else 1/4); for a loose ball within
+// 0x2AAA of its way, half the distance over the cosine of the angle between; otherwise along its
+// way as far as it rolls (func_02061a84 a tick, half when unk_58 is 2) in the time the player
+// needs (func_0206a100), not past ball->unk_18 when func_ov015_021429b0 holds. Kept inside area 5
+// when clamp is set. FALSE when there is no player)
+// (nonmatching: 121 words: the ROM keeps the holder branch's ball y loaded before the x store (with locals MWCC merges both loads into ldm), and the loose-ball points' x in a high register (ours stm both))
+#ifdef NONMATCHING
+extern "C" BOOL func_ov087_02177634(MatchEngine *engine, MatchBall *ball, MatchPlayer *player, MatchPoint *out, fx32 *dist, u8 clamp)
+{
+    u16 angle;
+    MatchPlayer *holder;
+    fx32 d;
+    fx32 lead;
+    fx32 k;
+    fx32 c;
+    fx32 *rect;
+    fx32 speed;
+    int t;
+    MatchPoint p;
+
+    if (player == NULL || player->body == NULL) {
+        return FALSE;
+    }
+    if (dist != NULL) {
+        *dist = 0x7FFFFFFF;
+    }
+    d = func_01fff15c(engine, (MatchPoint *)player->body, (MatchPoint *)ball);
+    angle = func_020840b4((MatchPoint *)ball, (MatchPoint *)player->body);
+    if (MatchBall_HasFlag(ball, 1)) {
+        MatchPoint_Copy(out, &ball->pos);
+    } else {
+        if (ball->unk_48 >= 0) {
+            holder = func_ov015_02130ae8(ball->unk_48);
+            if (func_020842b0(holder->body->direction, angle, 0x2AAA)) {
+                lead = (d >> 3) * 3;
+            } else {
+                lead = d >> 2;
+            }
+            out->x = ball->pos.x + FX_Mul(lead, FX_CosIdx(holder->body->direction >> 4));
+            out->y = ball->pos.y + FX_Mul(lead, FX_SinIdx(holder->body->direction >> 4));
+        } else {
+            if (func_020842b0(ball->unk_52, angle, 0x2AAA)) {
+                c = FX_CosIdx(func_02084188(ball->unk_52, angle, 1) >> 4);
+                if (c < 0) {
+                    c = -c;
+                }
+                k = FX_Div(d >> 1, c);
+                MatchBall_Ahead(out, ball, k, ball->unk_52);
+            } else {
+                MatchBall_Ahead(&p, ball, d, ball->unk_52);
+                d = func_01fff15c(engine, &p, (MatchPoint *)player->body);
+                speed = engine->func_0206a100(player, FALSE);
+                if (speed > 0) {
+                    t = d / speed;
+                    if (t < 0) {
+                        t = 0;
+                    }
+                    if (ball->unk_58 == 2) {
+                        t >>= 1;
+                    }
+                    k = t * engine->unk_b7c->func_02061a84(ball);
+                    MatchBall_Ahead(out, ball, k, ball->unk_52);
+                } else {
+                    *out = p;
+                }
+            }
+            if (func_ov015_021429b0(engine, ball)
+                && func_01fff15c(engine, (MatchPoint *)ball, out) < func_01fff15c(engine, (MatchPoint *)ball, &ball->unk_18)) {
+                MatchPoint_Copy(out, &ball->unk_18);
+            }
+        }
+    }
+    d = func_01fff15c(engine, out, (MatchPoint *)player->body);
+    rect = (fx32 *)engine->func_0206c180(5);
+    if (!func_02084470(rect, out) && clamp) {
+        func_02084970((fx32 *)out, (fx32 *)ball, rect);
+    }
+    if (dist != NULL) {
+        *dist = d;
+    }
+    return TRUE;
+}
+#else
+extern "C" asm BOOL func_ov087_02177634(MatchEngine *engine, MatchBall *ball, MatchPlayer *player, MatchPoint *out, fx32 *dist, u8 clamp)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #8
@@ -599,6 +693,7 @@ extern "C" asm void func_ov087_02177634(void)
     add sp, sp, #8
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 extern "C" asm void func_ov087_02177a10(void)
 {

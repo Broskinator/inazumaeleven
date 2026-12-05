@@ -142,7 +142,7 @@ extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
 extern "C" void func_01fff198(void);
 extern "C" BOOL func_02080b38(MatchPlayer *player);
 extern "C" int func_02080b90(MatchPlayer *player);
-extern "C" void func_02083e34(void);
+extern "C" int func_02083e34(MatchPlayer *player);
 extern "C" u8 func_02083e44(int a);
 extern "C" int func_02083e54(MatchPlayer *player);
 extern "C" void func_02083e7c(void);
@@ -154,7 +154,7 @@ extern "C" void func_02084324(void);
 extern "C" void func_02084350(void);
 extern "C" void func_020843b0(void);
 extern "C" void func_02084428(void);
-extern "C" void func_02084470(void);
+extern "C" BOOL func_02084470(fx32 *rect, MatchPoint *point);
 extern "C" void func_02084788(void);
 extern "C" BOOL func_020847b0(MatchPlayer *player);
 extern "C" BOOL func_02084870(MatchPlayer *player);
@@ -172,7 +172,7 @@ extern "C" void func_ov015_021319b0(void);
 extern "C" int func_ov015_021319bc();
 extern "C" int func_ov015_021319fc(int a);
 extern "C" void func_ov015_0213a75c(void *sprite, MatchPlayer *player, int a, int dir, int b);
-extern "C" void func_ov015_0213ffc4(void);
+extern "C" void func_ov015_0213ffc4(MatchEngine *engine, fx32 x, fx32 y, int kind, int a, int b, int c, int d);
 extern "C" void func_ov015_02140da4(void);
 extern "C" void func_ov015_02142de8(void);
 extern "C" void func_ov015_02142dfc(void);
@@ -185,9 +185,9 @@ extern "C" BOOL func_ov087_02176590(MatchEngine *engine, MatchPlayer *player, Ma
 extern "C" void func_ov087_021769f8(void);
 extern "C" MatchPlayer *func_ov087_021774bc(MatchEngine *self, fx32 x, fx32 y, fx32 range, MatchPlayer *player, fx32 *dist);
 extern "C" MatchPlayer *func_ov087_02177578(MatchEngine *self, fx32 x, fx32 y, int mode, int team);
-extern "C" void func_ov087_0217877c(void);
+extern "C" BOOL func_ov087_0217877c(MatchEngine *engine, MatchPlayer *player, MatchPoint *out, MatchPoint *from, fx32 a, fx32 b);
 extern "C" void func_ov087_0217cd20(MatchEngine *engine, int team, int i);
-extern "C" void func_ov087_0217d29c(void);
+extern "C" BOOL func_ov087_0217d29c(MatchEngine *engine, MatchPoint *pos, MatchPlayer *self, int flags, fx32 range);
 extern "C" MatchPlayer *func_ov087_02180b78(MatchEngine *engine, int team);
 extern "C" MatchPlayer *func_ov087_02180be0(MatchEngine *engine, int team, fx32 x, fx32 y);
 extern "C" s32 func_ov087_02180cbc(...);
@@ -198,6 +198,100 @@ extern "C" void func_ov087_02181f20(void);
 extern "C" fx32 func_ov087_021820a8(MatchEngine *engine);
 extern "C" void func_ov087_021820c4(void);
 
+// (whether player, of the other side and not the holder's unit, calls for a pass from the
+// ball's holder (0x30000 to 0x96000 away, func_01ffed20 for its line and no one within 0x28000,
+// func_ov087_0217d29c): message 3 and, when the holder has flag 0x40 and the player is not
+// already ahead (by func_0206e1c4's 1 or 2 shift), the pass (func_ov087_0217e8c4) toward its
+// place (moved forward by 1/16 of the distance with func_02078f8c, inside area 4) or where
+// func_ov087_0217877c meets it within 0x96000 of the holder; then func_02070610 3 to 7)
+// (nonmatching: 1 word: the ROM loads player's unit id first but compares the holder's first (cmp r0, r1); every order of the test gives one or the other)
+#ifdef NONMATCHING
+extern "C" BOOL func_ov087_0217d338(MatchEngine *engine, MatchPlayer *player)
+{
+    int side;
+    MatchPlayer *holder;
+    int y;
+    fx32 dist;
+    fx32 shift;
+    fx32 *rect;
+    fx32 x;
+    fx32 py;
+    MatchPoint out;
+    MatchPoint pos;
+
+    side = func_ov015_02131970(player);
+    holder = func_ov015_02130ae8(data_020c4920.unk_48);
+    if (holder == NULL) {
+        return FALSE;
+    }
+    if (engine->func_02078fa4(player)) {
+        return FALSE;
+    }
+    if (!func_ov015_021318a4(holder, player)) {
+        return FALSE;
+    }
+    if (player->unk_42 == holder->unk_42) {
+        return FALSE;
+    }
+    engine->func_0206707c(func_02083e34(player), -0x5000);
+    y = engine->func_02067014(player, 0, 0);
+    dist = func_01fff15c(engine, (MatchPoint *)player->body, (MatchPoint *)holder->body);
+    if (dist > 0x96000) {
+        return FALSE;
+    }
+    if (dist < 0x30000) {
+        return FALSE;
+    }
+    if (!func_01ffed20(engine, player, y)) {
+        return FALSE;
+    }
+    if (func_ov087_0217d29c(engine, (MatchPoint *)player->body, player, 0x10000, 0x28000)) {
+        return FALSE;
+    }
+    if (!MatchPlayer_HasFlag(holder, 0x40)) {
+        func_ov087_0217e720(engine, player->unk_f4, 3);
+        return FALSE;
+    }
+    switch (engine->func_0206e1c4(func_02080b90(player))) {
+    case 1:
+        shift = func_01ffe4b4(engine, side, 0x10000);
+        break;
+    case 2:
+        shift = func_01ffe4b4(engine, side, -0x20000);
+        break;
+    case 0:
+    default:
+        shift = 0;
+        break;
+    }
+    if (func_01ffed20(engine, player, shift + holder->body->pos.y)) {
+        return FALSE;
+    }
+    func_ov087_0217e720(engine, player->unk_f4, 3);
+    rect = (fx32 *)engine->func_0206c180(4);
+    pos = *(MatchPoint *)player->body;
+    if (engine->func_02078f8c(player)) {
+        py = player->body->pos.y;
+        pos.y = py + func_01ffe4b4(engine, func_ov015_02131970(player), dist >> 4);
+        if (!func_02084470(rect, &pos)) {
+            pos = *(MatchPoint *)player->body;
+        }
+    }
+    x = pos.x;
+    py = pos.y;
+    if (func_ov087_0217877c(engine, player, &out, &pos, 0x10000, dist >> 3)
+        && func_01fff15c(engine, &out, (MatchPoint *)holder->body) < 0x96000) {
+        x = out.x;
+        py = out.y;
+    }
+    if (!func_ov087_0217e8c4(engine, holder, player, x, py)) {
+        return FALSE;
+    }
+    func_ov015_0213ffc4(engine, x, py, 2, engine->func_0206bfa8(), 1, 1, 0);
+    engine->func_02070610(Random_RandB(5) + 3);
+    return TRUE;
+}
+#else
 extern "C" asm BOOL func_ov087_0217d338(MatchEngine *engine, MatchPlayer *player)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, lr}
@@ -425,6 +519,7 @@ extern "C" asm BOOL func_ov087_0217d338(MatchEngine *engine, MatchPlayer *player
     add sp, sp, #0x20
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, pc}
 }
+#endif
 
 extern "C" s32 func_ov087_0217d69c(MatchEngine *arg0, MatchPlayer *arg1)
 {

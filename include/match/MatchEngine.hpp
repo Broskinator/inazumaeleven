@@ -862,7 +862,7 @@ public:
 
     void *vtable;
     MatchSegment unk_4[6];     // (areas of the field, see func_0206c180)
-    u8 unk_64[0x6C - 0x64];
+    MatchPoint unk_64;  // (where the ball is put for a kick-off: func_ov087_02174dc4)
     MatchPoint unk_6c;  // (where a set piece is taken: func_ov087_0217a640)
     u8 unk_74[5][8];
     u8 unk_9c[2][8];
@@ -886,13 +886,13 @@ public:
     MatchBallPhysics *unk_b7c;
     MatchPlayerList *unk_b80;     // (an object with a vtable)
     MatchState unk_b84;   // (unk_0: the phase)
-    u8 unk_b8c;
+    s8 unk_b8c;         // (the player func_01fff37c tries next: func_ov087_02174dc4)
     s8 unk_b8d;         // (-1: none, set when a player gets the ball: func_ov087_0217b3c8)
     s8 unk_b8e;
     u8 unk_b8f;
     u8 unk_b90[2];
     u16 unk_b92;        // (what an item sells for, in % of its price: func_02076f50)
-    u8 unk_b94[0xB98 - 0xB94];
+    s32 unk_b94;        // (frames since unk_b8d was set: func_ov087_02174dc4)
     s32 unk_b98;
     s32 unk_b9c;
     s32 unk_ba0;        // (a phase, see func_0206ac44)
@@ -926,7 +926,7 @@ public:
     s32 unk_c08[2];
     s32 unk_c10[2];
     s32 unk_c18[2];
-    u8 unk_c20[4];
+    s32 unk_c20;
     s32 unk_c24;        // (how many pairs unk_be0 has)
     s32 unk_c28;
     s32 unk_c2c;

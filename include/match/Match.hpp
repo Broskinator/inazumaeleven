@@ -26,6 +26,18 @@ static inline void MatchSegment_Set(fx32 *seg, fx32 x0, fx32 y0, fx32 x1, fx32 y
     seg[3] = y1;
 }
 
+// A point copied as one block, both words loaded before either is stored (the ROM's copies of the
+// ball's points: func_ov087_02177634, func_ov087_021754d8, func_ov087_0217b5bc); a MatchPoint
+// assignment copies word by word
+typedef struct {
+    MatchPoint p;
+} MatchPointBlock;
+
+static inline void MatchPoint_Copy(MatchPoint *dst, const void *src)
+{
+    *(MatchPointBlock *)dst = *(const MatchPointBlock *)src;
+}
+
 // The ball (data_020c4920)
 struct MatchBall {
     VecFx32 pos;        // 0x00
