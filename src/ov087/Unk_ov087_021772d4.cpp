@@ -32,8 +32,8 @@ extern "C" BOOL func_ov087_021782c0(MatchEngine *engine, MatchPlayer *player, Ma
 extern "C" int func_ov087_0217853c(UnkEntry_0217853c *list, int count, UnkEntry_0217853c *entry);
 extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *pos, fx32 *rect, MatchPlayer *self, UnkEntry_0217853c *list, int count);
 extern "C" void func_ov087_0217877c(void);
-extern "C" void func_ov087_02178c34(void);
-extern "C" void func_ov087_021790a4(void);
+extern "C" int func_ov087_02178c34(MatchEngine *engine, MatchPlayer *player, int a);
+extern "C" int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player, int a);
 extern "C" void func_ov087_021795f8(void);
 extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair);
 extern "C" int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player);
@@ -82,8 +82,8 @@ extern "C" s32 _ZN11MatchEngine13func_0207f3e0EP11MatchPlayer(...);
 extern "C" void _ZN17UnkClass_0208351c13func_02083778EP10MatchPointS1_S1_S1_(void);
 extern "C" fx32 func_01ffe4b4(MatchEngine *engine, int a, int b);
 extern "C" void func_01ffecec(void);
-extern "C" void func_01ffed20(void);
-extern "C" void func_01fff13c(void);
+extern "C" BOOL func_01ffed20(MatchEngine *engine, MatchPlayer *player, fx32 line);
+extern "C" fx32 func_01fff13c(MatchEngine *engine, fx32 x, fx32 y, fx32 x2, fx32 y2);
 extern "C" fx32 func_01fff15c(MatchEngine *engine, MatchPoint *a, MatchPoint *b);
 extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
 extern "C" fx32 FX_Div(fx32 numer, fx32 denom);
@@ -93,8 +93,8 @@ extern "C" void _s32_div_f(void);
 extern "C" s32 func_02080b00(...);
 extern "C" s32 func_02080b38(...);
 extern "C" int func_02080b90(MatchPlayer *player);
-extern "C" void func_02081438(void);
-extern "C" void func_02081484(void);
+extern "C" s32 func_02081438(MatchPlayer *player);
+extern "C" s32 func_02081484(MatchPlayer *player);
 extern "C" BOOL func_02083afc(fx32 *a, fx32 *b, MatchPoint *out);
 extern "C" void func_02083e34(void);
 extern "C" fx32 *func_02083e7c(int side);     // (the side's area: x0, y0, x1, y1)
@@ -108,21 +108,21 @@ extern "C" BOOL func_02084350(fx32 x, fx32 y);
 extern "C" BOOL func_02084470(fx32 *rect, MatchPoint *point);
 extern "C" void func_020845e0(void);
 extern "C" void func_020846dc(void);
-extern "C" void func_02084788(void);
+extern "C" BOOL func_02084788(MatchPoint *point);
 extern "C" s32 func_020847b0(...);
 extern "C" BOOL func_02084808(fx32 x, fx32 y, fx32 *rect);    // (is (x, y) in the rectangle?)
 extern "C" void func_02084870(void);
 extern "C" void func_02084958(fx32 *pos, fx32 *rect, fx32 margin);     // (clamps the position into the rectangle)
 extern "C" BOOL func_02084970(fx32 *pos, fx32 *from, fx32 *rect);
 extern "C" void Random_RandA(void);
-extern "C" s32 Random_RandB(...);
+extern "C" u32 Random_RandB(u32 max);
 extern "C" void func_ov015_0213178c(void);
-extern "C" s32 func_ov015_02131854(...);
+extern "C" BOOL func_ov015_02131854(int a, int b);
 extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" BOOL func_ov015_02140da4(MatchEngine *engine, int a);
 extern "C" BOOL func_ov015_02140e24(MatchEngine *engine, int a);
-extern "C" void func_ov015_02142824(void);
+extern "C" int func_ov015_02142824(MatchEngine *engine, MatchPlayer *player);
 extern "C" s32 func_ov015_02142850(...);
 extern "C" BOOL func_ov015_021429b0(MatchEngine *engine, MatchBall *ball);
 extern "C" UnkPair_020621b4 *func_ov015_02143664(MatchEngine *engine);
@@ -2210,7 +2210,129 @@ extern "C" asm void func_ov087_0217877c(void)
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
 
-extern "C" asm void func_ov087_02178c34(void)
+static inline BOOL UnkPair_020621b4_HasFlagF(UnkPair_020621b4 *pair, u8 flag)
+{
+    return (pair->unk_e[1] & flag) ? TRUE : FALSE;
+}
+
+// (what player does with the ball, 9 for nothing: with a func_02078fa4 and func_0207903c player,
+// func_ov087_021790a4's choice (11 instead when the func_ov015_02143664 pair (flag 0x10) is no
+// farther than func_ov015_02142824: its flag 0x40 is set; a choice 0 or 6 also puts the ball on
+// player's line and clears the player's counters); otherwise, where func_ov087_02179e8c lets
+// player reach the ball's path below height 1.0: func_ov087_02179b18 with unk_5a, else 2 when
+// a roll of 100 plus func_02081484 (and 30, 25 or func_02081438) is at most 40 (less for flag 1,
+// kind 9 or unk_58), 5 toward func_0206c024's point, 4 when func_0206a3b8 takes it (flag 0x40,
+// 40%), else 0)
+// (nonmatching: the second path keeps r5 free in the ROM (segment, roll and limit in r6-r8, r11/r12), and ball->pos.y is stored before pos.x is loaded (53 words; opt_common_subs off gives the reloads))
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
+extern "C" int func_ov087_02178c34(MatchEngine *engine, MatchPlayer *player, int a)
+{
+    MatchBall *ball = &data_020c4920;
+    int result;
+    fx32 dist;
+    fx32 range;
+    UnkPair_020621b4 *pair;
+    fx32 segment[4];
+    int roll;
+    int limit;
+    int value;
+    MatchPoint *point;
+    fx32 t;
+
+    if (engine->func_0206bfec()) {
+        return 9;
+    }
+    if (player == NULL) {
+        return 9;
+    }
+    if (ball->unk_4c == player->unk_f4 && (ball->unk_5a ? TRUE : FALSE)) {
+        return 9;
+    }
+    if (engine->func_0206bfa8()) {
+        if (ball->unk_48 >= 0) {
+            return 9;
+        }
+        return 0;
+    }
+    if (engine->func_02078fa4(player) && engine->func_0207903c(player)) {
+        result = func_ov087_021790a4(engine, player, a);
+        dist = 0;
+        range = 0;
+        pair = func_ov015_02143664(engine);
+        if (!MatchPlayer_HasFlag(player, 0x40) && (ball->unk_5a ? TRUE : FALSE) && pair != NULL
+            && UnkPair_020621b4_HasFlagF(pair, 0x10) && !UnkPair_020621b4_HasFlagF(pair, 0x40)) {
+            dist = func_01fff13c(engine, ball->pos.x, ball->pos.y, player->body->pos.x, player->body->pos.y);
+            range = func_ov015_02142824(engine, player);
+        }
+        if (dist != 0 && range != 0 && dist <= range) {
+            pair->unk_e[1] |= 0x40;
+            return 11;
+        }
+        if (!engine->func_0206ace8() && !func_01ffed20(engine, player, ball->pos.y) && (result == 0 || result == 6)) {
+            t = FX_Div(player->body->pos.y - ball->prevPos.y, ball->pos.y - ball->prevPos.y);
+            ball->pos.y = player->body->pos.y;
+            ball->pos.x = ball->prevPos.x + FX_Mul(t, ball->pos.x - ball->prevPos.x);
+        }
+        if (result == 0 || result == 6) {
+            if (player->state != NULL) {
+                player->state->unk_84 = 0;
+                player->state->unk_85 = 0;
+                player->state->unk_86 = -1;
+            }
+        }
+        return result;
+    }
+    MatchPoint_Copy((MatchPoint *)&segment[0], &ball->prevPos);
+    MatchPoint_Copy((MatchPoint *)&segment[2], &ball->pos);
+    if (!func_ov087_02179e8c(engine, segment, player, 0)) {
+        return 9;
+    }
+    if (ball->height > 0x10000) {
+        return 9;
+    }
+    if (ball->unk_5a ? TRUE : FALSE) {
+        return func_ov087_02179b18(engine, player);
+    }
+    if (!func_ov015_02131854(ball->unk_4c, player->unk_f4) && ball->unk_58 == 0 && ball->unk_3c > 0x800
+        && ball->unk_44 < engine->unk_11920 * 15 && MatchBall_HasFlag5d(ball, 1)) {
+        return 9;
+    }
+    roll = Random_RandB(100);
+    limit = 40;
+    if (MatchBall_HasFlag(ball, 1)) {
+        limit = 0;
+    }
+    if (ball->unk_56 == 9) {
+        limit -= 50;
+    }
+    if (ball->unk_58 != 0) {
+        limit -= 10;
+    }
+    if (ball->unk_4c < 0) {
+        value = func_02081484(player) + 30;
+    } else if (func_ov015_02131854(ball->unk_4c, player->unk_f4)) {
+        value = func_02081484(player) + 25;
+    } else {
+        value = func_02081484(player) + func_02081438(player);
+    }
+    roll += value;
+    if (roll > limit) {
+        point = (MatchPoint *)engine->func_0206c024(player);
+        if (point != NULL && !func_02084788(point)) {
+            return 5;
+        }
+        if (MatchPlayer_HasFlag(player, 0x40) && Random_RandB(100) < 40 && engine->func_0206a3b8(player)) {
+            return 4;
+        }
+        return 0;
+    }
+    return 2;
+}
+#pragma pop
+#else
+extern "C" asm int func_ov087_02178c34(MatchEngine *engine, MatchPlayer *player, int a)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x14
@@ -2512,8 +2634,9 @@ extern "C" asm void func_ov087_02178c34(void)
     add sp, sp, #0x14
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
-extern "C" asm void func_ov087_021790a4(void)
+extern "C" asm int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player, int a)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x20
@@ -3662,7 +3785,7 @@ extern "C" s32 func_ov087_02179f54(s32 arg0, u8 *arg1, u8 *arg2, s32 arg3)
     s32 t5;
     t0 = *(s16 *)(arg1 + 0xF4);
     t1 = *(s16 *)(arg2 + 0xF4);
-    v0 = func_ov015_02131854(t0, t1, (s32)arg2, arg3);
+    v0 = func_ov015_02131854(t0, t1);
     r7 = arg1;
     r8 = arg0;
     r4 = 1;
@@ -3766,7 +3889,7 @@ extern "C" s32 func_ov087_02179f54(s32 arg0, u8 *arg1, u8 *arg2, s32 arg3)
                                     if (*(s16 *)(arg2 + 0x94) < *(s16 *)(r7 + 0x94)) {
                                         return 1;
                                     } else {
-                                        v16 = Random_RandB(0x64, (s32)arg1);
+                                        v16 = Random_RandB(0x64);
                                         if ((u32)v16 < (u32)0x32) {
                                             r4 = 0;
                                         } else {
