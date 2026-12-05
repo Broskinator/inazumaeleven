@@ -85,3 +85,4 @@ func_ov087_0217c93c src/ov087/Unk_ov087_0217a324.cpp non-close branch: unk_84 + 
 func_ov087_0217450c src/ov087/Unk_ov087_02174240.cpp won and kind in r8/r9 where the ROM has r9/r8 (10 words, opt_common_subs off)
 func_ov087_02178c34 src/ov087/Unk_ov087_021772d4.cpp second path: the ROM keeps r5 free (roll/limit in r6/r7, pos via ldm r11/r12); pos.y stored before pos.x loaded (53 words, opt_common_subs off)
 func_ov087_0217eaa8 src/ov087/Unk_ov087_0217d338.cpp constants hoisted (ROM: each just before its use, r10 for -1 then 1) (139 words)
+func_ov087_021802e4 src/ov087/Unk_ov087_0217d338.cpp registers throughout and stack slots of team/side/line (187 words, rotateloops+common_subs+scalarize off)

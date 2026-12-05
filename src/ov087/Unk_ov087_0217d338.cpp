@@ -44,7 +44,7 @@ extern "C" void func_ov087_0217fd64(s32 arg0);
 extern "C" void func_ov087_0217fde0(MatchEngine *engine, BOOL keep);
 extern "C" BOOL func_ov087_0217fec8(MatchEngine *engine, MatchPlayer *player, fx32 x, fx32 y, fx32 *outX, fx32 *outY);
 extern "C" BOOL func_ov087_0217ff14(MatchEngine *engine, MatchPlayer *player, fx32 x, fx32 y, int kind, fx32 *outX, fx32 *outY);
-extern "C" void func_ov087_021802e4(void);
+extern "C" int func_ov087_021802e4(MatchEngine *engine);
 
 extern "C" void *g3DFieldSprite;
 extern "C" MatchArea data_020c4de0;
@@ -139,7 +139,7 @@ extern "C" BOOL func_01ffecec(MatchEngine *engine, fx32 y, fx32 edge, int side);
 extern "C" BOOL func_01ffed20(MatchEngine *engine, MatchPlayer *player, fx32 y);
 extern "C" fx32 func_01fff15c(MatchEngine *engine, MatchPoint *a, MatchPoint *b);
 extern "C" fx32 func_01fff184(MatchEngine *engine, fx32 x, fx32 y);
-extern "C" void func_01fff198(void);
+extern "C" fx32 func_01fff198(MatchEngine *engine, fx32 x0, fx32 y0, fx32 x1, fx32 y1);
 extern "C" BOOL func_02080b38(MatchPlayer *player);
 extern "C" int func_02080b90(MatchPlayer *player);
 extern "C" int func_02083e34(MatchPlayer *player);
@@ -611,6 +611,7 @@ extern "C" void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player, Ma
         player->body->unk_16 |= 0x20;
     }
 }
+#pragma pop
 #else
 extern "C" asm void func_ov087_0217d750(MatchEngine *engine, MatchPlayer *player, MatchPoint *target, int a, u8 kind)
 {
@@ -3173,7 +3174,163 @@ extern "C" BOOL func_ov087_0217ff14(MatchEngine *engine, MatchPlayer *player, fx
     return TRUE;
 }
 
-extern "C" asm void func_ov087_021802e4(void)
+// (whether the restart func_0206bfa8 may go on: -4 when a player of the other team is past the
+// line of the area func_02083eac (where func_0206c80c asks), -3 when one stands in the area
+// func_02068548 keeps (or two in func_02068560's), -1 when the side restarting has no player
+// within 0x5000 (kind 7, else 0x9000) of the ball, -2 when an opponent is within reach of it
+// (0x20000 for kind 5, 0x42E66 kind 1, else 0x36E66, away from func_0206707c's line where
+// func_0206c7f8 asks), else 0)
+// (nonmatching: the registers differ throughout (i, best, found, the area and the ball's address: r5, r6, r7, r9 and r7 in the second loop) and the stack slots of team, side and line (187 words; rotateloops, common_subs and scalarize off give the shape))
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_rotateloops off
+#pragma opt_common_subs off
+#pragma opt_scalarize off
+extern "C" int func_ov087_021802e4(MatchEngine *engine)
+{
+    int side;
+    int team;
+    fx32 range;
+    int i;
+    fx32 *area;
+    fx32 best;
+    MatchPlayer *player;
+    int kind;
+    int found;
+    fx32 line;
+    fx32 d;
+    fx32 dx;
+    fx32 dy;
+    int ids[3];
+
+    kind = engine->func_0206bfa8();
+    team = func_02083e44(engine->func_0206bf98());
+    side = engine->func_0206b4a8(team);
+    area = func_02083eac(side);
+    if (kind == 7) {
+        range = 0x5000;
+    } else {
+        range = 0x9000;
+    }
+    found = -1;
+    if (func_ov015_021319bc() == engine->func_0206bf98()) {
+        ids[0] = found;
+        best = range;
+        ids[1] = found;
+        ids[2] = found;
+        for (i = 0; i < 32; i++) {
+            player = func_ov015_02130ae8(i);
+            if (player == NULL) {
+                continue;
+            }
+            if (!MatchPlayer_HasFlag(player, 2)) {
+                continue;
+            }
+            if (!MatchPlayer_HasFlag(player, 8)) {
+                continue;
+            }
+            if (func_02080b38(player)) {
+                continue;
+            }
+            if (team == func_ov015_021319b0(player)) {
+                continue;
+            }
+            if (engine->func_0206c80c(kind)) {
+                if (!func_01ffed20(engine, player, area[1]) && area[1] != player->body->pos.y
+                    && (gGameState.unk_000[0x1a] == 0 || MatchPlayer_HasFlag(player, 0x20))) {
+                    return -4;
+                }
+                if (engine->func_02068548(side, (int)player->body)) {
+                    if (found != ids[1]) {
+                        return -3;
+                    }
+                    found = player->unk_f4;
+                } else if (engine->func_02068560(side, (int)player->body, 0x87)) {
+                    if (found != ids[2]) {
+                        return -3;
+                    }
+                    found = player->unk_f4;
+                }
+            }
+            if (func_ov015_021319b0(player) == engine->func_0206bf98()) {
+                dx = MATH_ABS(player->body->pos.x - data_020c4920.pos.x);
+                dy = MATH_ABS(player->body->pos.y - data_020c4920.pos.y);
+                if (dx <= best && dy <= best) {
+                    d = func_01fff198(engine, data_020c4920.pos.x, data_020c4920.pos.y, player->body->pos.x, player->body->pos.y);
+                    if (best > d) {
+                        best = d;
+                        ids[0] = i;
+                    }
+                }
+            }
+        }
+        if (ids[0] < 0 || best > range) {
+            return -1;
+        }
+    }
+    if (team == func_ov015_021319bc()) {
+        ids[0] = -1;
+        if (kind == 5) {
+            best = 0x20000;
+        } else if (kind == 1) {
+            best = 0x42E66;
+        } else {
+            best = 0x36E66;
+        }
+        line = engine->func_0206707c(side, 0);
+        for (i = 0; i < 32; i++) {
+            player = func_ov015_02130ae8(i);
+            if (player == NULL) {
+                continue;
+            }
+            if (!MatchPlayer_HasFlag(player, 2)) {
+                continue;
+            }
+            if (!MatchPlayer_HasFlag(player, 8)) {
+                continue;
+            }
+            if (func_02080b38(player)) {
+                continue;
+            }
+            if (func_ov015_021319b0(player) == engine->func_0206bf98()) {
+                continue;
+            }
+            if (gGameState.unk_000[0x1a] != 0 && !MatchPlayer_HasFlag(player, 0x20)) {
+                continue;
+            }
+            if (engine->func_0206c80c(kind)) {
+                if (MatchPlayer_HasFlag(player, 0x80)) {
+                    continue;
+                }
+                if (func_01ffed20(engine, player, area[1]) && area[1] != player->body->pos.y) {
+                    return -4;
+                }
+                if (engine->func_02068548(side, (int)player->body)) {
+                    return -3;
+                }
+            }
+            if (engine->func_0206c7f8(kind) && MATH_ABS(player->body->pos.y - line) < 0x4000) {
+                continue;
+            }
+            dx = MATH_ABS(player->body->pos.x - data_020c4920.pos.x);
+            dy = MATH_ABS(player->body->pos.y - data_020c4920.pos.y);
+            if (dx <= best && dy <= best) {
+                d = func_01fff198(engine, data_020c4920.pos.x, data_020c4920.pos.y, player->body->pos.x, player->body->pos.y);
+                if (best > d) {
+                    best = d;
+                    ids[0] = i;
+                }
+            }
+        }
+        if (ids[0] >= 0) {
+            return -2;
+        }
+    }
+    return 0;
+}
+#pragma pop
+#else
+extern "C" asm int func_ov087_021802e4(MatchEngine *engine)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x20
@@ -3487,3 +3644,4 @@ extern "C" asm void func_ov087_021802e4(void)
     add sp, sp, #0x20
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
