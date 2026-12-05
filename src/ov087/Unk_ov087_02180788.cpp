@@ -141,7 +141,7 @@ extern "C" fx32 func_ov087_02176390(MatchEngine *engine, int side, BOOL first);
 extern "C" fx32 func_ov087_021763b4(MatchEngine *engine, int side);
 extern "C" void func_ov087_0217cd3c(MatchEngine *engine);
 extern "C" s32 func_ov087_0217f854(...);
-extern "C" BOOL func_ov087_0217ff14(MatchEngine *engine, MatchPlayer *player, fx32 x, fx32 y, int a, int b, int c);
+extern "C" BOOL func_ov087_0217ff14(MatchEngine *engine, MatchPlayer *player, fx32 x, fx32 y, int kind, fx32 *outX, fx32 *outY);
 #include "game/GameState.hpp"
 
 // (func_0208130c of the player, then flag 8 off and func_020813a8; func_01ffbcc8 when it has

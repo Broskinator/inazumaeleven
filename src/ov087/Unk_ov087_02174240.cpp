@@ -2,10 +2,11 @@
 #include "match/MatchEngine.hpp"
 #include "match/MatchBallPhysics.hpp"
 #include "nitro/math.h"
+#include "nitro/mi.h"
 
 extern "C" void func_ov087_02174240(MatchEngine *engine, int team);
 extern "C" BOOL func_ov087_02174338(MatchEngine *engine, MatchPlayer **winner, MatchPlayer **loser, MatchPlayer *a, MatchPlayer *b, int index);
-extern "C" void func_ov087_0217450c(void);
+extern "C" int func_ov087_0217450c(MatchEngine *engine, MatchPlayer *a, MatchPlayer *b, int *out);
 extern "C" BOOL func_ov087_021748a4(MatchEngine *engine, MatchPlayer *player, int kind, int dir, u8 kicked, u8 setPiece);
 extern "C" BOOL func_ov087_02174aec(MatchEngine *engine, MatchPlayer *player, int kind, int lastTeam);
 extern "C" s32 func_ov087_02174d74(s32 arg0);
@@ -36,8 +37,8 @@ extern "C" char data_020c4edc[];
 extern "C" char data_020c4eec[];
 extern "C" char data_020c4efc[];
 extern "C" char data_020f98a0[];
-extern "C" void MI_CpuCopy8(void);
-extern "C" void MIi_CpuCopy32(void);
+
+
 extern "C" void _ZN11MatchEngine13func_02078ff4EP11MatchPlayer(void);
 extern "C" void _ZN11MatchEngine13func_02063550EP11MatchPlayertihi(void);
 extern "C" void _ZN11MatchEngine13func_02067014EP11MatchPlayerii(void);
@@ -95,7 +96,7 @@ extern "C" void _ZN17UnkClass_0208351c13func_02083750Eii(void);
 extern "C" void _ZN17UnkClass_0208351c13func_020838d0EPlS0_P10MatchPoint(void);
 extern "C" void func_01ff852c(MatchEngine *engine, MatchPlayer *player, int a);
 extern "C" void func_01ff85cc(MatchEngine *engine);
-extern "C" void func_01ff8ca4(void);
+extern "C" int func_01ff8ca4(MatchEngine *self, int team, int a, int b, int c, int d);
 extern "C" void func_01ff9630(MatchEngine *engine);
 extern "C" BOOL func_01ff9684(MatchEngine *engine);
 extern "C" s8 func_01ffb73c(MatchEngine *engine);
@@ -143,13 +144,13 @@ extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
 extern "C" int func_ov015_021319b0(MatchPlayer *player);
 extern "C" void func_ov015_0213ffc4(MatchEngine *engine, fx32 x, fx32 y, int kind, int a, int b, int c, int d);
-extern "C" void func_ov015_0214079c(void);
+extern "C" BOOL func_ov015_0214079c(MatchEngine *self, fx32 x, fx32 y, int a, int kind, MatchBall *ball, int b);
 extern "C" BOOL func_ov015_02140da4(MatchEngine *engine, int a);
-extern "C" void func_ov015_02140ee8(void);
+extern "C" BOOL func_ov015_02140ee8(MatchEngine *engine, fx32 height);
 extern "C" void func_ov015_02140fd0(MatchEngine *engine);
 extern "C" void func_ov015_02141874(MatchEngine *engine);
 extern "C" BOOL func_ov015_021429b0(MatchEngine *engine, MatchBall *ball);
-extern "C" void func_ov015_02142d6c(void);
+extern "C" void func_ov015_02142d6c(MatchEngine *engine, MatchPlayer *holder, MatchPlayer *player, MatchBall *ball);
 extern "C" void func_ov015_02142ec8(MatchBall *ball, int a);
 extern "C" UnkPair_020621b4 *func_ov015_021435e4(MatchEngine *engine);
 extern "C" UnkPair_020621b4 *func_ov015_02143664(MatchEngine *engine);
@@ -247,7 +248,95 @@ extern "C" BOOL func_ov087_02174338(MatchEngine *engine, MatchPlayer **winner, M
     return TRUE;
 }
 
-extern "C" asm void func_ov087_0217450c(void)
+// (a contest between a and b for the ball (func_ov087_02174338 picks the winner): 9 when neither is
+// there or the winner (flag 0x40) may not take it now; a winner without flag 0x80 whose
+// func_02069344 is 100 or more takes it at once (counted in unk_11848); else the ball goes where
+// func_0206c024 points (half the time, unless func_ov015_02140da4 then ends it: 5) or toward
+// func_02067e00's point; out gets the winner's index (-1 for none); 10)
+// (nonmatching: won and kind in r8/r9 where the ROM has r9/r8 (10 words; opt_common_subs off gives the reloads of winner))
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_common_subs off
+extern "C" int func_ov087_0217450c(MatchEngine *engine, MatchPlayer *a, MatchPlayer *b, int *out)
+{
+    MatchPlayer *winner;
+    MatchPlayer *loser;
+    int index;
+    BOOL won;
+    int kind;
+    int value;
+    MatchPoint *point;
+    MatchPoint target;
+    int id;
+    MatchBall ball;
+
+    index = data_020c4920.unk_4c;
+    won = FALSE;
+    if (out != NULL) {
+        *out = -1;
+    }
+    if (!func_ov087_02174338(engine, &winner, &loser, a, b, index)) {
+        return 9;
+    }
+    if (out != NULL) {
+        *out = winner->unk_f4;
+    }
+    if (func_ov015_02140ee8(engine, data_020c4920.height)) {
+        kind = 10;
+    } else {
+        kind = 2;
+    }
+    value = engine->func_02069344((int)winner, 0, 0xD, 0, 0, (int)loser);
+    if (!MatchPlayer_HasFlag(winner, 0x80) && value >= 100) {
+        won = TRUE;
+        func_01ff8ca4(engine, winner->unk_f4, 0, 1, 1, 0);
+        engine->unk_11848[func_02080b90(winner)]++;
+    } else {
+        if (MatchPlayer_HasFlag(winner, 0x40) && !engine->func_0206c110()) {
+            if (out != NULL) {
+                *out = -1;
+            }
+            return 9;
+        }
+        func_01ff8ca4(engine, winner->unk_f4, 0, 1, 1, 1);
+        point = (MatchPoint *)engine->func_0206c024(winner);
+        if (func_ov015_02131854(winner->unk_f4, index) && Random_RandB(100) < 50 && !func_02084788(point)) {
+            MI_CpuCopy8(&data_020c4920, &ball, sizeof(MatchBall));
+            func_ov015_0214079c(engine, point->x, point->y, 0, engine->func_0206bfa8(), &ball, (int)winner);
+            if (func_ov015_02140da4(engine, ball.unk_56)) {
+                if (loser != NULL) {
+                    engine->func_02063550(loser, 0x5A, TRUE, 0, TRUE);
+                }
+                return 5;
+            }
+            MIi_CpuCopy32(point, &target, sizeof(MatchPoint));
+        } else if (!engine->func_02067e00(winner, &target, &id, 0x404)) {
+            engine->func_02068028(winner, &target, 1, 0x6E000);
+        }
+        func_ov015_0213ffc4(engine, target.x, target.y, kind, engine->func_0206bfa8(), 1, 0, 0x10);
+    }
+    if (loser != NULL) {
+        engine->func_02063550(loser, 0x5A, TRUE, 0, TRUE);
+    }
+    if (winner != NULL && loser != NULL) {
+        UnkRecord_02076168 *record;
+        engine->func_02076318(winner->unk_f4, loser->unk_f4, 1);
+        record = engine->func_0207620c();
+        record->unk_12 |= 1;
+        if (won) {
+            record->unk_12 |= 2;
+        }
+        engine->func_0206bff4(6);
+        engine->func_0206c004(6);
+    }
+    if (!won) {
+        func_ov015_02142d6c(engine, func_ov015_02130ae8(index), winner, &data_020c4920);
+    }
+    return 10;
+}
+#pragma pop
+#else
+extern "C" asm int func_ov087_0217450c(MatchEngine *engine, MatchPlayer *a, MatchPlayer *b, int *out)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x84
@@ -488,6 +577,7 @@ extern "C" asm void func_ov087_0217450c(void)
     add sp, sp, #0x84
     ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (5 to 8; the ROM adds 0xFB as a u8)
 static inline BOOL Unk_021748a4_IsKind5to8(u8 kind)
