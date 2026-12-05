@@ -157,8 +157,8 @@ extern "C" UnkPair_020621b4 *func_ov015_021435e4(MatchEngine *engine);
 extern "C" UnkPair_020621b4 *func_ov015_02143664(MatchEngine *engine);
 extern "C" BOOL func_ov015_021443c0(UnkPair_020621b4 *pair);
 extern "C" BOOL func_ov087_021772d4(MatchEngine *engine, MatchPoint *out);
-extern "C" void func_ov087_021773b4(void);
-extern "C" void func_ov087_02177634(void);
+extern "C" BOOL func_ov087_021773b4(MatchEngine *engine, fx32 *segment, fx32 x, fx32 y, MatchPoint *out);
+extern "C" BOOL func_ov087_02177634(MatchEngine *engine, MatchBall *ball, MatchPlayer *player, MatchPoint *out, fx32 *dist, u8 clamp);
 extern "C" BOOL func_ov087_0217822c(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out);
 extern "C" BOOL func_ov087_0217877c(MatchEngine *engine, MatchPlayer *player, MatchPoint *out, MatchPoint *center, u32 flags, fx32 radius);
 extern "C" void func_ov087_0217a198(MatchEngine *engine, MatchPoint *pos, MatchPlayerBody *body, int side, int a);
@@ -1486,6 +1486,128 @@ extern "C" asm BOOL func_ov087_021754d8(MatchEngine *engine, MatchPlayer *player
 }
 #endif
 
+// (where player goes for a free ball: FALSE when func_02084350 refuses its place or someone has
+// it; ahead of the ball where its path (func_ov087_021773b4) crosses the side's box, or behind it
+// along its direction, or where func_ov087_02177634 meets it; *onBall says the point is on its path)
+// (nonmatching: 22 words: the segment of the ball's path is stored after all its loads in the ROM
+// (y first), and the distance's store comes after the ball's height is read; opt_propagation off
+// keeps the zero in r11 that the end tests)
+#ifdef NONMATCHING
+#pragma push
+#pragma opt_propagation off
+extern "C" BOOL func_ov087_02175678(MatchEngine *engine, MatchPlayer *player, MatchBall *b, MatchPlayerBody *body, MatchPoint *out, u8 *onBall)
+{
+    fx32 area[4];
+    fx32 segment[4];
+    MatchPoint pos;
+    MatchPoint target;
+    fx32 len;
+    fx32 dist;
+    int team;
+    BOOL found;
+    int value;
+    fx32 width;
+    int idx;
+    fx32 range;
+    int idx2;
+    u8 on;
+
+    dist = 0x7FFFFFFF;
+    team = func_ov015_02131970(player);
+    found = FALSE;
+    if (!func_02084350(b->pos.x, b->pos.y)) {
+        return found;
+    }
+    if (b->unk_48 >= 0) {
+        return found;
+    }
+    value = engine->func_02069394(player, NULL, 0x14, 0, 0, NULL);
+    width = 0x10000 - (fx32)((value > 0) ? (value * 4096 + 0.5f) : (value * 4096 - 0.5f));
+    if (width < 0x4000) {
+        width = 0x4000;
+    }
+    func_ov087_021752b0((u8 *)engine, team, (u8 *)area, width);
+    segment[3] = b->pos.y + (FX_SinIdx(b->unk_52 >> 4) << 6);
+    segment[1] = b->pos.y;
+    segment[2] = b->pos.x + (FX_CosIdx(b->unk_52 >> 4) << 6);
+    segment[0] = b->pos.x;
+    if (func_ov087_021773b4(engine, segment, player->body->pos.x, player->body->pos.y, &target)) {
+        dist = func_01fff15c(engine, (MatchPlayerBody *)&target, (MatchPoint *)player->body);
+    }
+    if (!MatchBall_HasFlag(b, 1) && func_020841e8(b->pos.x, b->pos.y, b->unk_52, area)) {
+        if (dist < 0x4000 && b->height < 0x10000 && engine->func_02068548(team, (int)&target)
+            && func_01ffed20(engine, player, b->pos.y)) {
+            range = func_01fff15c(engine, player->body, (MatchPoint *)b);
+            if (!func_ov087_0217d29c(engine, &target, player, 0x50008, (range * 3) >> 1)) {
+                if (onBall != NULL) {
+                    *onBall = FALSE;
+                }
+                *out = target;
+                return TRUE;
+            }
+        }
+        UnkClass_0208351c::func_020838d0(segment, area, &pos);
+        if (func_01ffed20(engine, player, data_020c4920.pos.y)) {
+            len = func_01fff15c(engine, (MatchPlayerBody *)b, &pos);
+            if (b->height > 0x10000 && len > 0x64000) {
+                len >>= 2;
+            }
+            if (len > 0x14000) {
+                len = 0x14000;
+            }
+            if (len < 0x1000) {
+                len = 0x1000;
+            }
+        } else {
+            len = 0x1000;
+        }
+        pos.x += FX_Mul(FX_CosIdx((u16)(b->unk_52 + 0x8000) >> 4), len);
+        pos.y += FX_Mul(FX_SinIdx((u16)(b->unk_52 + 0x8000) >> 4), len);
+        *out = pos;
+        on = TRUE;
+        if (dist > 0x4000 && func_02084350(target.x, target.y)
+            && dist < func_01fff15c(engine, (MatchPlayerBody *)&pos, (MatchPoint *)player->body)) {
+            *out = target;
+            if (onBall != NULL) {
+                *onBall = on;
+            }
+            return TRUE;
+        }
+        return TRUE;
+    }
+    dist = func_01fff15c(engine, player->body, (MatchPoint *)b);
+    if (!MatchBall_HasFlag(b, 1) && !engine->func_0206dedc() && func_01ffed20(engine, player, b->pos.y)
+        && !func_ov087_0217d29c(engine, &target, player, 0x40008, dist)) {
+        *out = target;
+        if (onBall != NULL) {
+            *onBall = TRUE;
+        }
+        return TRUE;
+    }
+    if (func_ov087_02177634(engine, b, player, &pos, &len, 0)) {
+        len <<= 1;
+        if (len < 0x20000) {
+            len = 0x20000;
+        }
+        if (engine->func_02068548(team, (int)&pos) && !func_ov087_0217d29c(engine, &pos, player, 0x10000, len)
+            && !func_ov087_0217d29c(engine, &pos, player, 0x60008, len)) {
+            *out = pos;
+            if (onBall != NULL) {
+                *onBall = FALSE;
+            }
+            return FALSE;
+        }
+    }
+    if (!found) {
+        return FALSE;
+    }
+    if (onBall != NULL) {
+        *onBall = FALSE;
+    }
+    return TRUE;
+}
+#pragma pop
+#else
 extern "C" asm BOOL func_ov087_02175678(MatchEngine *engine, MatchPlayer *player, MatchBall *b, MatchPlayerBody *body, MatchPoint *out, u8 *onBall)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
@@ -1821,6 +1943,7 @@ extern "C" asm BOOL func_ov087_02175678(MatchEngine *engine, MatchPlayer *player
     add sp, sp, #0x40
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (where player goes while the ball is in play (out starts at the ball): TRUE at once when
 // func_02084350 refuses the ball's place or func_ov087_021754d8, func_ov087_021752ec, func_ov087_0217822c
