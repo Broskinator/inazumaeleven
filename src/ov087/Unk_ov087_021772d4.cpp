@@ -34,7 +34,7 @@ extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *
 extern "C" void func_ov087_0217877c(void);
 extern "C" int func_ov087_02178c34(MatchEngine *engine, MatchPlayer *player, int a);
 extern "C" int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player, int a);
-extern "C" void func_ov087_021795f8(void);
+extern "C" int func_ov087_021795f8(MatchEngine *engine, MatchPlayer *player, int unused, UnkPair_020621b4 *pair, fx32 dist);
 extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair);
 extern "C" int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player);
 extern "C" s32 func_ov087_02179c08(s32 arg0, s32 arg1);
@@ -114,9 +114,9 @@ extern "C" BOOL func_02084808(fx32 x, fx32 y, fx32 *rect);    // (is (x, y) in t
 extern "C" void func_02084870(void);
 extern "C" void func_02084958(fx32 *pos, fx32 *rect, fx32 margin);     // (clamps the position into the rectangle)
 extern "C" BOOL func_02084970(fx32 *pos, fx32 *from, fx32 *rect);
-extern "C" void Random_RandA(void);
+extern "C" u32 Random_RandA(u32 max);
 extern "C" u32 Random_RandB(u32 max);
-extern "C" void func_ov015_0213178c(void);
+extern "C" BOOL func_ov015_0213178c(void);
 extern "C" BOOL func_ov015_02131854(int a, int b);
 extern "C" BOOL func_ov015_021318a4(MatchPlayer *a, MatchPlayer *b);
 extern "C" int func_ov015_02131970(MatchPlayer *player);
@@ -3005,326 +3005,120 @@ extern "C" asm int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player,
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
 
-extern "C" asm void func_ov087_021795f8(void)
+// (is the move a special move of kind 5 to 8 (command.dat +0: dribble, block, shot, keeper)?)
+static inline BOOL Move_IsSpecial(u8 *move)
 {
-    stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0xc
-    mov r7, r3
-    mov r9, r1
-    ldrsh r1, [r7, #8]
-    mov r11, #0
-    mov r10, r0
-    mov r4, r11
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r5, r0
-    ldrsh r1, [r7, #0xa]
-    mov r0, r10
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    ldrsb r0, [r7, #0xc]
-    bl func_ov015_02130ae8
-    mov r8, r0
-    bl func_ov015_0213178c
-    cmp r0, #0
-    bne @L_0217977c
-    ldrh r0, [r9, #0xf0]
-    tst r0, #0x40
-    movne r0, #1
-    moveq r0, r4
-    cmp r0, #0
-    beq @L_0217977c
-    ldrb r1, [r9, #0xaa]
-    ldrb r0, [r8, #0xaa]
-    sub r0, r1, r0
-    cmp r0, #0x14
-    ble @L_02179688
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x5a
-    b @L_02179748
-@L_02179688:
-    cmp r0, #0x12
-    ble @L_021796a4
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x32
-    b @L_02179748
-@L_021796a4:
-    cmp r0, #0x10
-    ble @L_021796c0
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x28
-    b @L_02179748
-@L_021796c0:
-    cmp r0, #0xe
-    ble @L_021796dc
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x1e
-    b @L_02179748
-@L_021796dc:
-    cmp r0, #0xc
-    ble @L_021796f8
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x14
-    b @L_02179748
-@L_021796f8:
-    cmp r0, #0xa
-    ble @L_02179714
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0xa
-    b @L_02179748
-@L_02179714:
-    cmp r0, #8
-    ble @L_02179730
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #8
-    b @L_02179748
-@L_02179730:
-    cmp r0, #6
-    ble @L_0217974c
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #5
-@L_02179748:
-    movhs r4, #0
-@L_0217974c:
-    cmp r4, #0
-    beq @L_0217977c
-    ldrb r0, [r6, #0xe]
-    mov r1, #1
-    add sp, sp, #0xc
-    cmp r0, #1
-    cmpne r0, #2
-    movne r1, #0
-    mov r0, #6
-    cmp r1, #0
-    moveq r0, #0
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0217977c:
-    bl func_ov015_0213178c
-    cmp r0, #0
-    bne @L_021798ac
-    ldrh r0, [r8, #0xf0]
-    tst r0, #0x40
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_021798ac
-    ldrb r1, [r8, #0xaa]
-    ldrb r0, [r9, #0xaa]
-    sub r0, r1, r0
-    cmp r0, #0x14
-    blt @L_021797c8
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x5a
-    b @L_02179888
-@L_021797c8:
-    cmp r0, #0x12
-    blt @L_021797e4
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x32
-    b @L_02179888
-@L_021797e4:
-    cmp r0, #0x10
-    blt @L_02179800
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x28
-    b @L_02179888
-@L_02179800:
-    cmp r0, #0xe
-    blt @L_0217981c
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x1e
-    b @L_02179888
-@L_0217981c:
-    cmp r0, #0xc
-    blt @L_02179838
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0x14
-    b @L_02179888
-@L_02179838:
-    cmp r0, #0xa
-    blt @L_02179854
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #0xa
-    b @L_02179888
-@L_02179854:
-    cmp r0, #8
-    blt @L_02179870
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #8
-    b @L_02179888
-@L_02179870:
-    cmp r0, #6
-    blt @L_0217988c
-    mov r0, #0x64
-    bl Random_RandA
-    mov r4, #1
-    cmp r0, #5
-@L_02179888:
-    movhs r4, #0
-@L_0217988c:
-    cmp r4, #0
-    beq @L_021798ac
-    ldrb r0, [r5]
-    add sp, sp, #0xc
-    cmp r0, #7
-    moveq r0, #7
-    movne r0, #8
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021798ac:
-    ldrb r0, [r7, #0x12]
-    mov r1, #0
-    cmp r0, #0
-    subne r1, r0, #1
-    ldrb r0, [r5]
-    add r0, r0, #0xfb
-    and r0, r0, #0xff
-    cmp r0, #3
-    movls r0, #1
-    movhi r0, #0
-    cmp r0, #0
-    beq @L_021798f4
-    stmia sp, {r1, r11}
-    mov r0, r10
-    mov r1, r8
-    mov r2, r5
-    mov r3, #9
-    b @L_02179954
-@L_021798f4:
-    ldrb r0, [r7, #0xf]
-    tst r0, #1
-    movne r2, #1
-    moveq r2, #0
-    cmp r2, #0
-    beq @L_02179924
-    stmia sp, {r1, r11}
-    mov r0, r10
-    mov r1, r8
-    mov r2, r5
-    mov r3, #6
-    b @L_02179954
-@L_02179924:
-    tst r0, #4
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    stmia sp, {r1, r11}
-    mov r0, r10
-    mov r1, r8
-    mov r2, r5
-    beq @L_02179950
-    mov r3, #5
-    b @L_02179954
-@L_02179950:
-    mov r3, #4
-@L_02179954:
-    str r9, [sp, #8]
-    bl _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_
-    mov r4, r0
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206fdacEv
-    mul r12, r4, r0
-    ldr r3, =0x51eb851f
-    mov r11, #0
-    smull r2, r7, r3, r12
-    mov r2, r12, lsr #0x1f
-    add r7, r2, r7, asr #5
-    mov r0, r10
-    mov r1, r11
-    mov r2, r11
-    bl _ZN11MatchEngine13func_0206fbd0EP11MatchPlayerPh
-    ldrb r0, [r6]
-    add r4, r4, r7
-    mov r1, #0
-    add r0, r0, #0xfb
-    and r0, r0, #0xff
-    cmp r0, #3
-    movls r11, #1
-    cmp r11, #0
-    beq @L_021799d0
-    str r1, [sp]
-    str r1, [sp, #4]
-    mov r0, r10
-    mov r1, r9
-    mov r2, r6
-    mov r3, #0xa
-    b @L_02179a28
-@L_021799d0:
-    ldr r0, [r9, #0xec]
-    ldrh r0, [r0, #0x1c]
-    cmp r0, #0x1e
-    cmpne r0, #0x31
-    bne @L_021799f8
-    str r1, [sp]
-    str r1, [sp, #4]
-    mov r0, r10
-    mov r1, r9
-    b @L_02179a14
-@L_021799f8:
-    ldr r0, [sp, #0x30]
-    str r1, [sp]
-    cmp r0, #0x6000
-    str r1, [sp, #4]
-    mov r0, r10
-    mov r1, r9
-    bge @L_02179a20
-@L_02179a14:
-    mov r2, r6
-    mov r3, #7
-    b @L_02179a28
-@L_02179a20:
-    mov r2, r6
-    mov r3, #8
-@L_02179a28:
-    str r8, [sp, #8]
-    bl _ZN11MatchEngine13func_02069394EP11MatchPlayerPhiihS1_
-    cmp r4, r0
-    ble @L_02179a50
-    ldrb r0, [r5]
-    add sp, sp, #0xc
-    cmp r0, #7
-    moveq r0, #7
-    movne r0, #8
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179a50:
-    ldrb r0, [r6, #0xe]
-    mov r1, #1
-    cmp r0, #1
-    cmpne r0, #2
-    movne r1, #0
-    mov r0, #6
-    cmp r1, #0
-    moveq r0, #0
-    add sp, sp, #0xc
-    ldmia sp!, {r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    return (move[0] == 5 || move[0] == 6 || move[0] == 7 || move[0] == 8) ? TRUE : FALSE;
+}
+
+// (is the move's +0xE 1 or 2?)
+static inline BOOL Move_IsKind12(u8 *move)
+{
+    BOOL result = TRUE;
+    if (move[0xE] == 1 || move[0xE] == 2) {
+    } else {
+        result = FALSE;
+    }
+    return result;
+}
+
+// (the keeper player against the shot of the pair: 6 (a save move whose +0xE is 1 or 2) or 0 when the
+// keeper (flag 0x40) wins on level (more than 6 levels above: 5% up to 90% above 20), 7 or 8
+// (by the shot's move kind) when the shooter (flag 0x40) wins on level the same way, else the
+// shot's func_02069394 (row 9 for a special move, else 6, 5 or 4 by the pair's flags 1 and 4,
+// plus func_0206fdac percent) against the save's (row 10, else 7 near or for actions 0x1E and
+// 0x31, 8 from 0x6000 on))
+extern "C" int func_ov087_021795f8(MatchEngine *engine, MatchPlayer *player, int unused, UnkPair_020621b4 *pair, fx32 dist)
+{
+    int value;
+    u8 *shot;
+    u8 *save;
+    BOOL won;
+    int diff;
+    int charge;
+    int bonus;
+    int other;
+    MatchPlayer *shooter;
+
+    won = FALSE;
+    shot = engine->func_020739cc(pair->unk_8);
+    save = engine->func_020739cc(pair->unk_a);
+    shooter = func_ov015_02130ae8(pair->unk_c);
+    if (!func_ov015_0213178c() && MatchPlayer_HasFlag(player, 0x40)) {
+        diff = player->unk_aa - shooter->unk_aa;
+        if (diff > 20) {
+            won = Random_RandA(100) < 90;
+        } else if (diff > 18) {
+            won = Random_RandA(100) < 50;
+        } else if (diff > 16) {
+            won = Random_RandA(100) < 40;
+        } else if (diff > 14) {
+            won = Random_RandA(100) < 30;
+        } else if (diff > 12) {
+            won = Random_RandA(100) < 20;
+        } else if (diff > 10) {
+            won = Random_RandA(100) < 10;
+        } else if (diff > 8) {
+            won = Random_RandA(100) < 8;
+        } else if (diff > 6) {
+            won = Random_RandA(100) < 5;
+        }
+        if (won) {
+            return Move_IsKind12(save) ? 6 : 0;
+        }
+    }
+    if (!func_ov015_0213178c() && MatchPlayer_HasFlag(shooter, 0x40)) {
+        diff = shooter->unk_aa - player->unk_aa;
+        if (diff >= 20) {
+            won = Random_RandA(100) < 90;
+        } else if (diff >= 18) {
+            won = Random_RandA(100) < 50;
+        } else if (diff >= 16) {
+            won = Random_RandA(100) < 40;
+        } else if (diff >= 14) {
+            won = Random_RandA(100) < 30;
+        } else if (diff >= 12) {
+            won = Random_RandA(100) < 20;
+        } else if (diff >= 10) {
+            won = Random_RandA(100) < 10;
+        } else if (diff >= 8) {
+            won = Random_RandA(100) < 8;
+        } else if (diff >= 6) {
+            won = Random_RandA(100) < 5;
+        }
+        if (won) {
+            return shot[0] == 7 ? 7 : 8;
+        }
+    }
+    charge = 0;
+    if (pair->unk_11[1] != 0) {
+        charge = pair->unk_11[1] - 1;
+    }
+    if (Move_IsSpecial(shot)) {
+        value = engine->func_02069394(shooter, shot, 9, charge, 0, player);
+    } else if (pair->unk_e[1] & 1 ? TRUE : FALSE) {
+        value = engine->func_02069394(shooter, shot, 6, charge, 0, player);
+    } else if (pair->unk_e[1] & 4 ? TRUE : FALSE) {
+        value = engine->func_02069394(shooter, shot, 5, charge, 0, player);
+    } else {
+        value = engine->func_02069394(shooter, shot, 4, charge, 0, player);
+    }
+    bonus = value * engine->func_0206fdac() / 100;
+    engine->func_0206fbd0(NULL, NULL);
+    value += bonus;
+    if (Move_IsSpecial(save)) {
+        other = engine->func_02069394(player, save, 10, 0, 0, shooter);
+    } else if (player->state->unk_1c == 0x1E || player->state->unk_1c == 0x31) {
+        other = engine->func_02069394(player, save, 7, 0, 0, shooter);
+    } else if (dist < 0x6000) {
+        other = engine->func_02069394(player, save, 7, 0, 0, shooter);
+    } else {
+        other = engine->func_02069394(player, save, 8, 0, 0, shooter);
+    }
+    if (value > other) {
+        return shot[0] == 7 ? 7 : 8;
+    }
+    return Move_IsKind12(save) ? 6 : 0;
 }
 
 // (9 when the ball moves along the field less than it is from the player; 8 when
