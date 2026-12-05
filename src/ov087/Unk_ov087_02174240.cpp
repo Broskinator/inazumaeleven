@@ -3,6 +3,7 @@
 #include "match/MatchBallPhysics.hpp"
 #include "nitro/math.h"
 #include "nitro/mi.h"
+#include "match/UnkClass_0208351c.hpp"
 
 extern "C" void func_ov087_02174240(MatchEngine *engine, int team);
 extern "C" BOOL func_ov087_02174338(MatchEngine *engine, MatchPlayer **winner, MatchPlayer **loser, MatchPlayer *a, MatchPlayer *b, int index);
@@ -26,7 +27,7 @@ extern "C" s32 func_ov087_021763b4(s32 arg0, s32 arg1);
 extern "C" fx32 func_ov087_021763d0(MatchEngine *engine, MatchPlayer *player, fx32 a, fx32 b);
 extern "C" BOOL func_ov087_02176590(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out, u8 *onBall);
 extern "C" void func_ov087_02176714(MatchEngine *engine, MatchPlayer *player, MatchPoint *out);
-extern "C" void func_ov087_021769f8(void);
+extern "C" void func_ov087_021769f8(MatchEngine *engine, MatchPlayer *player, MatchPoint *out, u32 flags);
 extern "C" BOOL func_ov087_02176efc(MatchEngine *engine, MatchPoint *out, MatchBall *ball, BOOL corner);
 
 extern "C" u8 *data_020c4824;
@@ -128,8 +129,8 @@ extern "C" u16 func_020840b4(MatchPoint *a, MatchPoint *b);
 extern "C" void func_020841d8(MatchPoint *point);
 extern "C" BOOL func_020841e8(fx32 x, fx32 y, int angle, fx32 *segment);
 extern "C" BOOL func_02084350(fx32 x, fx32 y);
-extern "C" void func_02084428(void);
-extern "C" void func_02084470(void);
+extern "C" BOOL func_02084428(void *area, fx32 x, fx32 y);
+extern "C" BOOL func_02084470(fx32 *rect, MatchPoint *point);
 extern "C" BOOL func_02084788(MatchPoint *point);
 extern "C" BOOL func_020847b0(MatchPlayer *player);
 extern "C" BOOL func_02084970(fx32 *pos, fx32 *from, fx32 *rect);
@@ -167,7 +168,7 @@ extern "C" void func_ov087_0217c488(MatchEngine *engine);
 extern "C" void func_ov087_0217c4e0(MatchEngine *engine, u16 a, u16 b);
 extern "C" void func_ov087_0217c4e4(MatchEngine *engine);
 extern "C" void func_ov087_0217c540(MatchEngine *engine);
-extern "C" void func_ov087_0217d034(void);
+extern "C" int func_ov087_0217d034(MatchEngine *engine, int index, fx32 x, fx32 y, int *out, int n, int index2);
 extern "C" BOOL func_ov087_0217d29c(MatchEngine *engine, MatchPoint *pos, MatchPlayer *self, int flags, fx32 range);
 extern "C" void func_ov087_0217e68c(MatchEngine *engine);
 
@@ -2804,7 +2805,104 @@ extern "C" asm void func_ov087_02176714(MatchEngine *engine, MatchPlayer *player
 }
 #endif
 
-extern "C" asm void func_ov087_021769f8(void)
+// (a free spot for player 2.0 away in one of 16 directions, in out: func_ov087_0217877c's when its
+// goal is not func_0206de54's; its own place for func_0206bfa8; outside area 4 toward its middle;
+// func_ov087_02176714's within 3.75 of func_0206707c's line; else the best by func_020671e4 of the
+// directions inside area 4, func_02068590 or the side's area narrowed by 0.75 that flags allow
+// (1: func_01ffed20 says so, 2: less than 0.3125 ahead, 4: func_01ffed20 says not), checked by
+// func_ov087_0217a198; without one func_ov087_02176714's)
+// (nonmatching: 26 words: the ROM keeps 0217877c's constants in r5 and sets the register arguments before the second stack store, and swaps r4/r6 for the area pointer and the found flag)
+#ifdef NONMATCHING
+extern "C" void func_ov087_021769f8(MatchEngine *engine, MatchPlayer *player, MatchPoint *out, u32 flags)
+{
+    UnkSpot_020671e4 spot;
+    UnkSpot_020671e4 bestSpot;
+    fx32 area[4];
+    int far;
+    void *rect;
+    int side;
+    fx32 x;
+    fx32 y;
+    int best;
+    fx32 dx;
+    fx32 dy;
+    BOOL ok;
+    int i;
+    fx32 cx;
+    fx32 cy;
+    u16 angle;
+    int idx;
+
+    best = -1;
+    side = func_02083e34(player);
+    x = player->body->pos.x;
+    y = player->body->pos.y;
+    if (!engine->func_0206de54(func_02083e34(player))) {
+        if (func_ov087_0217877c(engine, player, out, (MatchPoint *)player->body, 0x10000, 0x1E000)) {
+            return;
+        }
+    }
+    if (engine->func_0206bfa8()) {
+        *out = *(MatchPoint *)player->body;
+        return;
+    }
+    rect = engine->func_0206c180(4);
+    MI_CpuCopy8(func_02083e7c(side), area, sizeof(area));
+    area[0] += 0xC000;
+    area[2] -= 0xC000;
+    if (!func_02084428(rect, x, y)) {
+        cx = UnkClass_0208351c::func_02083750(((fx32 *)rect)[0], ((fx32 *)rect)[2]);
+        cy = UnkClass_0208351c::func_02083750(((fx32 *)rect)[1], ((fx32 *)rect)[3]);
+        idx = FX_Atan2Idx(cy - y, cx - x) >> 4;
+        out->x = x + FX_Mul(FX_CosIdx(idx), 0x20000);
+        out->y = y + FX_Mul(FX_SinIdx(idx), 0x20000);
+        return;
+    }
+    dy = engine->func_0206707c(func_02083e34(player), 0) - y;
+    if (MATH_ABS(dy) < 0x3C000) {
+        func_ov087_02176714(engine, player, out);
+        return;
+    }
+    for (i = 0; i < 16; i++) {
+        angle = (i - 1) * 0x1000;
+        dx = FX_Mul(FX_CosIdx(angle >> 4), 0x20000);
+        dy = FX_Mul(FX_SinIdx(angle >> 4), 0x20000);
+        spot.x = x + dx;
+        spot.y = y + dy;
+        if (!func_02084470((fx32 *)rect, (MatchPoint *)&spot) && !engine->func_02068590(side, (int)&spot)
+            && !func_02084470(area, (MatchPoint *)&spot)) {
+            continue;
+        }
+        ok = FALSE;
+        if ((flags & 1) && func_01ffed20(engine, player, spot.y)) {
+            ok = TRUE;
+        } else if ((flags & 2) && dy < 0x5000) {
+            ok = TRUE;
+        } else if ((flags & 4) && !func_01ffed20(engine, player, spot.y)) {
+            ok = TRUE;
+        }
+        if (!ok) {
+            continue;
+        }
+        spot.unk_8 = func_01fff184(engine, MATH_ABS(dx), MATH_ABS(dy));
+        func_ov087_0217d034(engine, player->unk_f4, spot.x, spot.y, &far, 1, player->unk_f4);
+        spot.unk_c = far - spot.unk_8;
+        spot.unk_10 = engine->func_0206a648(spot.x, spot.y, 0x20000, player, 0);
+        spot.unk_12 = engine->func_0206a590(spot.x, spot.y, 0x20000, player, 0);
+        if (best < 0 || engine->func_020671e4(func_ov015_02131970(player), &spot, &bestSpot, player->body)) {
+            best = i;
+            bestSpot = spot;
+        }
+    }
+    if (best >= 0) {
+        *out = *(MatchPoint *)&bestSpot;
+        func_ov087_0217a198(engine, out, player->body, func_ov015_02131970(player), func_020847b0(player));
+        return;
+    }
+    func_ov087_02176714(engine, player, out);
+}
+#else
+extern "C" asm void func_ov087_021769f8(MatchEngine *engine, MatchPlayer *player, MatchPoint *out, u32 flags)
 {
     stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x70
@@ -3138,6 +3236,7 @@ extern "C" asm void func_ov087_021769f8(void)
     add sp, sp, #0x70
     ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
 }
+#endif
 
 // (where the ball crossed out of the field, in out: func_ov087_021772d4 when it is held with flag
 // 2 or has not moved; the left edge level with where it was when it is beyond a side line both

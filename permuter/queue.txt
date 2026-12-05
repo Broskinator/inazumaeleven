@@ -87,3 +87,5 @@ func_ov087_02178c34 src/ov087/Unk_ov087_021772d4.cpp second path: the ROM keeps 
 func_ov087_0217eaa8 src/ov087/Unk_ov087_0217d338.cpp constants hoisted (ROM: each just before its use, r10 for -1 then 1) (139 words)
 func_ov087_021802e4 src/ov087/Unk_ov087_0217d338.cpp registers throughout and stack slots of team/side/line (187 words, rotateloops+common_subs+scalarize off)
 func_ov087_0217dfbc src/ov087/Unk_ov087_0217d338.cpp the distance call: ROM loads both bodies first, player's point by ldm into r3/r5 (7 words)
+func_ov087_021769f8 src/ov087/Unk_ov087_02174240.cpp 0217877c's stack constants kept in r5 with the register args set between the two stores; r4/r6 swapped (26 words)
+func_ov087_02177a10 src/ov087/Unk_ov087_021772d4.cpp register args set before NULL/constant stack args, case 10's pre-indexed ldr, FX_Mul by 0x10 as umull/mla (about 23 instructions)

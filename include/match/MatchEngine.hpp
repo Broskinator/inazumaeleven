@@ -160,10 +160,14 @@ struct UnkRecord_0206eb34 {
 struct UnkSpot_020671e4 {
     fx32 x;
     fx32 y;
-    u8 unk_8[4];
-    fx32 unk_c;
-    s16 unk_10;
-    s16 unk_12;
+    fx32 unk_8;         // (its distance: func_ov087_021769f8)
+    fx32 unk_c;         // (how much farther the nearest player of func_ov087_0217d034 is)
+    s16 unk_10;         // (func_0206a648's count)
+    s16 unk_12;         // (func_0206a590's count)
+    s8 unk_14;
+    u8 unk_15;
+    u8 unk_16;
+    u8 unk_17;
 };
 
 // A message kind's record (0x20 of them at MatchEngine::unk_bf8: func_ov087_0217e818)
