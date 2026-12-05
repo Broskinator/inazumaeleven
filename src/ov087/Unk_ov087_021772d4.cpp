@@ -30,12 +30,12 @@ extern "C" BOOL func_ov087_02177f28(MatchEngine *engine, MatchPlayer *player, Ma
 extern "C" BOOL func_ov087_0217822c(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out);
 extern "C" BOOL func_ov087_021782c0(MatchEngine *engine, MatchPlayer *player, MatchBall *ball, MatchPoint *out);
 extern "C" int func_ov087_0217853c(UnkEntry_0217853c *list, int count, UnkEntry_0217853c *entry);
-extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *pos, fx32 *rect, MatchPlayer *self, UnkEntry_0217853c *list, int count);
-extern "C" void func_ov087_0217877c(void);
+extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, MatchPlayer *self, MatchPoint *pos, fx32 *rect, u32 flags, UnkEntry_0217853c *list, int count);
+extern "C" BOOL func_ov087_0217877c(MatchEngine *engine, MatchPlayer *player, MatchPoint *out, MatchPoint *center, u32 flags, fx32 radius);
 extern "C" int func_ov087_02178c34(MatchEngine *engine, MatchPlayer *player, int a);
-extern "C" int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player, int a);
-extern "C" int func_ov087_021795f8(MatchEngine *engine, MatchPlayer *player, int unused, UnkPair_020621b4 *pair, fx32 dist);
-extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair);
+extern "C" int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player, fx32 dist);
+extern "C" int func_ov087_021795f8(MatchEngine *engine, MatchPlayer *player, MatchPlayer *unused, UnkPair_020621b4 *pair, fx32 dist);
+extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair, fx32 unused);
 extern "C" int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player);
 extern "C" s32 func_ov087_02179c08(s32 arg0, s32 arg1);
 extern "C" s32 func_ov087_02179c3c(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -100,16 +100,16 @@ extern "C" void func_02083e34(void);
 extern "C" fx32 *func_02083e7c(int side);     // (the side's area: x0, y0, x1, y1)
 extern "C" fx32 *func_02083e94(int side);
 extern "C" u16 func_020840b4(MatchPoint *a, MatchPoint *b);
-extern "C" void func_02084100(void);
+extern "C" s32 func_02084100(s32 a, s32 b, s32 cw);
 extern "C" s32 func_02084188(s32 angle, s32 from, s32 cw);
 extern "C" void func_020841d8(MatchPoint *point);
 extern "C" BOOL func_020842b0(u16 a, u16 b, int angle);
 extern "C" BOOL func_02084350(fx32 x, fx32 y);
 extern "C" BOOL func_02084470(fx32 *rect, MatchPoint *point);
-extern "C" void func_020845e0(void);
-extern "C" void func_020846dc(void);
+extern "C" BOOL func_020845e0(u16 angle, u16 from, u16 to, BOOL inside, u8 edges);
+extern "C" BOOL func_020846dc(MatchPoint *point, MatchPoint *a, MatchPoint *b, MatchPoint *c);
 extern "C" BOOL func_02084788(MatchPoint *point);
-extern "C" s32 func_020847b0(...);
+extern "C" bool func_020847b0(MatchPlayer *player);
 extern "C" BOOL func_02084808(fx32 x, fx32 y, fx32 *rect);    // (is (x, y) in the rectangle?)
 extern "C" void func_02084870(void);
 extern "C" void func_02084958(fx32 *pos, fx32 *rect, fx32 margin);     // (clamps the position into the rectangle)
@@ -1692,7 +1692,7 @@ static inline void UnkEntry_0217853c_Init(UnkEntry_0217853c *entry)
 // just outside each side of rect level with pos, in list, nearest first; FALSE for fewer than 3)
 // (nonmatching: 78 words, scheduling: the ROM loads each side of rect before the entry's stores and orders the stores otherwise)
 #ifdef NONMATCHING
-extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *pos, fx32 *rect, MatchPlayer *self, UnkEntry_0217853c *list, int count)
+extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, MatchPlayer *self, MatchPoint *pos, fx32 *rect, u32 flags, UnkEntry_0217853c *list, int count)
 {
     UnkEntry_0217853c entry;
     s32 ids[3];
@@ -1761,7 +1761,7 @@ extern "C" BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *
     return TRUE;
 }
 #else
-extern "C" asm BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoint *pos, fx32 *rect, MatchPlayer *self, UnkEntry_0217853c *list, int count)
+extern "C" asm BOOL func_ov087_021785b4(MatchEngine *engine, MatchPlayer *self, MatchPoint *pos, fx32 *rect, u32 flags, UnkEntry_0217853c *list, int count)
 {
     stmdb sp!, {r4, r5, r6, r7, r8, r9, r10, r11, lr}
     sub sp, sp, #0x34
@@ -1885,329 +1885,139 @@ extern "C" asm BOOL func_ov087_021785b4(MatchEngine *engine, u32 flags, MatchPoi
 }
 #endif
 
-extern "C" asm void func_ov087_0217877c(void)
+// (a free point for player toward center (its own place without one), at most radius from it: in
+// the triangle of the three nearest of func_ov087_021785b4 (players by flags, the edges of
+// func_0206c180's area 4 or 3), toward the middle of the triangle (UnkClass_0208351c::
+// func_02083778) when center is inside, else along the bisector of the corner it lies beyond;
+// then kept in the area (func_02084970) and checked by func_ov087_0217a198. Outside the area:
+// its own place pulled into it (TRUE); FALSE when func_ov087_021785b4 finds fewer than three)
+extern "C" BOOL func_ov087_0217877c(MatchEngine *engine, MatchPlayer *player, MatchPoint *out, MatchPoint *center, u32 flags, fx32 radius)
 {
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0x68
-    str r0, [sp, #0xc]
-    ldr r0, [sp, #0x94]
-    movs r10, r3
-    str r0, [sp, #0x94]
-    mvn r0, #0x80000000
-    str r1, [sp, #0x10]
-    str r2, [sp, #0x14]
-    str r0, [sp, #0x24]
-    beq @L_021787b8
-    mov r0, r10
-    bl func_02084788
-    cmp r0, #0
-    beq @L_021787c0
-@L_021787b8:
-    ldr r0, [sp, #0x10]
-    ldr r10, [r0, #0xe8]
-@L_021787c0:
-    ldr r0, [sp, #0x10]
-    bl func_020847b0
-    cmp r0, #0
-    beq @L_021787dc
-    ldr r0, [sp, #0xc]
-    mov r1, #4
-    b @L_021787e4
-@L_021787dc:
-    ldr r0, [sp, #0xc]
-    mov r1, #3
-@L_021787e4:
-    bl _ZN11MatchEngine13func_0206c180Ei
-    str r0, [sp, #0x18]
-    ldr r0, [sp, #0x10]
-    ldr r1, [r0, #0xe8]
-    ldr r0, [sp, #0x18]
-    bl func_02084470
-    cmp r0, #0
-    bne @L_02178844
-    ldr r0, [sp, #0x10]
-    mov r4, #1
-    ldr r3, [r0, #0xe8]
-    ldr r0, [sp, #0x14]
-    ldr r2, [r3]
-    mov r1, r0
-    str r2, [r1]
-    ldr r5, [r3, #4]
-    mov r3, r0
-    ldr r1, [sp, #0x18]
-    mov r2, r4
-    str r5, [r3, #4]
-    bl func_02084958
-    add sp, sp, #0x68
-    mov r0, r4
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02178844:
-    ldr r0, [sp, #0x90]
-    add r5, sp, #0x38
-    str r0, [sp]
-    ldr r0, [sp, #0xc]
-    ldr r1, [sp, #0x10]
-    ldr r3, [sp, #0x18]
-    mov r2, r10
-    str r5, [sp, #4]
-    mov r4, #3
-    str r4, [sp, #8]
-    bl func_ov087_021785b4
-    cmp r0, #0
-    bne @L_021788a0
-    ldr r0, [sp, #0x10]
-    ldr r1, [sp, #0x14]
-    ldr r3, [r0, #0xe8]
-    add sp, sp, #0x68
-    ldr r2, [r3]
-    mov r0, #0
-    str r2, [r1]
-    ldr r2, [r3, #4]
-    str r2, [r1, #4]
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021788a0:
-    add r4, sp, #0x30
-    add r2, sp, #0x48
-    add r3, sp, #0x58
-    mov r0, r4
-    mov r1, r5
-    bl _ZN17UnkClass_0208351c13func_02083778EP10MatchPointS1_S1_S1_
-    cmp r0, #0
-    bne @L_021788d0
-    mov r0, r5
-@L_021788c4:
-    mov r1, r10
-    bl func_020840b4
-    b @L_02178b5c
-@L_021788d0:
-    ldr r0, [sp, #0xc]
-    mov r1, r4
-    mov r2, r5
-    bl func_01fff15c
-    mov r6, r0
-    ldr r0, [sp, #0xc]
-    mov r1, r4
-    mov r2, r10
-    bl func_01fff15c
-    cmp r6, r0
-    bge @L_02178904
-    mov r0, r4
-    b @L_021788c4
-@L_02178904:
-    mov r8, #0
-    add r7, sp, #0x28
-@L_0217890c:
-    mov r0, r4
-    add r1, r5, r8, lsl #4
-    bl func_020840b4
-    mov r1, r8, lsl #1
-    strh r0, [r7, r1]
-    add r8, r8, #1
-    cmp r8, #3
-    blt @L_0217890c
-    mov r0, r4
-    mov r1, r10
-    bl func_020840b4
-    add r8, sp, #0x48
-    add r7, sp, #0x58
-    mov r0, r10
-    mov r1, r5
-    mov r2, r8
-    mov r3, r7
-    bl func_020846dc
-    cmp r0, #0
-    bne @L_02178a40
-    mov r9, #1
-    mov r8, #0
-    add r5, sp, #0x38
-@L_02178968:
-    add r4, r8, #1
-    add r7, r5, r8, lsl #4
-    cmp r4, #3
-    add r6, r8, #2
-    subge r4, r4, #3
-    cmp r6, #3
-    mov r0, r7
-    mov r1, r10
-    subge r6, r6, #3
-    bl func_020840b4
-    add r1, r5, r4, lsl #4
-    mov r4, r0
-    mov r0, r7
-    bl func_020840b4
-    add r1, r5, r6, lsl #4
-    mov r6, r0
-    mov r0, r7
-    bl func_020840b4
-    mov r2, r0
-    mov r1, r6
-    mov r0, r4
-    mov r3, r9
-    str r9, [sp]
-    bl func_020845e0
-    cmp r0, #0
-    bne @L_021789dc
-    add r8, r8, #1
-    cmp r8, #2
-    blt @L_02178968
-@L_021789dc:
-    add r0, r8, #1
-    cmp r0, #3
-    add r1, r8, #2
-    subge r0, r0, #3
-    cmp r1, #3
-    subge r1, r1, #3
-    mov r3, r1, lsl #1
-    add r2, sp, #0x28
-    mov r1, r0, lsl #1
-    mov r0, r8, lsl #1
-    ldrh r6, [r2, r1]
-    mov r4, #1
-    ldrh r5, [r2, r3]
-    ldrh r0, [r2, r0]
-    mov r1, r6
-    mov r2, r5
-    mov r3, r4
-    str r4, [sp]
-    bl func_020845e0
-    cmp r0, #0
-    movne r4, #0
-    mov r0, r6
-    mov r1, r5
-    mov r2, r4
-    b @L_02178b58
-@L_02178a40:
-    mov r0, r4
-    mov r1, r5
-    mov r2, r8
-    mov r3, r7
-    bl func_020846dc
-    cmp r0, #0
-    bne @L_02178a84
-@L_02178a5c:
-    mov r0, r10
-    mov r1, r4
-    bl func_020840b4
-    mov r5, r0
-    ldr r0, [sp, #0xc]
-    mov r1, r4
-    mov r2, r10
-    bl func_01fff15c
-    str r0, [sp, #0x24]
-    b @L_02178b60
-@L_02178a84:
-    ldr r0, [sp, #0x40]
-    sub r1, r6, r0
-    ldr r0, [sp, #0x94]
-    cmp r1, r0
-    ble @L_02178a9c
-    b @L_02178a5c
-@L_02178a9c:
-    mov r5, #0
-    str r5, [sp, #0x20]
-    mov r8, r5
-    add r4, sp, #0x28
-    mov r11, #1
-@L_02178ab0:
-    add r0, r8, #1
-    cmp r0, #3
-    subge r0, r0, #3
-    add r1, r8, #2
-    cmp r1, #3
-    mov r0, r0, lsl #1
-    subge r1, r1, #3
-    ldrh r6, [r4, r0]
-    mov r0, r1, lsl #1
-    mov r1, r8, lsl #1
-    ldrh r7, [r4, r1]
-    ldrh r0, [r4, r0]
-    mov r1, r6
-    mov r3, r11
-    mov r2, r7
-    str r11, [sp]
-    bl func_020845e0
-    cmp r0, #0
-    mov r9, r11
-    movne r9, #0
-    mov r0, r7
-    mov r1, r6
-    mov r2, r9
-    bl func_02084188
-    cmp r0, r5
-    strhi r8, [sp, #0x20]
-    add r8, r8, #1
-    movhi r5, r0
-    strhi r9, [sp, #0x1c]
-    cmp r8, #3
-    blt @L_02178ab0
-    ldr r0, [sp, #0x20]
-    add r2, sp, #0x28
-    add r1, r0, #1
-    ldr r0, [sp, #0x20]
-    cmp r1, #3
-    subge r1, r1, #3
-    mov r0, r0, lsl #1
-    mov r1, r1, lsl #1
-    ldrh r0, [r2, r0]
-    ldrh r1, [r2, r1]
-    ldr r2, [sp, #0x1c]
-@L_02178b58:
-    bl func_02084100
-@L_02178b5c:
-    mov r5, r0
-@L_02178b60:
-    ldr r1, [sp, #0x24]
-    ldr r0, [sp, #0x94]
-    ldr r2, =FX_SinCosTable_
-    cmp r1, r0
-    ldrlt r0, [sp, #0x24]
-    mov r1, #0
-    strlt r0, [sp, #0x94]
-    mov r0, r5, asr #4
-    mov r4, r0, lsl #1
-    add r0, r4, #1
-    mov r0, r0, lsl #1
-    ldrsh r3, [r2, r0]
-    mov r0, r4, lsl #1
-    ldrsh r2, [r2, r0]
-    ldr r0, [sp, #0x94]
-    smull r0, r4, r3, r0
-    adds r5, r0, #0x800
-    ldr r0, [sp, #0x94]
-    adc r4, r4, r1
-    smull r0, r3, r2, r0
-    adds r2, r0, #0x800
-    mov r0, r5, lsr #0xc
-    ldr r5, [r10]
-    orr r0, r0, r4, lsl #20
-    add r4, r5, r0
-    ldr r0, [sp, #0x14]
-    str r4, [r0]
-    adc r0, r3, r1
-    mov r1, r2, lsr #0xc
-    orr r1, r1, r0, lsl #20
-    ldr r2, [r10, #4]
-    ldr r0, [sp, #0x14]
-    add r4, r2, r1
-    mov r3, r0
-    ldr r2, [sp, #0x18]
-    mov r1, r10
-    str r4, [r3, #4]
-    bl func_02084970
-    ldr r0, [sp, #0x10]
-    bl func_ov015_02131970
-    mov r4, r0
-    ldr r0, [sp, #0x10]
-    bl func_020847b0
-    str r0, [sp]
-    ldr r1, [sp, #0x14]
-    ldr r0, [sp, #0xc]
-    mov r2, r10
-    mov r3, r4
-    bl func_ov087_0217a198
-    mov r0, #1
-    add sp, sp, #0x68
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
+    UnkEntry_0217853c list[3];
+    MatchPoint mid;
+    u16 angles[3];
+    fx32 best;
+    int pick;
+    BOOL cw;
+    fx32 *rect;
+    int angle;
+    fx32 dist;
+    u32 span;
+    u32 widest;
+    u16 a0;
+    u16 a1;
+    u16 a2;
+    int i;
+    int k1;
+    int k2;
+    BOOL turn;
+    BOOL hit;
+
+    best = 0x7FFFFFFF;
+    if (center == NULL || func_02084788(center)) {
+        center = (MatchPoint *)player->body;
+    }
+    if (func_020847b0(player)) {
+        rect = (fx32 *)engine->func_0206c180(4);
+    } else {
+        rect = (fx32 *)engine->func_0206c180(3);
+    }
+    if (!func_02084470(rect, (MatchPoint *)player->body)) {
+        *out = *(MatchPoint *)player->body;
+        func_02084958((fx32 *)out, rect, 1);
+        return TRUE;
+    }
+    if (!func_ov087_021785b4(engine, player, center, rect, flags, list, 3)) {
+        *out = *(MatchPoint *)player->body;
+        return FALSE;
+    }
+    if (!UnkClass_0208351c::func_02083778(&mid, &list[0].pos, &list[1].pos, &list[2].pos)) {
+        angle = func_020840b4(&list[0].pos, center);
+    } else {
+        dist = func_01fff15c(engine, &mid, &list[0].pos);
+        if (dist < func_01fff15c(engine, &mid, center)) {
+            angle = func_020840b4(&mid, center);
+        } else {
+            for (i = 0; i < 3; i++) {
+                angles[i] = func_020840b4(&mid, &list[i].pos);
+            }
+            angle = func_020840b4(&mid, center);
+            if (!func_020846dc(center, &list[0].pos, &list[1].pos, &list[2].pos)) {
+                for (i = 0; i < 2; i++) {
+                    k1 = i + 1;
+                    k2 = i + 2;
+                    if (k1 >= 3) {
+                        k1 -= 3;
+                    }
+                    if (k2 >= 3) {
+                        k2 -= 3;
+                    }
+                    a0 = func_020840b4(&list[i].pos, center);
+                    a1 = func_020840b4(&list[i].pos, &list[k1].pos);
+                    a2 = func_020840b4(&list[i].pos, &list[k2].pos);
+                    if (func_020845e0(a0, a1, a2, TRUE, TRUE)) {
+                        break;
+                    }
+                }
+                k1 = i + 1;
+                if (k1 >= 3) {
+                    k1 -= 3;
+                }
+                k2 = i + 2;
+                if (k2 >= 3) {
+                    k2 -= 3;
+                }
+                turn = TRUE;
+                if (func_020845e0(angles[i], angles[k1], angles[k2], TRUE, TRUE)) {
+                    turn = FALSE;
+                }
+                angle = func_02084100(angles[k1], angles[k2], turn);
+            } else if (!func_020846dc(&mid, &list[0].pos, &list[1].pos, &list[2].pos)) {
+                angle = func_020840b4(center, &mid);
+                best = func_01fff15c(engine, &mid, center);
+            } else if (dist - list[0].unk_8 > radius) {
+                angle = func_020840b4(center, &mid);
+                best = func_01fff15c(engine, &mid, center);
+            } else {
+                widest = 0;
+                pick = 0;
+                for (i = 0; i < 3; i++) {
+                    k1 = i + 1;
+                    if (k1 >= 3) {
+                        k1 -= 3;
+                    }
+                    k2 = i + 2;
+                    if (k2 >= 3) {
+                        k2 -= 3;
+                    }
+                    hit = func_020845e0(angles[k2], angles[k1], angles[i], TRUE, TRUE);
+                    turn = TRUE;
+                    if (hit) {
+                        turn = FALSE;
+                    }
+                    span = func_02084188(angles[i], angles[k1], turn);
+                    if (span > widest) {
+                        pick = i;
+                        widest = span;
+                        cw = turn;
+                    }
+                }
+                k1 = pick + 1;
+                if (k1 >= 3) {
+                    k1 -= 3;
+                }
+                angle = func_02084100(angles[pick], angles[k1], cw);
+            }
+        }
+    }
+    if (best < radius) {
+        radius = best;
+    }
+    out->x = center->x + FX_Mul(FX_CosIdx(angle >> 4), radius);
+    out->y = center->y + FX_Mul(FX_SinIdx(angle >> 4), radius);
+    func_02084970((fx32 *)out, (fx32 *)center, rect);
+    func_ov087_0217a198(engine, out, (MatchPlayerBody *)center, func_ov015_02131970(player), func_020847b0(player));
+    return TRUE;
 }
 
 static inline BOOL UnkPair_020621b4_HasFlagF(UnkPair_020621b4 *pair, u8 flag)
@@ -2636,375 +2446,6 @@ extern "C" asm int func_ov087_02178c34(MatchEngine *engine, MatchPlayer *player,
 }
 #endif
 
-extern "C" asm int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player, int a)
-{
-    stmdb sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, lr}
-    sub sp, sp, #0x20
-    mov r9, r1
-    ldr r1, [r9, #0xec]
-    mov r4, #0
-    ldrh r1, [r1, #0x1c]
-    mov r10, r0
-    str r4, [sp, #8]
-    cmp r1, #0x1d
-    cmpne r1, #0x20
-    moveq r0, #1
-    streq r0, [sp, #8]
-    ldr r0, =data_020c4920
-    str r2, [sp, #4]
-    ldrb r0, [r0, #0x5a]
-    str r4, [sp, #0xc]
-    mov r5, r4
-    cmp r0, #0
-    movne r0, #1
-    moveq r0, #0
-    mov r6, r4
-    mov r11, r4
-    mov r7, r4
-    cmp r0, #0
-    beq @L_021791fc
-    mov r0, r10
-    bl func_ov015_02143664
-    mov r4, r0
-    ldrsh r1, [r4, #8]
-    ldr r0, =0x1f6
-    cmp r1, r0
-    bne @L_02179140
-    ldr r3, [sp, #4]
-    mov r0, r10
-    mov r1, r9
-    mov r2, r4
-    bl func_ov087_02179a7c
-    add sp, sp, #0x20
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179140:
-    ldrsb r0, [r4, #0xc]
-    bl func_ov015_02130ae8
-    str r0, [sp, #0xc]
-    ldrsh r1, [r4, #8]
-    mov r0, r10
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r5, r0
-    ldrsh r1, [r4, #0xa]
-    mov r0, r10
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r6, r0
-    ldr r0, [sp, #0xc]
-    bl _ZN11MatchEngine13func_0207f3e0EP11MatchPlayer
-    mov r7, r0
-    ldrsh r1, [r4, #8]
-    mov r0, r10
-    bl _ZN11MatchEngine13func_020747a0Ei
-    add r11, r7, r0
-    mov r0, r9
-    bl _ZN11MatchEngine13func_0207f3e0EP11MatchPlayer
-    mov r7, r0
-    ldrsh r1, [r4, #0xa]
-    mov r0, r10
-    bl _ZN11MatchEngine13func_020747a0Ei
-    add r7, r7, r0
-    cmp r6, #0
-    beq @L_021791fc
-    ldrb r0, [r6]
-    mov r1, #1
-    mov r3, r1
-    cmp r0, #5
-    cmpne r0, #6
-    movne r3, #0
-    mov r2, r1
-    cmp r3, #0
-    bne @L_021791dc
-    ldrb r0, [r6]
-    cmp r0, #7
-    movne r2, #0
-@L_021791dc:
-    cmp r2, #0
-    bne @L_021791f0
-    ldrb r0, [r6]
-    cmp r0, #8
-    movne r1, #0
-@L_021791f0:
-    cmp r1, #0
-    movne r0, #2
-    strne r0, [sp, #8]
-@L_021791fc:
-    ldr r0, =data_020c4920
-    ldr r3, [sp, #8]
-    ldr r0, [r0, #4]
-    add r1, sp, #0x10
-    str r0, [sp, #0x1c]
-    ldr r0, =data_020c4920
-    ldr r2, [r0]
-    ldr r0, [r0, #0x10]
-    str r2, [sp, #0x18]
-    str r0, [sp, #0x14]
-    ldr r0, =data_020c4920
-    ldr r2, [r0, #0xc]
-    mov r0, r10
-    str r2, [sp, #0x10]
-    mov r2, r9
-    bl func_ov087_02179e8c
-    cmp r0, #0
-    bne @L_02179348
-    ldr r0, =data_020c4920
-    ldrb r0, [r0, #0x5a]
-    cmp r0, #0
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_0217933c
-    add r1, sp, #0x10
-    mov r0, r10
-    mov r2, r9
-    mov r3, #3
-    bl func_ov087_02179e8c
-    cmp r0, #0
-    beq @L_0217933c
-    mov r0, r9
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206de34Ei
-    cmp r0, #0
-    bne @L_0217933c
-    cmp r5, #0
-    beq @L_02179300
-    ldrb r0, [r5]
-    mov r1, #1
-    mov r3, r1
-    cmp r0, #5
-    cmpne r0, #6
-    movne r3, #0
-    mov r2, r1
-    cmp r3, #0
-    bne @L_021792d0
-    ldrb r0, [r5]
-    cmp r0, #7
-    movne r2, #0
-@L_021792d0:
-    cmp r2, #0
-    bne @L_021792e4
-    ldrb r0, [r5]
-    cmp r0, #8
-    movne r1, #0
-@L_021792e4:
-    cmp r1, #0
-    beq @L_02179300
-    ldr r0, [r9, #0xec]
-    ldrh r0, [r0, #0x1c]
-    cmp r0, #0x1e
-    cmpne r0, #0x31
-    beq @L_02179348
-@L_02179300:
-    cmp r11, r7
-    beq @L_02179348
-    cmp r5, #0
-    beq @L_02179330
-    ldrb r0, [r5]
-    cmp r0, #7
-    moveq r0, #1
-    movne r0, #0
-    cmp r0, #0
-    addne sp, sp, #0x20
-    movne r0, #7
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179330:
-    add sp, sp, #0x20
-    mov r0, #8
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0217933c:
-    add sp, sp, #0x20
-    mov r0, #9
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179348:
-    cmp r6, #0
-    beq @L_02179398
-    ldrsh r0, [r4, #0xa]
-    cmp r0, #0x1e
-    ldreqsh r0, [r4, #8]
-    cmpeq r0, #0x15
-    bne @L_0217937c
-    ldr r0, =data_020c4920
-    ldr r0, [r0, #0x30]
-    cmp r0, #0x10000
-    addgt sp, sp, #0x20
-    movgt r0, #9
-    ldmgtia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0217937c:
-    ldr r0, =data_020c4920
-    ldr r0, [r0, #0x30]
-    cmp r0, #0x1e000
-    ble @L_021793c8
-    add sp, sp, #0x20
-    mov r0, #9
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179398:
-    ldr r0, =data_020c4920
-    ldrb r0, [r0, #0x5a]
-    cmp r0, #0
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    ldrne r0, =data_020c4920
-    ldrne r0, [r0, #0x30]
-    cmpne r0, #0x10000
-    addgt sp, sp, #0x20
-    movgt r0, #9
-    ldmgtia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021793c8:
-    ldr r0, =data_020c4920
-    ldrb r0, [r0, #0x56]
-    cmp r0, #9
-    addeq sp, sp, #0x20
-    moveq r0, #0
-    ldmeqia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r0, r9
-    bl func_02080b90
-    mov r1, r0
-    mov r0, r10
-    bl _ZN11MatchEngine13func_0206de34Ei
-    cmp r0, #0
-    bne @L_02179404
-    cmp r7, r11
-    ble @L_0217943c
-@L_02179404:
-    cmp r6, #0
-    beq @L_02179430
-    ldrb r0, [r6, #0xe]
-    mov r1, #1
-    cmp r0, #1
-    cmpne r0, #2
-    movne r1, #0
-    cmp r1, #0
-    addne sp, sp, #0x20
-    movne r0, #6
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179430:
-    add sp, sp, #0x20
-    mov r0, #0
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0217943c:
-    cmp r11, r7
-    ble @L_0217948c
-    cmp r5, #0
-    beq @L_02179464
-    ldrb r0, [r5]
-    cmp r0, #7
-    moveq r0, #1
-    movne r0, #0
-    cmp r0, #0
-    bne @L_02179474
-@L_02179464:
-    ldr r0, [r9, #0xec]
-    ldrh r0, [r0, #0x1c]
-    cmp r0, #0x1d
-    beq @L_02179480
-@L_02179474:
-    add sp, sp, #0x20
-    mov r0, #7
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179480:
-    add sp, sp, #0x20
-    mov r0, #8
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_0217948c:
-    ldr r0, =data_020c4920
-    ldrb r0, [r0, #0x5a]
-    cmp r0, #0
-    movne r0, #1
-    moveq r0, #0
-    cmp r0, #0
-    beq @L_02179574
-    ldr r5, [sp, #4]
-    ldr r2, [sp, #0xc]
-    mov r0, r10
-    mov r1, r9
-    mov r3, r4
-    str r5, [sp]
-    bl func_ov087_021795f8
-    mov r5, r0
-    ldrsb r0, [r4, #0xc]
-    bl func_ov015_02130ae8
-    mov r6, r0
-    ldrsb r0, [r4, #0xd]
-    bl func_ov015_02130ae8
-    cmp r5, #7
-    cmpne r5, #8
-    mov r1, #0
-    moveq r8, r6
-    ldreqsh r1, [r4, #8]
-    beq @L_02179504
-    cmp r5, #6
-    cmpne r5, #0
-    ldreqsh r1, [r4, #0xa]
-    moveq r8, r0
-@L_02179504:
-    cmp r8, r0
-    ldreq r0, =gGameState
-    ldreqb r0, [r0, #0x1a]
-    cmpeq r0, #0
-    bne @L_02179568
-    mov r2, #0
-    b @L_02179560
-@L_02179520:
-    add r0, r8, r2, lsl #1
-    ldrh r0, [r0, #0x98]
-    cmp r1, r0
-    bne @L_02179554
-    add r0, r8, r2
-    ldrb r0, [r0, #0xa4]
-    mov r1, #0xff
-    add r0, r0, #1
-    cmp r0, #0xff
-    andle r1, r0, #0xff
-    add r0, r8, r2
-    strb r1, [r0, #0xa4]
-    b @L_02179568
-@L_02179554:
-    add r0, r2, #1
-    mov r0, r0, lsl #0x10
-    mov r2, r0, asr #0x10
-@L_02179560:
-    cmp r2, #6
-    blt @L_02179520
-@L_02179568:
-    add sp, sp, #0x20
-    mov r0, r5
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_02179574:
-    mov r0, #0x64
-    bl Random_RandB
-    mov r4, r0
-    mov r0, r9
-    bl func_02081438
-    add r0, r4, r0
-    cmp r0, #0x19
-    addgt sp, sp, #0x20
-    movgt r0, #0
-    ldmgtia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    mov r0, r9
-    bl func_02081438
-    add r0, r4, r0
-    cmp r0, #0xf
-    addgt sp, sp, #0x20
-    movgt r0, #2
-    ldmgtia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-    cmp r5, #0
-    beq @L_021795e0
-    ldrb r0, [r5]
-    cmp r0, #7
-    moveq r0, #1
-    movne r0, #0
-    cmp r0, #0
-    addne sp, sp, #0x20
-    movne r0, #7
-    ldmneia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-@L_021795e0:
-    mov r0, #8
-    add sp, sp, #0x20
-    ldmia sp!, {r3, r4, r5, r6, r7, r8, r9, r10, r11, pc}
-}
-
 // (is the move a special move of kind 5 to 8 (command.dat +0: dribble, block, shot, keeper)?)
 static inline BOOL Move_IsSpecial(u8 *move)
 {
@@ -3015,12 +2456,179 @@ static inline BOOL Move_IsSpecial(u8 *move)
 static inline BOOL Move_IsKind12(u8 *move)
 {
     BOOL result = TRUE;
-    if (move[0xE] == 1 || move[0xE] == 2) {
-    } else {
+    if (move[0xE] != 1 && move[0xE] != 2) {
         result = FALSE;
     }
     return result;
 }
+
+static inline BOOL Move_IsKind56(u8 *move)
+{
+    BOOL r = TRUE;
+    if (move[0] != 5 && move[0] != 6) {
+        r = FALSE;
+    }
+    return r;
+}
+
+static inline BOOL Move_IsKind567(u8 *move)
+{
+    BOOL r = TRUE;
+    if (!Move_IsKind56(move) && move[0] != 7) {
+        r = FALSE;
+    }
+    return r;
+}
+
+static inline BOOL Move_IsKind5678(u8 *move)
+{
+    BOOL r = TRUE;
+    if (!Move_IsKind567(move) && move[0] != 8) {
+        r = FALSE;
+    }
+    return r;
+}
+
+// (is the move a shot (command.dat +0 is 7)?)
+static inline BOOL Move_IsShot(u8 *move)
+{
+    return (move[0] == 7) ? TRUE : FALSE;
+}
+
+// (the outcome of a func_ov015_02143664 pair (shot against save) for the keeper player, 9 for
+// none: 9 when func_ov087_02179e8c says player can't reach the ball's path, unless with a pair it
+// can at kind 3 and player's goal is not func_0206de34's, then 7 (a shot) or 8 when the shooter's
+// level (func_0207f3e0 + func_020747a0) differs from the keeper's (none when the shot is a special
+// move and player's action is 0x1e or 0x31); 9 above the height the save allows; 0 for a ball of
+// kind 9; 6 (a save move of +0xE 1 or 2) or 0 when the keeper is stronger or func_0206de34; 7 or 8
+// when the shooter is stronger; with a pair otherwise func_ov087_021795f8, which counts the use of
+// the keeper's save move; else a roll of 100 plus func_02081438: 0 above 25, 2 above 15, else 7
+// or 8)
+#pragma push
+#pragma opt_common_subs off
+#pragma opt_rotateloops off
+extern "C" int func_ov087_021790a4(MatchEngine *engine, MatchPlayer *player, fx32 dist)
+{
+    UnkPair_020621b4 *pair;
+    MatchPlayer *shooter;
+    int mode;
+    u8 *shot;
+    u8 *save;
+    int attack;
+    int defence;
+    fx32 segment[4];
+    int result;
+    MatchPlayer *p;
+    MatchPlayer *keeper;
+    int id;
+    s16 i;
+    int count;
+    int roll;
+
+    pair = NULL;
+    mode = 0;
+    shooter = NULL;
+    shot = NULL;
+    save = NULL;
+    attack = 0;
+    defence = 0;
+    if (player->state->unk_1c == 0x1d || player->state->unk_1c == 0x20) {
+        mode = 1;
+    }
+    if (data_020c4920.unk_5a ? TRUE : FALSE) {
+        pair = func_ov015_02143664(engine);
+        if (pair->unk_8 == 0x1f6) {
+            return func_ov087_02179a7c(engine, player, pair, dist);
+        }
+        shooter = func_ov015_02130ae8(pair->unk_c);
+        shot = engine->func_020739cc(pair->unk_8);
+        save = engine->func_020739cc(pair->unk_a);
+        attack = MatchEngine::func_0207f3e0(shooter) + engine->func_020747a0(pair->unk_8);
+        defence = MatchEngine::func_0207f3e0(player) + engine->func_020747a0(pair->unk_a);
+        if (save != NULL && Move_IsKind5678(save)) {
+            mode = 2;
+        }
+    }
+    segment[3] = data_020c4920.pos.y;
+    segment[2] = data_020c4920.pos.x;
+    segment[1] = data_020c4920.prevPos.y;
+    segment[0] = data_020c4920.prevPos.x;
+    if (!func_ov087_02179e8c(engine, segment, player, mode)) {
+        if ((data_020c4920.unk_5a ? TRUE : FALSE) && func_ov087_02179e8c(engine, segment, player, 3)
+            && !engine->func_0206de34(func_02080b90(player))) {
+            if (shot != NULL && Move_IsKind5678(shot)
+                && (player->state->unk_1c == 0x1e || player->state->unk_1c == 0x31)) {
+            } else if (attack != defence) {
+                if (shot != NULL && Move_IsShot(shot)) {
+                    return 7;
+                }
+                return 8;
+            }
+        } else {
+            return 9;
+        }
+    }
+    if (save != NULL) {
+        if (pair->unk_a == 0x1e && pair->unk_8 == 0x15 && data_020c4920.height > 0x10000) {
+            return 9;
+        }
+        if (data_020c4920.height > 0x1e000) {
+            return 9;
+        }
+    } else if ((data_020c4920.unk_5a ? TRUE : FALSE) && data_020c4920.height > 0x10000) {
+        return 9;
+    }
+    if (data_020c4920.unk_56 == 9) {
+        return 0;
+    }
+    if (engine->func_0206de34(func_02080b90(player)) || defence > attack) {
+        if (save != NULL && Move_IsKind12(save)) {
+            return 6;
+        }
+        return 0;
+    }
+    if (attack > defence) {
+        if ((shot != NULL && Move_IsShot(shot)) || player->state->unk_1c != 0x1d) {
+            return 7;
+        }
+        return 8;
+    }
+    if (data_020c4920.unk_5a ? TRUE : FALSE) {
+        result = func_ov087_021795f8(engine, player, shooter, pair, dist);
+        shooter = func_ov015_02130ae8(pair->unk_c);
+        keeper = func_ov015_02130ae8(pair->unk_d);
+        id = 0;
+        if (!(result != 7 && result != 8)) {
+            p = shooter;
+            id = pair->unk_8;
+        } else if (result == 6 || result == 0) {
+            id = pair->unk_a;
+            p = keeper;
+        }
+        if (p == keeper && ((u8 *)gGameState)[0x1a] == 0) {
+            for (i = 0; i < 6; i++) {
+                if (id == p->unk_98[i]) {
+                    count = p->unk_a4[i] + 1;
+                    p->unk_a4[i] = (count > 0xff) ? 0xff : (u8)count;
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+    roll = Random_RandB(100);
+    if (roll + func_02081438(player) > 25) {
+        return 0;
+    }
+    if (roll + func_02081438(player) > 15) {
+        return 2;
+    }
+    if (shot != NULL && Move_IsShot(shot)) {
+        return 7;
+    }
+    return 8;
+}
+#pragma pop
 
 // (the keeper player against the shot of the pair: 6 (a save move whose +0xE is 1 or 2) or 0 when the
 // keeper (flag 0x40) wins on level (more than 6 levels above: 5% up to 90% above 20), 7 or 8
@@ -3028,7 +2636,7 @@ static inline BOOL Move_IsKind12(u8 *move)
 // shot's func_02069394 (row 9 for a special move, else 6, 5 or 4 by the pair's flags 1 and 4,
 // plus func_0206fdac percent) against the save's (row 10, else 7 near or for actions 0x1E and
 // 0x31, 8 from 0x6000 on))
-extern "C" int func_ov087_021795f8(MatchEngine *engine, MatchPlayer *player, int unused, UnkPair_020621b4 *pair, fx32 dist)
+extern "C" int func_ov087_021795f8(MatchEngine *engine, MatchPlayer *player, MatchPlayer *unused, UnkPair_020621b4 *pair, fx32 dist)
 {
     int value;
     u8 *shot;
@@ -3125,7 +2733,7 @@ extern "C" int func_ov087_021795f8(MatchEngine *engine, MatchPlayer *player, int
 // func_ov015_021443dc says the pair; 6 when the pair's move (unk_a) is of kind 1 or 2; else 0)
 // (nonmatching: 22 words: the ROM loads the ball's y twice and branches to the returns at the end)
 #ifdef NONMATCHING
-extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair)
+extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair, fx32 unused)
 {
     u8 *move;
     BOOL kind;
@@ -3150,7 +2758,7 @@ extern "C" int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, Unk
     return 0;
 }
 #else
-extern "C" asm int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair)
+extern "C" asm int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player, UnkPair_020621b4 *pair, fx32 unused)
 {
     stmdb sp!, {r3, r4, r5, lr}
     ldr r12, =data_020c4920
@@ -3196,26 +2804,9 @@ extern "C" asm int func_ov087_02179a7c(MatchEngine *engine, MatchPlayer *player,
 }
 #endif
 
-static inline BOOL Move_IsKind56(u8 *move)
-{
-    return (move[0] == 5 || move[0] == 6) ? TRUE : FALSE;
-}
-
-static inline BOOL Move_IsKind567(u8 *move)
-{
-    return (Move_IsKind56(move) || move[0] == 7) ? TRUE : FALSE;
-}
-
-static inline BOOL Move_IsKind5678(u8 *move)
-{
-    return (Move_IsKind567(move) || move[0] == 8) ? TRUE : FALSE;
-}
-
 // (9 without a func_ov015_02143664 pair or when its player is on player's side (by
 // func_ov015_021318a4) and the ball's unk_58 is 0; 0 with the ball's flag 1; 1 for a move of
 // kind 5 to 8; otherwise 0 with the ball's unk_58, else 3)
-// (nonmatching: 4 words: the ROM sets the 5-or-6 test like the outer ones (1, then movne #0), the rebuild with moveq/movne)
-#ifdef NONMATCHING
 #pragma push
 #pragma opt_common_subs off
 extern "C" int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player)
@@ -3243,74 +2834,6 @@ extern "C" int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player)
     return data_020c4920.unk_58 != 0 ? 0 : 3;
 }
 #pragma pop
-#else
-extern "C" asm int func_ov087_02179b18(MatchEngine *engine, MatchPlayer *player)
-{
-    stmdb sp!, {r4, r5, r6, lr}
-    mov r5, r0
-    mov r6, r1
-    bl func_ov015_02143664
-    movs r4, r0
-    moveq r0, #9
-    ldmeqia sp!, {r4, r5, r6, pc}
-    ldrsh r1, [r4, #8]
-    mov r0, r5
-    bl _ZN11MatchEngine13func_020739ccEi
-    mov r5, r0
-    ldrsb r0, [r4, #0xc]
-    bl func_ov015_02130ae8
-    ldr r1, =data_020c4920
-    ldrb r1, [r1, #0x59]
-    tst r1, #1
-    movne r1, #1
-    moveq r1, #0
-    cmp r1, #0
-    movne r0, #0
-    ldmneia sp!, {r4, r5, r6, pc}
-    cmp r0, #0
-    beq @L_02179b9c
-    mov r1, r6
-    bl func_ov015_021318a4
-    cmp r0, #0
-    beq @L_02179b9c
-    ldr r0, =data_020c4920
-    ldrb r0, [r0, #0x58]
-    cmp r0, #0
-    bne @L_02179bec
-    mov r0, #9
-    ldmia sp!, {r4, r5, r6, pc}
-@L_02179b9c:
-    ldrb r0, [r5]
-    mov r1, #1
-    mov r3, r1
-    cmp r0, #5
-    cmpne r0, #6
-    movne r3, #0
-    mov r2, r1
-    cmp r3, #0
-    bne @L_02179bcc
-    ldrb r0, [r5]
-    cmp r0, #7
-    movne r2, #0
-@L_02179bcc:
-    cmp r2, #0
-    bne @L_02179be0
-    ldrb r0, [r5]
-    cmp r0, #8
-    movne r1, #0
-@L_02179be0:
-    cmp r1, #0
-    movne r0, #1
-    ldmneia sp!, {r4, r5, r6, pc}
-@L_02179bec:
-    ldr r0, =data_020c4920
-    ldrb r0, [r0, #0x58]
-    cmp r0, #0
-    movne r0, #0
-    moveq r0, #3
-    ldmia sp!, {r4, r5, r6, pc}
-}
-#endif
 
 extern "C" s32 func_ov087_02179c08(s32 arg0, s32 arg1)
 {
@@ -3586,7 +3109,7 @@ extern "C" s32 func_ov087_02179f54(s32 arg0, u8 *arg1, u8 *arg2, s32 arg3)
     if (v0 == 0) {
         r4 = 0;
     }
-    v1 = func_020847b0((s32)r7);
+    v1 = func_020847b0((MatchPlayer *)r7);
     if (v1 != 0) {
         return 1;
     } else {
